@@ -1,14 +1,14 @@
 import { gql, GraphQLClient } from 'graphql-request';
-import { AnilistSearchResult } from '../types';
+import { AnilistSearchResult, IMediaDocument } from '../types';
 
 const query = gql`
   query (
     $search: String
+    $ids: [Int]
     $type: MediaType
     $format: MediaFormat
     $page: Int
     $perPage: Int
-    $ids: [Int]
   ) {
     Page(page: $page, perPage: $perPage) {
       pageInfo {
@@ -34,12 +34,15 @@ const query = gql`
         type
         format
         coverImage {
-          extraLarge
-          medium
           large
-          color
         }
-        siteUrl
+        episodes
+        duration
+        chapters
+        volumes
+        synonyms
+        bannerImage
+        description
       }
     }
   }
@@ -63,7 +66,7 @@ export async function searchAnilist(
   perPage: number = 10,
   format?: string,
   ids?: number[] | number
-): Promise<AnilistSearchResult> {
+): Promise<IMediaDocument[]> {
   const variables: SearchAnilistArgs = {
     search: search,
     type: type,
@@ -72,18 +75,42 @@ export async function searchAnilist(
   };
   if (ids) variables['ids'] = ids;
   if (format) variables['format'] = format;
-  if (!type)
-    return {
-      Page: {
-        pageInfo: {
-          total: 0,
-          currentPage: 0,
-          lastPage: 0,
-          hasNextPage: false,
-          perPage: 0,
-        },
-        media: [],
-      },
-    };
-  return anilist.request(query, variables);
+  if (!type) return [];
+  const data: AnilistSearchResult = await anilist.request(query, variables);
+  const media = data.Page.media.map((media) => ({
+    contentId: media.id.toString(),
+    title: {
+      contentTitleNative: media.title.native,
+      contentTitleRomaji: media.title.romaji,
+      contentTitleEnglish: media.title.english,
+    },
+    contentImage: media.coverImage.large,
+    coverImage: media.bannerImage,
+    description: media.description,
+    type: determineMediaType(media.type, media.format),
+    ...(media.synonyms.length && {
+      synonyms: media.synonyms.map((synonym) => synonym.trim()),
+    }),
+    ...(media.type === 'ANIME' && {
+      episodes: media.episodes,
+      episodeDuration: media.duration,
+    }),
+    ...(media.type === 'MANGA' && {
+      chapters: media.chapters,
+      volumes: media.volumes,
+    }),
+    isAdult: media.isAdult,
+  })) as IMediaDocument[];
+
+  return media;
+}
+
+function determineMediaType(
+  type: string,
+  format: string
+): 'anime' | 'manga' | 'reading' {
+  if (type.toLowerCase() === 'anime' || type.toLowerCase() === 'music')
+    return 'anime';
+  if (format === 'MANGA' || format === 'ONE_SHOT') return 'manga';
+  return 'reading';
 }
