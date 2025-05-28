@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   app:
     image: nihongo-tracker:latest
@@ -11,8 +9,6 @@ services:
       - mongo
     volumes:
       - ./Backend/.env:/app/Backend/.env:ro
-    networks:
-      - nginx_default
 
   mongo:
     image: mongo:7
@@ -21,12 +17,6 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
-    networks:
-      - nginx_default
 
 volumes:
   mongo-data:
-
-networks:
-  nginx_default:
-    external: true
