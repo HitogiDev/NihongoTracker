@@ -147,3 +147,78 @@ export function pickVnBannerScreenshot(
   );
   return (wide ?? safe[0])?.url ?? null;
 }
+
+/** A main character of a VN, kept to suggest routes. */
+export interface IVnCharacter {
+  /** VNDB character ID, like "c123" */
+  id: string;
+  name: string;
+  original: string | null;
+  image: string | null;
+  isAdultImage: boolean;
+  /** VNDB spoiler level of the character in this VN: 0 none, 1 minor, 2 major */
+  spoiler: number;
+}
+
+export interface IVnCharacterRef {
+  id: string;
+  spoiler: number;
+}
+
+/** Store at most this many main characters for each VN. */
+export const MAX_VN_CHARACTERS = 30;
+
+/** Keep one entry per character with its lowest spoiler level. */
+export function mergeVnCharacterRef(
+  refs: IVnCharacterRef[],
+  ref: IVnCharacterRef
+): void {
+  const existing = refs.find((entry) => entry.id === ref.id);
+  if (!existing) refs.push(ref);
+  else existing.spoiler = Math.min(existing.spoiler, ref.spoiler);
+}
+
+/** Parse a VNDB spoiler column. Unknown values count as a major spoiler. */
+export function parseVndbSpoiler(raw: string | null): number {
+  if (raw === null || raw === '') return 2;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 0) return 2;
+  return Math.min(value, 2);
+}
+
+/**
+ * Convert the main character references of one VN into stored entries.
+ * Characters without a name are skipped. Unrated images count as adult.
+ */
+export function buildVnCharacters(
+  refs: IVnCharacterRef[],
+  imageByChar: Map<string, string | null>,
+  namesByChar: Map<string, { name: string; original: string | null }>,
+  imageInfo: Map<string, IVndbScreenshotInfo>
+): IVnCharacter[] {
+  const result: IVnCharacter[] = [];
+  const sorted = [...refs].sort(
+    (a, b) => a.spoiler - b.spoiler || compareVndbImageIds(a.id, b.id)
+  );
+
+  for (const ref of sorted) {
+    if (result.length >= MAX_VN_CHARACTERS) break;
+    const names = namesByChar.get(ref.id);
+    if (!names) continue;
+
+    const imageId = imageByChar.get(ref.id) ?? null;
+    const info = imageId ? imageInfo.get(imageId) : undefined;
+    // An image without a rating counts as adult, as VNDB does.
+    const isAdultImage = Boolean(imageId) && (info?.sexualAvg ?? 200) >= 100;
+    result.push({
+      id: ref.id,
+      name: names.name,
+      original: names.original,
+      image: buildVndbImageUrl(imageId),
+      isAdultImage,
+      spoiler: ref.spoiler,
+    });
+  }
+
+  return result;
+}

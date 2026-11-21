@@ -874,6 +874,8 @@ export async function deleteSocialDataForUser(
   // Load on demand, because the posts service imports this module.
   const { deletePostsForUser } = await import('./posts.service.js');
   await deletePostsForUser(userId);
+  const { deleteVnRouteDataForUser } = await import('./vnRoutes.service.js');
+  await deleteVnRouteDataForUser(userId);
 }
 
 export async function syncImmersionActivityVisibility(

@@ -359,5 +359,17 @@
     "tierRequired": "Insights require an active Enthusiast or Consumer tier",
     "invalidPeriod": "Choose two valid periods of at most two years",
     "invalidDigest": "Choose a valid summary setting"
+  },
+  "vnRoute": {
+    "mediaNotFound": "Visual novel not found",
+    "notFound": "Route not found",
+    "invalidName": "Enter a route name of up to {{max}} characters",
+    "invalidType": "Choose a route type",
+    "invalidSpoiler": "Choose a spoiler level",
+    "invalidCharacter": "Choose a character from this visual novel",
+    "invalidVote": "Invalid vote",
+    "exists": "This route already exists",
+    "tooMany": "This visual novel already has {{max}} routes",
+    "deleteForbidden": "You cannot delete this route"
   }
 }

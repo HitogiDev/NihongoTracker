@@ -24,6 +24,11 @@ import {
   pickVnBannerScreenshot,
   IVnScreenshot,
   IVndbScreenshotInfo,
+  IVnCharacter,
+  IVnCharacterRef,
+  buildVnCharacters,
+  mergeVnCharacterRef,
+  parseVndbSpoiler,
 } from './vndbFilterPolicy.js';
 import { addDocuments, deleteDocuments } from './meilisearch/meiliSearch.js';
 
@@ -66,6 +71,8 @@ interface INormalizedVnMedia {
   /** Banner: the first safe screenshot, hotlinked from the VNDB CDN */
   coverImage: string | null;
   screenshots: IVnScreenshot[];
+  /** Main characters, used to suggest routes */
+  vndbCharacters: IVnCharacter[];
   description: Array<{ description: string; language: 'eng' | 'jpn' | 'spa' }>;
   synonyms: string[];
   genres: string[];
@@ -293,11 +300,11 @@ function parseImageDimension(raw: string | null): number | null {
  * VNDB stores c_sexual_avg and c_violence_avg as 0 to 200 (average vote x 100).
  * Unvoted images use a sexual rating of 200, the conservative VNDB default.
  * A cover is adult when c_sexual_avg >= 100 (suggestive or explicit on average).
- * Only screenshots in `wantedScreenshotIds` are kept, to limit memory use.
+ * Only screenshot and character images in `wantedImageIds` are kept, to limit memory use.
  */
 async function buildImageMaps(
   dbDir: string,
-  wantedScreenshotIds: Set<string>
+  wantedImageIds: Set<string>
 ): Promise<{
   coverRatingMap: Map<string, boolean>;
   screenshotInfoMap: Map<string, IVndbScreenshotInfo>;
@@ -312,7 +319,7 @@ async function buildImageMaps(
 
     if (id.startsWith('cv')) {
       coverRatingMap.set(id, parseImageRating(row.c_sexual_avg, 200) >= 100);
-    } else if (wantedScreenshotIds.has(id)) {
+    } else if (wantedImageIds.has(id)) {
       screenshotInfoMap.set(id, {
         width: parseImageDimension(row.width),
         height: parseImageDimension(row.height),
@@ -323,7 +330,7 @@ async function buildImageMaps(
   }
 
   console.log(
-    `✅ VNDB: read ratings for ${coverRatingMap.size} cover(s) and ${screenshotInfoMap.size} screenshot(s)`
+    `✅ VNDB: read ratings for ${coverRatingMap.size} cover(s) and ${screenshotInfoMap.size} screenshot or character image(s)`
   );
   return { coverRatingMap, screenshotInfoMap };
 }
@@ -363,6 +370,69 @@ async function buildScreenshotIdMap(
 
   console.log(`✅ VNDB: found screenshots for ${map.size} VN(s)`);
   return map;
+}
+
+interface IVnCharacterMaps {
+  refsByVn: Map<string, IVnCharacterRef[]>;
+  imageByChar: Map<string, string | null>;
+  namesByChar: Map<string, { name: string; original: string | null }>;
+}
+
+/**
+ * Collect the main characters ("primary" role) of each Japanese VN.
+ * The protagonist ("main" role) is skipped because the protagonist rarely has a route.
+ * A dump without the character tables gives empty maps, so the sync continues.
+ */
+async function buildCharacterMaps(
+  dbDir: string,
+  japaneseVnIds: Set<string>
+): Promise<IVnCharacterMaps> {
+  const refsByVn = new Map<string, IVnCharacterRef[]>();
+  const imageByChar = new Map<string, string | null>();
+  const namesByChar = new Map<string, { name: string; original: string | null }>();
+
+  let headers: string[];
+  try {
+    headers = await readHeaderFile(path.join(dbDir, 'chars_vns.header'));
+  } catch {
+    console.warn('⚠️  VNDB: chars_vns table not found in dump, skipping characters');
+    return { refsByVn, imageByChar, namesByChar };
+  }
+
+  const wantedChars = new Set<string>();
+  for await (const row of streamTsvRows(path.join(dbDir, 'chars_vns'), headers)) {
+    const charId = row.id;
+    const vnId = row.vid;
+    if (!charId || !vnId || row.role !== 'primary') continue;
+    if (!japaneseVnIds.has(vnId)) continue;
+
+    const refs = refsByVn.get(vnId) ?? [];
+    if (refs.length === 0) refsByVn.set(vnId, refs);
+    mergeVnCharacterRef(refs, { id: charId, spoiler: parseVndbSpoiler(row.spoil) });
+    wantedChars.add(charId);
+  }
+
+  const charHeaders = await readHeaderFile(path.join(dbDir, 'chars.header'));
+  for await (const row of streamTsvRows(path.join(dbDir, 'chars'), charHeaders)) {
+    if (row.id && wantedChars.has(row.id)) imageByChar.set(row.id, row.image);
+  }
+
+  const nameHeaders = await readHeaderFile(path.join(dbDir, 'chars_names.header'));
+  for await (const row of streamTsvRows(path.join(dbDir, 'chars_names'), nameHeaders)) {
+    const charId = row.id;
+    if (!charId || !wantedChars.has(charId) || !row.name) continue;
+
+    // Prefer the Japanese name. Show its romanization when VNDB has one.
+    const known = namesByChar.get(charId);
+    if (known && row.lang !== 'ja') continue;
+    namesByChar.set(charId, {
+      name: row.latin || row.name,
+      original: row.latin ? row.name : null,
+    });
+  }
+
+  console.log(`✅ VNDB: found main characters for ${refsByVn.size} VN(s)`);
+  return { refsByVn, imageByChar, namesByChar };
 }
 
 /**
@@ -549,6 +619,7 @@ function normalizeVnRow(
   imageRatingMap: Map<string, boolean>,
   screenshotIdMap: Map<string, string[]>,
   screenshotInfoMap: Map<string, IVndbScreenshotInfo>,
+  characterMaps: IVnCharacterMaps,
   titleMap: Map<string, Map<string, { title: string | null; latin: string | null }>>,
   vnReleaseYears: Map<string, number>
 ): INormalizedVnMedia | null {
@@ -604,6 +675,12 @@ function normalizeVnRow(
     contentImage,
     coverImage: pickVnBannerScreenshot(screenshots),
     screenshots,
+    vndbCharacters: buildVnCharacters(
+      characterMaps.refsByVn.get(id) ?? [],
+      characterMaps.imageByChar,
+      characterMaps.namesByChar,
+      screenshotInfoMap
+    ),
     description: descriptionEntries,
     synonyms,
     genres: [],
@@ -825,13 +902,17 @@ async function runSyncProcess(
     );
 
     const screenshotIdMap = await buildScreenshotIdMap(dbDir, japaneseVnIds);
-    const wantedScreenshotIds = new Set<string>();
+    const characterMaps = await buildCharacterMaps(dbDir, japaneseVnIds);
+    const wantedImageIds = new Set<string>();
     for (const ids of screenshotIdMap.values()) {
-      for (const imageId of ids) wantedScreenshotIds.add(imageId);
+      for (const imageId of ids) wantedImageIds.add(imageId);
+    }
+    for (const imageId of characterMaps.imageByChar.values()) {
+      if (imageId) wantedImageIds.add(imageId);
     }
 
     const { coverRatingMap: imageRatingMap, screenshotInfoMap } =
-      await buildImageMaps(dbDir, wantedScreenshotIds);
+      await buildImageMaps(dbDir, wantedImageIds);
 
     // ------------------------------------------------------------------
     // 7. Stream vn table → normalize → batch upsert
@@ -857,6 +938,7 @@ async function runSyncProcess(
         imageRatingMap,
         screenshotIdMap,
         screenshotInfoMap,
+        characterMaps,
         titleMap,
         vnReleaseYears
       );

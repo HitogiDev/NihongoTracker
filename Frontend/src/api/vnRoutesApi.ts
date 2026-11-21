@@ -1,0 +1,46 @@
+import api from './axiosConfig';
+import type {
+  ICreateVnRoutePayload,
+  IVnRoutesResponse,
+  VnRouteType,
+} from '../types';
+
+export async function getVnRoutesFn(mediaId: string): Promise<IVnRoutesResponse> {
+  const { data } = await api.get<IVnRoutesResponse>(`/vn-routes/media/${mediaId}`);
+  return data;
+}
+
+export async function createVnRouteFn(
+  mediaId: string,
+  payload: ICreateVnRoutePayload
+): Promise<IVnRoutesResponse> {
+  const { data } = await api.post<IVnRoutesResponse>(
+    `/vn-routes/media/${mediaId}`,
+    payload
+  );
+  return data;
+}
+
+export async function voteVnRouteFn(
+  routeId: string,
+  vote: 1 | -1,
+  details?: { type: VnRouteType; spoiler: number }
+): Promise<void> {
+  await api.put(`/vn-routes/${routeId}/vote`, { vote, ...details });
+}
+
+export async function removeVnRouteVoteFn(routeId: string): Promise<void> {
+  await api.delete(`/vn-routes/${routeId}/vote`);
+}
+
+export async function setVnRouteCompletionFn(
+  routeId: string,
+  completed: boolean
+): Promise<void> {
+  if (completed) await api.put(`/vn-routes/${routeId}/completion`);
+  else await api.delete(`/vn-routes/${routeId}/completion`);
+}
+
+export async function deleteVnRouteFn(routeId: string): Promise<void> {
+  await api.delete(`/vn-routes/${routeId}`);
+}

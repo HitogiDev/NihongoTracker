@@ -55,6 +55,7 @@ import { getClubFn, getClubMediaStatsFn } from '../api/clubApi';
 import { useTranslation } from 'react-i18next';
 import LinkifiedText from '../components/ui/LinkifiedText';
 import VnScreenshotGallery from '../components/VnScreenshotGallery';
+import VnRoutesCard from '../components/VnRoutesCard';
 import { isMobileApp } from '../utils/nativeRuntime';
 
 const difficultyLevels = [
@@ -1684,6 +1685,13 @@ function MediaDetails() {
             {mediaDocument?.type === 'vn' && (
               <VnScreenshotGallery
                 screenshots={mediaDocument.screenshots ?? []}
+                blurAdult={currentUser?.settings?.blurAdultContent ?? true}
+              />
+            )}
+
+            {mediaDocument?.type === 'vn' && mediaDocument.contentId && (
+              <VnRoutesCard
+                mediaId={mediaDocument.contentId}
                 blurAdult={currentUser?.settings?.blurAdultContent ?? true}
               />
             )}

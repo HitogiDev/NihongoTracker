@@ -638,5 +638,49 @@
     "previous": "Captura anterior",
     "next": "Captura siguiente",
     "source": "Capturas de VNDB."
+  },
+  "routes": {
+    "title": "Rutas",
+    "add": "Añadir ruta",
+    "addTitle": "Añadir una ruta",
+    "added": "Ruta añadida",
+    "cancel": "Cancelar",
+    "name": "Nombre de la ruta",
+    "nameRequired": "Escribe el nombre de la ruta",
+    "character": "Personaje (de VNDB)",
+    "type": "Tipo de ruta",
+    "spoiler": "Spoiler",
+    "types": {
+      "main": "Principal",
+      "true": "True route",
+      "side": "Secundaria",
+      "bonus": "Bonus",
+      "other": "Otra"
+    },
+    "spoilerLevels": {
+      "0": "Sin spoiler",
+      "1": "Spoiler menor",
+      "2": "Spoiler grave"
+    },
+    "empty": "Nadie ha añadido rutas todavía.",
+    "suggestions": "Personajes principales en VNDB. Añade los que tienen ruta:",
+    "progress": "Tus rutas",
+    "completedBy_one": "{{count}} usuario la terminó",
+    "completedBy_other": "{{count}} usuarios la terminaron",
+    "markDone": "Marcar como terminada",
+    "markNotDone": "Marcar como no terminada",
+    "voteUp": "Esta ruta existe",
+    "voteDown": "Esta ruta no existe",
+    "score": "Puntuación",
+    "editVote": "Votar tipo y spoiler",
+    "voteTitle": "Tu voto para {{name}}",
+    "saveVote": "Guardar voto",
+    "delete": "Borrar ruta",
+    "deleteConfirm": "¿Borrar la ruta {{name}}?",
+    "spoilerHidden": "Spoiler. Mostrarlo",
+    "showSpoilers": "Mostrar spoilers",
+    "hideSpoilers": "Ocultar spoilers",
+    "showDisputed": "Ver {{count}} rutas en disputa",
+    "hideDisputed": "Ocultar rutas en disputa"
   }
 }

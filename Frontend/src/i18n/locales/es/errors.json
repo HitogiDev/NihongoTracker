@@ -359,5 +359,17 @@
     "tierRequired": "Los insights requieren un nivel Enthusiast o Consumer activo",
     "invalidPeriod": "Elige dos periodos válidos de dos años como máximo",
     "invalidDigest": "Elige una configuración de resumen válida"
+  },
+  "vnRoute": {
+    "mediaNotFound": "No se encontró la novela visual",
+    "notFound": "No se encontró la ruta",
+    "invalidName": "Escribe un nombre de ruta de hasta {{max}} caracteres",
+    "invalidType": "Elige un tipo de ruta",
+    "invalidSpoiler": "Elige un nivel de spoiler",
+    "invalidCharacter": "Elige un personaje de esta novela visual",
+    "invalidVote": "Voto no válido",
+    "exists": "Esta ruta ya existe",
+    "tooMany": "Esta novela visual ya tiene {{max}} rutas",
+    "deleteForbidden": "No puedes borrar esta ruta"
   }
 }

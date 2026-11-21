@@ -747,6 +747,17 @@ export interface IMediaScreenshot {
   isAdult: boolean;
 }
 
+export interface IVnCharacterSummary {
+  /** VNDB character ID, like "c123" */
+  id: string;
+  name: string;
+  original: string | null;
+  image: string | null;
+  isAdultImage: boolean;
+  /** VNDB spoiler level: 0 none, 1 minor, 2 major */
+  spoiler: number;
+}
+
 export interface IMediaDocument {
   _id?: Types.ObjectId;
   contentId: string;
@@ -773,6 +784,8 @@ export interface IMediaDocument {
   releaseYear?: number | null;
   /** VN only: screenshot references on the VNDB CDN, from the VNDB dump */
   screenshots?: IMediaScreenshot[];
+  /** VN only: main characters from the VNDB dump, used to suggest routes */
+  vndbCharacters?: IVnCharacterSummary[];
   genres?: string[];
   chapters?: number;
   characters?: number;

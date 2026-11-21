@@ -623,5 +623,49 @@
     "previous": "Previous screenshot",
     "next": "Next screenshot",
     "source": "Screenshots from VNDB."
+  },
+  "routes": {
+    "title": "Routes",
+    "add": "Add route",
+    "addTitle": "Add a route",
+    "added": "Route added",
+    "cancel": "Cancel",
+    "name": "Route name",
+    "nameRequired": "Enter a route name",
+    "character": "Character (from VNDB)",
+    "type": "Route type",
+    "spoiler": "Spoiler",
+    "types": {
+      "main": "Main",
+      "true": "True route",
+      "side": "Side",
+      "bonus": "Bonus",
+      "other": "Other"
+    },
+    "spoilerLevels": {
+      "0": "No spoiler",
+      "1": "Minor spoiler",
+      "2": "Major spoiler"
+    },
+    "empty": "Nobody has added routes yet.",
+    "suggestions": "Main characters on VNDB. Add the ones that have a route:",
+    "progress": "Your routes",
+    "completedBy_one": "{{count}} user finished it",
+    "completedBy_other": "{{count}} users finished it",
+    "markDone": "Mark as finished",
+    "markNotDone": "Mark as not finished",
+    "voteUp": "This route exists",
+    "voteDown": "This route does not exist",
+    "score": "Score",
+    "editVote": "Vote type and spoiler",
+    "voteTitle": "Your vote for {{name}}",
+    "saveVote": "Save vote",
+    "delete": "Delete route",
+    "deleteConfirm": "Delete the route {{name}}?",
+    "spoilerHidden": "Spoiler. Show it",
+    "showSpoilers": "Show spoilers",
+    "hideSpoilers": "Hide spoilers",
+    "showDisputed": "Show {{count}} disputed routes",
+    "hideDisputed": "Hide disputed routes"
   }
 }

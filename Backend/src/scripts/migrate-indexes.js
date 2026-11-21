@@ -234,6 +234,49 @@ const MIGRATIONS = [
     ],
   },
   {
+    collection: 'vnroutes',
+    indexes: [
+      {
+        key: { mediaId: 1, normalizedName: 1 },
+        name: 'mediaId_1_normalizedName_1',
+        description: 'One route per name and visual novel',
+        unique: true,
+      },
+    ],
+  },
+  {
+    collection: 'vnroutevotes',
+    indexes: [
+      {
+        key: { route: 1, user: 1 },
+        name: 'route_1_user_1',
+        description: 'One vote per user and route',
+        unique: true,
+      },
+      {
+        key: { user: 1, mediaId: 1 },
+        name: 'user_1_mediaId_1',
+        description: 'Route votes of a user',
+      },
+    ],
+  },
+  {
+    collection: 'vnroutecompletions',
+    indexes: [
+      {
+        key: { route: 1, user: 1 },
+        name: 'route_1_user_1',
+        description: 'One completion per user and route',
+        unique: true,
+      },
+      {
+        key: { user: 1, mediaId: 1 },
+        name: 'user_1_mediaId_1',
+        description: 'Completed routes of a user',
+      },
+    ],
+  },
+  {
     collection: 'levelrecommendationdismissals',
     indexes: [
       {

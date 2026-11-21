@@ -1195,6 +1195,45 @@ interface IMediaDescription {
   language: 'eng' | 'jpn' | 'spa';
 }
 
+export type VnRouteType = 'main' | 'true' | 'side' | 'bonus' | 'other';
+
+export interface IVnCharacter {
+  id: string;
+  name: string;
+  original: string | null;
+  image: string | null;
+  isAdultImage: boolean;
+  /** VNDB spoiler level: 0 none, 1 minor, 2 major. */
+  spoiler: number;
+}
+
+export interface IVnRoute {
+  _id: string;
+  name: string;
+  characterId: string | null;
+  character: IVnCharacter | null;
+  type: VnRouteType;
+  spoiler: number;
+  score: number;
+  voteCount: number;
+  completedCount: number;
+  myVote: { vote: 1 | -1; type: VnRouteType | null; spoiler: number } | null;
+  completedByMe: boolean;
+  canDelete: boolean;
+}
+
+export interface IVnRoutesResponse {
+  routes: IVnRoute[];
+  suggestions: IVnCharacter[];
+}
+
+export interface ICreateVnRoutePayload {
+  name: string;
+  characterId?: string | null;
+  type: VnRouteType;
+  spoiler: number;
+}
+
 export interface IMediaScreenshot {
   url: string;
   thumbnailUrl: string;
