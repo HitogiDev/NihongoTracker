@@ -25,6 +25,51 @@ function audioContext(): AudioContext | null {
   return ctx;
 }
 
+/**
+ * Firefox and Zen keep the context suspended until a user gesture, and their
+ * resume() promise stays pending until then. Unlock it on the first gesture so
+ * later sounds start at once, even when the page lags.
+ */
+function installUnlock() {
+  if (typeof window === 'undefined') return;
+  const events = ['pointerdown', 'keydown', 'touchend'] as const;
+  const unlock = () => {
+    const ac = audioContext();
+    if (ac?.state === 'running') {
+      events.forEach((name) => window.removeEventListener(name, unlock));
+    }
+  };
+  events.forEach((name) =>
+    window.addEventListener(name, unlock, { passive: true })
+  );
+}
+
+installUnlock();
+
+/**
+ * Runs the scheduler once the context is running. Scheduling on a suspended
+ * context uses a frozen clock, so the sound would play late or never.
+ * A sound that waits more than 1.2 s is dropped.
+ */
+function withAudio(run: (ac: AudioContext) => void) {
+  if (isSfxMuted()) return;
+  const ac = audioContext();
+  if (!ac) return;
+  if (ac.state === 'running') {
+    run(ac);
+    return;
+  }
+  const requestedAt = performance.now();
+  void ac
+    .resume()
+    .then(() => {
+      if (ac.state === 'running' && performance.now() - requestedAt < 1200) {
+        run(ac);
+      }
+    })
+    .catch(() => {});
+}
+
 export function isSfxMuted(): boolean {
   try {
     return localStorage.getItem(MUTE_KEY) === 'true';
@@ -60,27 +105,25 @@ interface Note {
 }
 
 function play(notes: Note[]) {
-  if (isSfxMuted()) return;
-  const ac = audioContext();
-  if (!ac) return;
+  withAudio((ac) => {
+    const now = ac.currentTime;
+    for (const n of notes) {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = n.type ?? 'sine';
+      osc.frequency.value = n.freq;
 
-  const now = ac.currentTime;
-  for (const n of notes) {
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = n.type ?? 'sine';
-    osc.frequency.value = n.freq;
+      const start = now + n.at;
+      const peak = n.gain ?? 0.12;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(peak, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + n.dur);
 
-    const start = now + n.at;
-    const peak = n.gain ?? 0.12;
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(peak, start + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + n.dur);
-
-    osc.connect(gain).connect(ac.destination);
-    osc.start(start);
-    osc.stop(start + n.dur + 0.05);
-  }
+      osc.connect(gain).connect(ac.destination);
+      osc.start(start);
+      osc.stop(start + n.dur + 0.05);
+    }
+  });
 }
 
 /** Bright two-note "correct answer" chime. */
@@ -127,29 +170,27 @@ export function playLevelUp() {
 
 /** Rising whoosh + ding for overtaking someone on the leaderboard. */
 export function playOvertake() {
-  if (isSfxMuted()) return;
-  const ac = audioContext();
-  if (!ac) return;
+  withAudio((ac) => {
+    // Whoosh: fast upward frequency sweep.
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(950, now + 0.32);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.05, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
 
-  // Whoosh: fast upward frequency sweep.
-  const now = ac.currentTime;
-  const osc = ac.createOscillator();
-  const gain = ac.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(180, now);
-  osc.frequency.exponentialRampToValueAtTime(950, now + 0.32);
-  gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(0.05, now + 0.06);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
-  osc.connect(gain).connect(ac.destination);
-  osc.start(now);
-  osc.stop(now + 0.4);
-
-  // Ding on arrival.
-  play([
-    { freq: 1567.98, at: 0.3, dur: 0.4, type: 'triangle', gain: 0.15 },
-    { freq: 2349.3, at: 0.34, dur: 0.35, type: 'sine', gain: 0.06 },
-  ]);
+    // Ding on arrival.
+    play([
+      { freq: 1567.98, at: 0.3, dur: 0.4, type: 'triangle', gain: 0.15 },
+      { freq: 2349.3, at: 0.34, dur: 0.35, type: 'sine', gain: 0.06 },
+    ]);
+  });
 }
 
 type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'secret';
@@ -202,56 +243,52 @@ export function playDuelCharge(progress: number) {
 
 /** Fast upward whoosh for the particles that leave the damage number. */
 export function playDuelLaunch() {
-  if (isSfxMuted()) return;
-  const ac = audioContext();
-  if (!ac) return;
-  const now = ac.currentTime;
-  const osc = ac.createOscillator();
-  const gain = ac.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(260, now);
-  osc.frequency.exponentialRampToValueAtTime(1400, now + 0.4);
-  gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(0.045, now + 0.05);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-  osc.connect(gain).connect(ac.destination);
-  osc.start(now);
-  osc.stop(now + 0.5);
+  withAudio((ac) => {    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(1400, now + 0.4);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  });
 }
 
 /** Noise burst with a low thud. The strength goes from 0 to 1. */
 export function playDuelHit(strength = 0.6) {
-  if (isSfxMuted()) return;
-  const ac = audioContext();
-  if (!ac) return;
-  const now = ac.currentTime;
-  const length = Math.floor(ac.sampleRate * 0.18);
-  const buffer = ac.createBuffer(1, length, ac.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i += 1) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / length);
-  }
-  const noise = ac.createBufferSource();
-  noise.buffer = buffer;
-  const filter = ac.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 1800;
-  const noiseGain = ac.createGain();
-  noiseGain.gain.value = 0.09 * strength;
-  noise.connect(filter).connect(noiseGain).connect(ac.destination);
-  noise.start(now);
+  withAudio((ac) => {    const now = ac.currentTime;
+    const length = Math.floor(ac.sampleRate * 0.18);
+    const buffer = ac.createBuffer(1, length, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+    }
+    const noise = ac.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    const noiseGain = ac.createGain();
+    noiseGain.gain.value = 0.09 * strength;
+    noise.connect(filter).connect(noiseGain).connect(ac.destination);
+    noise.start(now);
 
-  const thud = ac.createOscillator();
-  const thudGain = ac.createGain();
-  thud.type = 'sine';
-  thud.frequency.setValueAtTime(150, now);
-  thud.frequency.exponentialRampToValueAtTime(45, now + 0.22);
-  thudGain.gain.setValueAtTime(0.0001, now);
-  thudGain.gain.linearRampToValueAtTime(0.2 * strength, now + 0.01);
-  thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
-  thud.connect(thudGain).connect(ac.destination);
-  thud.start(now);
-  thud.stop(now + 0.3);
+    const thud = ac.createOscillator();
+    const thudGain = ac.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(150, now);
+    thud.frequency.exponentialRampToValueAtTime(45, now + 0.22);
+    thudGain.gain.setValueAtTime(0.0001, now);
+    thudGain.gain.linearRampToValueAtTime(0.2 * strength, now + 0.01);
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+    thud.connect(thudGain).connect(ac.destination);
+    thud.start(now);
+    thud.stop(now + 0.3);
+  });
 }
 
 let lastPing = 0;
