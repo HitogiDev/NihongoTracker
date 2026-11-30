@@ -26,6 +26,14 @@ import {
 
 type Step = 'xp' | 'levelup' | 'overtake' | 'duels';
 
+// Duel particle timing in seconds. The HP bar turns red between the first and the last landing.
+const PARTICLE_COUNT = 18;
+const PARTICLE_STAGGER = 0.025;
+const PARTICLE_MIN_FLIGHT = 0.5;
+const PARTICLE_FLIGHT_SPREAD = 0.2;
+const PARTICLE_LAST_LANDING =
+  (PARTICLE_COUNT - 1) * PARTICLE_STAGGER + PARTICLE_MIN_FLIGHT + PARTICLE_FLIGHT_SPREAD;
+
 interface LogCelebrationProps {
   celebration: ILogCelebration;
   onClose: () => void;
@@ -230,14 +238,16 @@ export default function LogCelebration({
   }, [step, rank]);
 
   // ── Step 4: duel damage ─────────────────────────────────────────────────
-  // The rival HP bar drains when the log adds progress. A damage number counts
-  // up, breaks into particles, and flies to the bar. The lost HP turns red
-  // before it leaves the bar.
+  // The rival HP bar drains when the log adds progress. A dark layer covers
+  // the card while a damage number counts up in its center. The number then
+  // breaks into particles that fly to the bar, and the layer fades out. The
+  // lost HP turns red while the particles land, then leaves the bar.
   useEffect(() => {
     if (step !== 'duels' || !duels) return;
 
     setDuelsResolved(false);
     const card = duelsCardRef.current;
+    const dim = card?.querySelector<HTMLElement>('[data-duel-dim]');
     const particles: HTMLElement[] = [];
     const tl = gsap.timeline();
     tl.fromTo(
@@ -265,6 +275,7 @@ export default function LogCelebration({
         '[data-duel-avatar="right"]'
       );
       const result = block.querySelector<HTMLElement>('[data-duel-result]');
+      const vsBadge = block.querySelector<HTMLElement>('[data-duel-vs]');
       if (!bar || !ghost || !fill || !number || !numberValue) return;
 
       const fromHp = Number(bar.dataset.hpFrom ?? 0);
@@ -279,14 +290,12 @@ export default function LogCelebration({
         const barRect = bar.getBoundingClientRect();
         const fromX = origin.left + origin.width / 2;
         const fromY = origin.top + origin.height / 2;
-        const damageMid = (fromHp + finalHp) / 2 / duel.target;
-        // The right bar drains toward its right edge.
-        const toX = barRect.right - barRect.width * (1 - damageMid);
+        // The right bar anchors to its right edge, so the HP edge moves right as it drains.
+        const edgeX = (hp: number) =>
+          barRect.right - barRect.width * (hp / duel.target);
         const toY = barRect.top + barRect.height / 2;
-        const count = Math.max(8, Math.min(22, 6 + Math.ceil(gained / 8)));
-
         playDuelLaunch();
-        for (let i = 0; i < count; i += 1) {
+        for (let i = 0; i < PARTICLE_COUNT; i += 1) {
           const dot = document.createElement('div');
           const size = 6 + Math.random() * 6;
           dot.className = 'pointer-events-none fixed rounded-full bg-error';
@@ -301,10 +310,13 @@ export default function LogCelebration({
           document.body.appendChild(dot);
           particles.push(dot);
 
-          const delay = i * 0.03;
-          const duration = 0.55 + Math.random() * 0.25;
+          const delay = i * PARTICLE_STAGGER;
+          const duration =
+            PARTICLE_MIN_FLIGHT + Math.random() * PARTICLE_FLIGHT_SPREAD;
           const arc = (Math.random() - 0.5) * 140;
-          const targetX = toX + (Math.random() - 0.5) * Math.max(8, barRect.width * damageMid * 0.4);
+          // Later particles land further along the red part, where the red edge is at that moment.
+          const progress = PARTICLE_COUNT > 1 ? i / (PARTICLE_COUNT - 1) : 1;
+          const targetX = edgeX(fromHp - (fromHp - finalHp) * progress);
           const targetY = toY + (Math.random() - 0.5) * 6;
           const flight = gsap.timeline({
             delay,
@@ -335,12 +347,20 @@ export default function LogCelebration({
         }
       };
 
-      // 1. The damage number appears and counts up.
+      // 1. The card darkens. The damage number appears in its center and counts up.
+      const intro = `duel-intro-${index}`;
+      tl.addLabel(intro, index === 0 ? '+=0.1' : '+=0.35');
+      if (dim) {
+        tl.to(dim, { opacity: 1, duration: 0.25, ease: 'power1.out' }, intro);
+      }
+      if (vsBadge) {
+        tl.to(vsBadge, { opacity: 0, duration: 0.2, ease: 'power1.out' }, intro);
+      }
       tl.fromTo(
         number,
         { opacity: 0, scale: 0.4, y: 10 },
         { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: 'back.out(2.4)' },
-        index === 0 ? '+=0.1' : '+=0.35'
+        intro
       );
       tl.to(counter, {
         value: gained,
@@ -351,29 +371,37 @@ export default function LogCelebration({
           playDuelCharge(gained > 0 ? counter.value / gained : 1);
         },
       });
-      // 2. The HP that the log removes turns red and pulses.
-      tl.to(fill, { width: toPct(finalHp), duration: 0.25, ease: 'power2.out' });
-      tl.fromTo(
-        ghost,
-        { opacity: 1 },
-        { opacity: 0.45, duration: 0.18, yoyo: true, repeat: 3, ease: 'sine.inOut' },
-        '<'
+      // 2. The number breaks into particles and the dark layer fades out.
+      const burst = `duel-burst-${index}`;
+      tl.addLabel(burst, '+=0.15');
+      tl.call(launch, [], burst);
+      tl.to(
+        number,
+        { scale: 1.6, opacity: 0, duration: 0.3, ease: 'power2.in' },
+        burst
       );
-      // 3. The number breaks into particles that fly to the red part.
-      tl.call(launch);
-      tl.to(number, {
-        scale: 1.6,
-        opacity: 0,
-        duration: 0.3,
-        ease: 'power2.in',
-      });
-      tl.to({}, { duration: 0.75 });
-      // 4. The particles land. The red part drains and the rival reacts.
+      if (dim) {
+        tl.to(dim, { opacity: 0, duration: 0.3, ease: 'power1.out' }, burst);
+      }
+      if (vsBadge) {
+        tl.to(vsBadge, { opacity: 1, duration: 0.3, ease: 'power1.out' }, burst);
+      }
+      // 3. The HP turns red from the first landing to the last landing.
+      tl.to(
+        fill,
+        {
+          width: toPct(finalHp),
+          duration: PARTICLE_LAST_LANDING - PARTICLE_MIN_FLIGHT,
+          ease: 'none',
+        },
+        `${burst}+=${PARTICLE_MIN_FLIGHT}`
+      );
+      // 4. All particles landed. The red part drains and the rival reacts.
       tl.call(() => {
         if (knockedOut) playDuelKO();
         else playDuelHit(0.7);
         navigator.vibrate?.(knockedOut ? [50, 40, 80] : 40);
-      });
+      }, [], `${burst}+=${PARTICLE_LAST_LANDING + 0.15}`);
       tl.to(
         ghost,
         { width: toPct(finalHp), opacity: 1, duration: 0.8, ease: 'power3.inOut' },
@@ -623,9 +651,15 @@ export default function LogCelebration({
         {step === 'duels' && duels && (
           <div
             ref={duelsCardRef}
-            className="w-full max-w-sm rounded-2xl border border-primary/40 bg-base-100/95 shadow-lg shadow-primary/20 p-6 flex flex-col gap-5"
+            className="relative w-full max-w-sm rounded-2xl border border-primary/40 bg-base-100/95 shadow-lg shadow-primary/20 p-6 flex flex-col gap-5"
             style={{ opacity: 0 }}
           >
+            <div
+              data-duel-dim
+              className="pointer-events-none absolute inset-0 z-10 rounded-2xl bg-black/60"
+              style={{ opacity: 0 }}
+              aria-hidden="true"
+            />
             <div className="flex items-center justify-center gap-2 text-primary font-bold uppercase tracking-widest text-xs">
               <Swords className="w-4 h-4" />
               {t('celebration.duels.title')}
@@ -665,17 +699,19 @@ export default function LogCelebration({
                     size={duels.length === 1 ? 'lg' : 'md'}
                   />
 
-                  <div
-                    data-duel-number
-                    className="pointer-events-none absolute left-1/2 top-9 z-10 flex -translate-x-1/2 flex-col items-center leading-none text-error"
-                    style={{ opacity: 0 }}
-                  >
-                    <span className="text-4xl font-black tabular-nums">
-                      -<span data-duel-value>0</span>
-                    </span>
-                    <span className="mt-1 text-xs font-bold uppercase tracking-wide">
-                      {metric}
-                    </span>
+                  <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+                    <div
+                      data-duel-number
+                      className="flex flex-col items-center leading-none text-error drop-shadow-lg"
+                      style={{ opacity: 0 }}
+                    >
+                      <span className="text-5xl font-black tabular-nums">
+                        -<span data-duel-value>0</span>
+                      </span>
+                      <span className="mt-1 text-sm font-bold uppercase tracking-wide">
+                        {metric}
+                      </span>
+                    </div>
                   </div>
 
                   {duel.outcome && (
