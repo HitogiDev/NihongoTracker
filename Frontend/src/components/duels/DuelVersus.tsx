@@ -185,6 +185,7 @@ export default function DuelVersus({
             : 'mt-4 flex h-10 w-10 items-center justify-center rounded-full bg-base-content text-xs font-black italic text-base-100 shadow-sm sm:mt-5'
         }
         aria-hidden="true"
+        data-duel-vs
       >
         VS
       </div>
