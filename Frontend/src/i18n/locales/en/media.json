@@ -417,6 +417,10 @@
     "filters": {
       "allGenres": "All genres",
       "allTypes": "All types",
+      "bonus": "XP bonus",
+      "bonusMax": "Maximum XP bonus",
+      "bonusMin": "Minimum XP bonus",
+      "bonusTo": "to",
       "difficulty": "Difficulty",
       "easier": "Easier",
       "genresCount_one": "{{count}} genre",
@@ -425,6 +429,7 @@
       "reset": "Clear filters",
       "selectAll": "Select all",
       "selectNone": "Clear",
+      "sort": "Sort by",
       "typesCount_one": "{{count}} type",
       "typesCount_other": "{{count}} types",
       "yourLevel": "Your level"
@@ -436,11 +441,18 @@
     "hidden": "Title hidden",
     "hide": "Hide this title",
     "loadFailed": "Could not load recommendations for your level.",
-    "locked": "Filter by type and genre, adjust the difficulty, and hide titles with an Enthusiast or Consumer plan.",
+    "bonusBadge": "+{{percent}}% XP",
+    "locked": "Filter by genre and XP bonus, change the order, adjust the difficulty, and hide titles with an Enthusiast or Consumer plan.",
     "lockedCta": "See plans",
     "readers_one": "{{count}} learner",
     "readers_other": "{{count}} learners",
     "seeAll": "See more",
+    "sorts": {
+      "easiest": "Easiest first",
+      "hardest": "Hardest first",
+      "popular": "Most popular",
+      "recommended": "Best match"
+    },
     "subtitle": "Your comfort level is Jiten {{comfort}}. These titles are between {{min}} and {{max}}, and you have not logged them yet.",
     "subtitleLoading": "Titles that match your level, based on Jiten difficulty.",
     "subtitleNoHistory": "Easy titles to start with. Log some immersion and these suggestions will adapt to your level.",

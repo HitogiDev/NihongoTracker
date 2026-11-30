@@ -165,7 +165,7 @@ export function challengeTargetDifficulty(comfort: number): number {
   return Math.min(clamp(comfort, 0, 100) + CHALLENGE_TARGET_GAP, 100);
 }
 
-function multiplierFromComfort(
+export function multiplierFromComfort(
   difficulty: number | null | undefined,
   comfort: number
 ): number {
