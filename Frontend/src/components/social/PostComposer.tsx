@@ -65,7 +65,8 @@ function decorationPayload(
   image: BackgroundImageChoice,
 ): PostDecorationPayload | null {
   if (!hasPostDecoration(decoration)) return null;
-  const { type, color, pattern, patternColor, opacity } = decoration.background;
+  const { type, color, pattern, patternColor, patternBackdrop, opacity } =
+    decoration.background;
   return {
     border: decoration.border,
     background: {
@@ -73,6 +74,7 @@ function decorationPayload(
       color,
       pattern,
       patternColor,
+      patternBackdrop,
       opacity,
       ...(image.kind === 'link' ? { imageUrl: image.url } : {}),
       ...(image.kind === 'current' ? { keepImage: true } : {}),
@@ -466,6 +468,7 @@ export default function PostComposer({
         onChange={setDecoration}
         image={backgroundImage}
         onImageChange={setBackgroundImage}
+        content={content}
         locked={!canDecorate}
       />
 

@@ -364,6 +364,7 @@ function decorationMetadata(
       color: background.color,
       pattern: background.pattern,
       patternColor: background.patternColor,
+      patternBackdrop: background.patternBackdrop === true,
       opacity: background.opacity,
       image: background.image
         ? { url: background.image.url, source: background.image.source }
