@@ -6,9 +6,12 @@ import { IMediaDocument } from '../types.js';
 import {
   CHALLENGE_TARGET_GAP,
   JITEN_MAX_DIFFICULTY,
+  MAX_DIFFICULTY_BONUS,
+  challengeTargetDifficulty,
   continuousLevel,
   effectiveComfort,
   getUserConsumedDifficulty,
+  multiplierFromComfort,
 } from './xp.js';
 
 export type LevelRecommendationCategory = 'reading' | 'listening';
@@ -38,6 +41,15 @@ const FILL_CANDIDATE_LIMIT = 200;
 export const LEVEL_SHIFT_LIMIT_JITEN = 1;
 export const LEVEL_FILTER_MAX_GENRES = 5;
 export const LEVEL_DISMISSAL_LIMIT = 1000;
+export const LEVEL_BONUS_MAX_PERCENT = Math.round(MAX_DIFFICULTY_BONUS * 100);
+export const LEVEL_BONUS_STEP_PERCENT = 5;
+export const LEVEL_RECOMMENDATION_SORTS = [
+  'recommended',
+  'popular',
+  'easiest',
+  'hardest',
+] as const;
+export type LevelRecommendationSort = (typeof LEVEL_RECOMMENDATION_SORTS)[number];
 const AVAILABLE_GENRES_LIMIT = 30;
 
 export interface LevelWindow {
@@ -58,6 +70,8 @@ export interface LevelRecommendationItem {
   jitenDifficulty: number;
   readers: number;
   fit: 'comfortable' | 'challenge';
+  /** XP challenge bonus for this user, in percent. */
+  bonusPercent: number;
 }
 
 export interface LevelRecommendationsResult {
@@ -76,8 +90,17 @@ export interface LevelRecommendationFilters {
   genres?: string[];
   /** Moves the window up or down, in Jiten. */
   shiftJiten?: number;
+  /** Inclusive challenge bonus range, in percent. */
+  bonus?: LevelBonusRange;
+  /** Defaults to `recommended`, which uses `scoreLevelCandidate`. */
+  sort?: LevelRecommendationSort;
   /** Adds `availableGenres` to the result. */
   includeGenres?: boolean;
+}
+
+export interface LevelBonusRange {
+  min: number;
+  max: number;
 }
 
 interface PopularityCache {
@@ -148,6 +171,59 @@ export function parseLevelRecommendationShift(value: unknown): number {
       clamp(parsed, -LEVEL_SHIFT_LIMIT_JITEN, LEVEL_SHIFT_LIMIT_JITEN) * 4
     ) / 4
   );
+}
+
+export function parseLevelRecommendationSort(
+  value: unknown
+): LevelRecommendationSort {
+  return (LEVEL_RECOMMENDATION_SORTS as readonly unknown[]).includes(value)
+    ? (value as LevelRecommendationSort)
+    : 'recommended';
+}
+
+function parseBonusPercent(value: unknown, fallback: number): number {
+  if (value === undefined || value === null || value === '') return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return fallback;
+  return (
+    Math.round(
+      clamp(parsed, 0, LEVEL_BONUS_MAX_PERCENT) / LEVEL_BONUS_STEP_PERCENT
+    ) * LEVEL_BONUS_STEP_PERCENT
+  );
+}
+
+/** Returns undefined when the range covers every bonus. */
+export function parseLevelRecommendationBonus(
+  minValue: unknown,
+  maxValue: unknown
+): LevelBonusRange | undefined {
+  const first = parseBonusPercent(minValue, 0);
+  const second = parseBonusPercent(maxValue, LEVEL_BONUS_MAX_PERCENT);
+  const min = Math.min(first, second);
+  const max = Math.max(first, second);
+  if (min === 0 && max === LEVEL_BONUS_MAX_PERCENT) return undefined;
+  return { min, max };
+}
+
+/**
+ * Difficulty bounds on the 0-100 scale that give a bonus inside the range.
+ * The bonus grows linearly from comfort to the challenge target.
+ * Above the target, the bonus stays at the maximum.
+ */
+export function getBonusDifficultyBounds(
+  comfort: number,
+  bonus: LevelBonusRange
+): { min: number; max: number } {
+  const gap = challengeTargetDifficulty(comfort) - comfort;
+  const toDifficulty = (percent: number) =>
+    comfort + (percent / LEVEL_BONUS_MAX_PERCENT) * gap;
+  let min = 0;
+  if (bonus.min > 0) {
+    min = gap > 0 ? toDifficulty(bonus.min) : Number.POSITIVE_INFINITY;
+  }
+  const max =
+    bonus.max >= LEVEL_BONUS_MAX_PERCENT ? 100 : toDifficulty(bonus.max);
+  return { min, max };
 }
 
 /**
@@ -306,9 +382,16 @@ export async function getLevelRecommendations(
     ...loggedMedia,
     ...dismissed.map((entry) => entry.mediaId),
   ]);
+  let queryMinJiten = minJiten;
+  let queryMaxJiten = maxJiten;
+  if (filters.bonus) {
+    const bounds = getBonusDifficultyBounds(window.comfort, filters.bonus);
+    queryMinJiten = Math.max(minJiten, (bounds.min / 100) * JITEN_MAX_DIFFICULTY);
+    queryMaxJiten = Math.min(maxJiten, (bounds.max / 100) * JITEN_MAX_DIFFICULTY);
+  }
   const baseFilter: Record<string, unknown> = {
     type: { $in: types },
-    jitenDifficulty: { $gte: minJiten, $lte: maxJiten },
+    jitenDifficulty: { $gte: queryMinJiten, $lte: queryMaxJiten },
   };
   if (user.settings?.hideAdultFromSearch) baseFilter.isAdult = { $ne: true };
   if (filters.genres?.length) baseFilter.genres = { $in: filters.genres };
@@ -332,12 +415,20 @@ export async function getLevelRecommendations(
   const candidates = new Map<string, CandidateMedia>();
   for (const media of popularMedia) candidates.set(media.contentId, media);
 
-  if (candidates.size < limit) {
-    const fillMedia = await MediaBase.find({
+  const sort = filters.sort ?? 'recommended';
+  const sortsByDifficulty = sort === 'easiest' || sort === 'hardest';
+  // A difficulty sort must also see titles without readers at the ends of the window.
+  if (candidates.size < limit || sortsByDifficulty) {
+    let fillQuery = MediaBase.find({
       ...baseFilter,
       contentId: { $nin: [...loggedIds, ...candidates.keys()] },
-    })
-      .select(CANDIDATE_FIELDS)
+    }).select(CANDIDATE_FIELDS);
+    if (sortsByDifficulty) {
+      fillQuery = fillQuery.sort({
+        jitenDifficulty: sort === 'easiest' ? 1 : -1,
+      });
+    }
+    const fillMedia = await fillQuery
       .limit(FILL_CANDIDATE_LIMIT)
       .lean<CandidateMedia[]>();
     for (const media of fillMedia) candidates.set(media.contentId, media);
@@ -358,7 +449,18 @@ export async function getLevelRecommendations(
         score: scoreLevelCandidate(difficulty, mediaReaders, window),
       };
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => {
+      if (sort === 'popular' && a.readers !== b.readers) {
+        return b.readers - a.readers;
+      }
+      if (sort === 'easiest' && a.difficulty !== b.difficulty) {
+        return a.difficulty - b.difficulty;
+      }
+      if (sort === 'hardest' && a.difficulty !== b.difficulty) {
+        return b.difficulty - a.difficulty;
+      }
+      return b.score - a.score;
+    })
     .slice(0, limit)
     .map<LevelRecommendationItem>((candidate) => ({
       contentId: candidate.media.contentId,
@@ -371,6 +473,9 @@ export async function getLevelRecommendations(
       jitenDifficulty: candidate.jitenDifficulty,
       readers: candidate.readers,
       fit: candidate.difficulty > window.comfort ? 'challenge' : 'comfortable',
+      bonusPercent: Math.round(
+        (multiplierFromComfort(candidate.difficulty, window.comfort) - 1) * 100
+      ),
     }));
 
   const availableGenres = filters.includeGenres

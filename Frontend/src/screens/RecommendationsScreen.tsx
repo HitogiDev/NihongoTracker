@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Clock3, ExternalLink, Inbox, Send, Sparkles, X } from 'lucide-react';
+import { Check, Clock3, ExternalLink, Inbox, Send, Target, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -95,7 +95,7 @@ export default function RecommendationsScreen() {
           className={`join-item btn gap-2 ${showLevel ? 'btn-primary' : 'btn-outline'}`}
           onClick={() => setDirection('level')}
         >
-          <Sparkles className="h-4 w-4" />
+          <Target className="h-4 w-4" />
           {t('levelRecommendations.tab')}
         </button>
       </div>

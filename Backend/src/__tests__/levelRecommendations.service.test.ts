@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Types } from 'mongoose';
 import {
+  getBonusDifficultyBounds,
   getLevelRecommendations,
   getLevelWindow,
+  parseLevelRecommendationBonus,
   parseLevelRecommendationCategory,
   parseLevelRecommendationGenres,
   parseLevelRecommendationLimit,
   parseLevelRecommendationShift,
+  parseLevelRecommendationSort,
   parseLevelRecommendationTypes,
   resetLevelRecommendationCache,
   scaleToJiten,
@@ -39,6 +42,7 @@ vi.mock('../services/xp.js', async (importOriginal) => ({
 function mediaQuery(result: unknown[]) {
   const query = {
     select: vi.fn(() => query),
+    sort: vi.fn(() => query),
     limit: vi.fn(() => query),
     lean: vi.fn(async () => result),
   };
@@ -224,5 +228,108 @@ describe('getLevelRecommendations', () => {
     expect(mocks.mediaFind).toHaveBeenCalledTimes(1);
     const fillFilter = mocks.mediaFind.mock.calls[0][0];
     expect(fillFilter.contentId.$nin).toEqual(['logged', 'hidden']);
+  });
+});
+
+describe('level recommendation bonus filter', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetLevelRecommendationCache();
+    mocks.dismissalFind.mockReturnValue(dismissals([]));
+  });
+
+  it('parses bonus ranges in steps of 5 percent', () => {
+    expect(parseLevelRecommendationBonus(undefined, undefined)).toBeUndefined();
+    expect(parseLevelRecommendationBonus('0', '30')).toBeUndefined();
+    expect(parseLevelRecommendationBonus('12', '99')).toEqual({ min: 10, max: 30 });
+    expect(parseLevelRecommendationBonus('25', '5')).toEqual({ min: 5, max: 25 });
+    expect(parseLevelRecommendationBonus('abc', '20')).toEqual({ min: 0, max: 20 });
+  });
+
+  it('maps a bonus range to difficulty bounds above comfort', () => {
+    expect(getBonusDifficultyBounds(40, { min: 15, max: 30 })).toEqual({
+      min: 45,
+      max: 100,
+    });
+    expect(getBonusDifficultyBounds(40, { min: 0, max: 0 })).toEqual({
+      min: 0,
+      max: 40,
+    });
+    expect(getBonusDifficultyBounds(100, { min: 5, max: 30 }).min).toBe(
+      Number.POSITIVE_INFINITY
+    );
+  });
+
+  it('narrows the query to the bonus range and reports each bonus', async () => {
+    mocks.consumed.mockResolvedValue(null);
+    mocks.distinct.mockResolvedValue([]);
+    mocks.aggregate.mockReturnValue({ allowDiskUse: vi.fn(async () => []) });
+    mocks.mediaFind.mockReturnValueOnce(mediaQuery([media('hard', 0.5)]));
+
+    const result = await getLevelRecommendations(
+      { _id: new Types.ObjectId(), stats: { readingXp: 0 } },
+      { category: 'reading', limit: 5, filters: { bonus: { min: 15, max: 30 } } }
+    );
+
+    const filter = mocks.mediaFind.mock.calls[0][0];
+    expect(filter.jitenDifficulty.$gte).toBeCloseTo(0.25);
+    expect(filter.jitenDifficulty.$lte).toBe(0.5);
+    expect(result.items[0].bonusPercent).toBe(30);
+  });
+});
+
+describe('level recommendation sort', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetLevelRecommendationCache();
+    mocks.dismissalFind.mockReturnValue(dismissals([]));
+    mocks.consumed.mockResolvedValue(null);
+    mocks.distinct.mockResolvedValue([]);
+  });
+
+  it('accepts only known sorts', () => {
+    expect(parseLevelRecommendationSort('hardest')).toBe('hardest');
+    expect(parseLevelRecommendationSort('random')).toBe('recommended');
+    expect(parseLevelRecommendationSort(undefined)).toBe('recommended');
+  });
+
+  it('orders by difficulty and always queries the fill candidates', async () => {
+    mocks.aggregate.mockReturnValue({
+      allowDiskUse: vi.fn(async () => [
+        { _id: { mediaId: 'a', type: 'vn' }, readers: 5 },
+        { _id: { mediaId: 'b', type: 'vn' }, readers: 5 },
+      ]),
+    });
+    const fill = mediaQuery([media('c', 0.45)]);
+    mocks.mediaFind
+      .mockReturnValueOnce(mediaQuery([media('a', 0.1), media('b', 0.3)]))
+      .mockReturnValueOnce(fill);
+
+    const result = await getLevelRecommendations(
+      { _id: new Types.ObjectId(), stats: { readingXp: 0 } },
+      { category: 'reading', limit: 2, filters: { sort: 'hardest' } }
+    );
+
+    expect(fill.sort).toHaveBeenCalledWith({ jitenDifficulty: -1 });
+    expect(result.items.map((item) => item.contentId)).toEqual(['c', 'b']);
+  });
+
+  it('orders by readers for the popular sort', async () => {
+    mocks.aggregate.mockReturnValue({
+      allowDiskUse: vi.fn(async () => [
+        { _id: { mediaId: 'few', type: 'vn' }, readers: 2 },
+        { _id: { mediaId: 'many', type: 'vn' }, readers: 40 },
+      ]),
+    });
+    mocks.mediaFind.mockReturnValueOnce(
+      mediaQuery([media('few', 0.25), media('many', 0.0)])
+    );
+
+    const result = await getLevelRecommendations(
+      { _id: new Types.ObjectId(), stats: { readingXp: 0 } },
+      { category: 'reading', limit: 2, filters: { sort: 'popular' } }
+    );
+
+    expect(result.items.map((item) => item.contentId)).toEqual(['many', 'few']);
   });
 });

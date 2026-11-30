@@ -63,7 +63,19 @@ export interface LevelRecommendationFilters {
   genres: string[];
   /** Moves the difficulty window, in Jiten. */
   shift: number;
+  /** Inclusive XP challenge bonus range, in percent. */
+  bonusMin: number;
+  bonusMax: number;
+  sort: LevelRecommendationSort;
 }
+
+export type LevelRecommendationSort =
+  | 'recommended'
+  | 'popular'
+  | 'easiest'
+  | 'hardest';
+
+export const LEVEL_BONUS_MAX_PERCENT = 30;
 
 export async function getLevelRecommendationsFn(params: {
   category: LevelRecommendationCategory;
@@ -80,6 +92,13 @@ export async function getLevelRecommendationsFn(params: {
         types: filters?.types.length ? filters.types.join(',') : undefined,
         genres: filters?.genres.length ? filters.genres.join(',') : undefined,
         shift: filters?.shift ? filters.shift : undefined,
+        bonusMin: filters?.bonusMin ? filters.bonusMin : undefined,
+        bonusMax:
+          filters && filters.bonusMax < LEVEL_BONUS_MAX_PERCENT
+            ? filters.bonusMax
+            : undefined,
+        sort:
+          filters && filters.sort !== 'recommended' ? filters.sort : undefined,
       },
     }
   );

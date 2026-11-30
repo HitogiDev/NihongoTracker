@@ -2198,6 +2198,8 @@ export interface ILevelRecommendationItem {
   jitenDifficulty: number;
   readers: number;
   fit: 'comfortable' | 'challenge';
+  /** XP challenge bonus for the viewer, in percent. */
+  bonusPercent: number;
 }
 
 export interface ILevelRecommendationsResponse {
