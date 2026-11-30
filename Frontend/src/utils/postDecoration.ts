@@ -15,6 +15,7 @@ export const DEFAULT_POST_DECORATION: IPostDecoration = {
     color: '#1e293b',
     pattern: 'dots',
     patternColor: '#a855f7',
+    patternBackdrop: false,
     opacity: 100,
     image: null,
   },
@@ -89,10 +90,37 @@ export function patternStyle(
       };
     case 'seigaiha':
       return {
-        backgroundImage: `radial-gradient(circle at 100% 150%, transparent 24%, ${color} 24% 30%, transparent 30% 36%, ${color} 36% 42%, transparent 42% 48%, ${color} 48% 54%, transparent 54%), radial-gradient(circle at 0 150%, transparent 24%, ${color} 24% 30%, transparent 30% 36%, ${color} 36% 42%, transparent 42% 48%, ${color} 48% 54%, transparent 54%), radial-gradient(circle at 50% 100%, transparent 24%, ${color} 24% 30%, transparent 30% 36%, ${color} 36% 42%, transparent 42% 48%, ${color} 48% 54%, transparent 54%)`,
-        backgroundSize: '40px 20px',
+        backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(seigaihaSvg(color))}")`,
+        backgroundSize: `${SEIGAIHA_RADIUS * 2}px ${SEIGAIHA_RADIUS}px`,
       };
   }
+}
+
+const SEIGAIHA_RADIUS = 18;
+/** Ring edges as fractions of the radius, from the outside in. */
+const SEIGAIHA_RINGS = [1, 0.86, 0.68, 0.54, 0.36, 0.22];
+
+/**
+ * Seigaiha tile with overlapping wave scales.
+ * Each row hides the row behind it, so the scales are drawn in a luminance mask.
+ * The mask keeps the gaps transparent, so a backdrop color shows through.
+ */
+function seigaihaSvg(color: string): string {
+  const r = SEIGAIHA_RADIUS;
+  const circles: string[] = [];
+  for (let row = -1; row <= 4; row += 1) {
+    const cy = (row * r) / 2;
+    const centers = row % 2 === 0 ? [0, 2 * r] : [r];
+    for (const cx of centers) {
+      SEIGAIHA_RINGS.forEach((fraction, index) => {
+        const fill = index % 2 === 0 ? 'white' : 'black';
+        circles.push(
+          `<circle cx="${cx}" cy="${cy}" r="${(fraction * r).toFixed(2)}" fill="${fill}"/>`,
+        );
+      });
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${2 * r}" height="${r}" viewBox="0 0 ${2 * r} ${r}"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${2 * r}" height="${r}">${circles.join('')}</mask><rect width="${2 * r}" height="${r}" fill="${color}" mask="url(#m)"/></svg>`;
 }
 
 /** Style of the layer behind the post content. */
@@ -105,7 +133,13 @@ export function backgroundLayerStyle(
     case 'color':
       return { backgroundColor: background.color, opacity };
     case 'pattern':
-      return { ...patternStyle(background.pattern, background.patternColor), opacity };
+      return {
+        ...patternStyle(background.pattern, background.patternColor),
+        ...(background.patternBackdrop
+          ? { backgroundColor: background.color }
+          : {}),
+        opacity,
+      };
     case 'image': {
       const src =
         imageSrc ?? (background.image ? postImageSrc(background.image) : '');

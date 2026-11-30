@@ -144,6 +144,7 @@
       },
       "color": "Background color",
       "patternColor": "Pattern color",
+      "patternBackdrop": "Fill background",
       "patterns": {
         "dots": "Dots",
         "grid": "Grid",

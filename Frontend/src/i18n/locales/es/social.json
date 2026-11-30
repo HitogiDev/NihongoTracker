@@ -144,6 +144,7 @@
       },
       "color": "Color de fondo",
       "patternColor": "Color del patrón",
+      "patternBackdrop": "Rellenar fondo",
       "patterns": {
         "dots": "Puntos",
         "grid": "Cuadrícula",

@@ -297,6 +297,8 @@ export interface IPostDecoration {
     color: string;
     pattern: PostBackgroundPattern;
     patternColor: string;
+    /** Fill the pattern background with `color`. */
+    patternBackdrop: boolean;
     /** 0 to 100. */
     opacity: number;
     image: { url: string; source: PostImageSource } | null;

@@ -24,9 +24,11 @@ import {
   POST_UPLOAD_MAX_BYTES,
   POST_UPLOAD_TYPES,
 } from '../../utils/postAccess';
+import { renderMarkdownWithSpoilers } from '../../utils/markdown';
 import Button from '../ui/Button';
 import DropdownSelect from '../ui/DropdownSelect';
 import Field from '../ui/Field';
+import MarkdownContent from '../ui/MarkdownContent';
 
 interface PostDecorationEditorProps {
   value: IPostDecoration;
@@ -35,6 +37,8 @@ interface PostDecorationEditorProps {
   onImageChange: (image: BackgroundImageChoice) => void;
   /** Users without access see the section locked. */
   locked: boolean;
+  /** Draft text of the post. The preview shows it when it is not empty. */
+  content: string;
 }
 
 function ColorInput({
@@ -68,6 +72,7 @@ export default function PostDecorationEditor({
   image,
   onImageChange,
   locked,
+  content,
 }: PostDecorationEditorProps) {
   const { t } = useTranslation('social');
   const { t: tErrors } = useTranslation('errors');
@@ -172,12 +177,23 @@ export default function PostDecorationEditor({
                   style={layerStyle}
                 />
               )}
-              <p className="relative text-sm font-medium">
-                {t('posts.decoration.preview')}
-              </p>
-              <p className="relative text-xs text-base-content/70">
-                {t('posts.decoration.previewBody')}
-              </p>
+              {content.trim() ? (
+                <MarkdownContent
+                  className="prose prose-sm relative max-w-none break-words text-base-content/90"
+                  html={renderMarkdownWithSpoilers(content, {
+                    allowImages: false,
+                  })}
+                />
+              ) : (
+                <>
+                  <p className="relative text-sm font-medium">
+                    {t('posts.decoration.preview')}
+                  </p>
+                  <p className="relative text-xs text-base-content/70">
+                    {t('posts.decoration.previewBody')}
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
@@ -274,18 +290,45 @@ export default function PostDecorationEditor({
                     >
                       <span
                         className="block h-10 w-full rounded-box"
-                        style={patternStyle(pattern, background.patternColor)}
+                        style={{
+                          ...patternStyle(pattern, background.patternColor),
+                          ...(background.patternBackdrop
+                            ? { backgroundColor: background.color }
+                            : {}),
+                        }}
                       />
                       {t(`posts.decoration.patterns.${pattern}`)}
                     </button>
                   ))}
                 </div>
-                <ColorInput
-                  label={t('posts.decoration.patternColor')}
-                  value={background.patternColor}
-                  disabled={locked}
-                  onChange={(patternColor) => setBackground({ patternColor })}
-                />
+                <div className="flex flex-wrap items-end gap-4">
+                  <ColorInput
+                    label={t('posts.decoration.patternColor')}
+                    value={background.patternColor}
+                    disabled={locked}
+                    onChange={(patternColor) => setBackground({ patternColor })}
+                  />
+                  <label className="flex h-10 cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="toggle toggle-primary toggle-sm"
+                      checked={background.patternBackdrop}
+                      disabled={locked}
+                      onChange={(event) =>
+                        setBackground({ patternBackdrop: event.target.checked })
+                      }
+                    />
+                    {t('posts.decoration.patternBackdrop')}
+                  </label>
+                  {background.patternBackdrop && (
+                    <ColorInput
+                      label={t('posts.decoration.color')}
+                      value={background.color}
+                      disabled={locked}
+                      onChange={(color) => setBackground({ color })}
+                    />
+                  )}
+                </div>
               </div>
             )}
 

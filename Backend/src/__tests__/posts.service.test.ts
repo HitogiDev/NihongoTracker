@@ -340,6 +340,37 @@ describe('post decorations', () => {
     expect(storedDecorationSignature(null)).toBe('none');
   });
 
+  it('treats a pattern backdrop color as part of the decoration', () => {
+    const current = {
+      border: { style: 'none', color1: '#a855f7', color2: '#ec4899' },
+      background: {
+        type: 'pattern',
+        color: '#1e293b',
+        pattern: 'seigaiha',
+        patternColor: '#a855f7',
+        opacity: 40,
+        image: null,
+      },
+    } as never;
+    const plain = parsePostDecorationInput({
+      background: { type: 'pattern', pattern: 'seigaiha', opacity: 40, color: '#000000' },
+    });
+    expect(plain?.background.patternBackdrop).toBe(false);
+    expect(() => assertDecorationAllowed(freeUser, plain, undefined, current)).not.toThrow();
+    const filled = parsePostDecorationInput({
+      background: {
+        type: 'pattern',
+        pattern: 'seigaiha',
+        opacity: 40,
+        patternBackdrop: true,
+      },
+    });
+    expect(filled?.background.patternBackdrop).toBe(true);
+    expect(() => assertDecorationAllowed(freeUser, filled, undefined, current)).toThrow(
+      expect.objectContaining({ code: 'post.decorationTierRequired' })
+    );
+  });
+
   it('uploads a hosted background and counts it toward the quota', async () => {
     mocks.aggregate.mockResolvedValue([{ count: 119 }]);
     mocks.countDocuments.mockResolvedValue(1);
