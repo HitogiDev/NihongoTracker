@@ -235,7 +235,10 @@
       "charsLeft": "faltan {{value}} caracteres",
       "episodesLeft": "faltan {{value}} ep.",
       "unknownLength": "Duración desconocida",
-      "showMore": "Ver más ({{count}})"
+      "showMore": "Ver más ({{count}})",
+      "paceUser": "Tu ritmo",
+      "paceUserDetail": "Tu media de los últimos {{days}} días: {{chars}} caracteres y {{time}} de visionado por día. Lectura y visionado avanzan a la vez.",
+      "paceNoRate": "Sin actividad reciente de este tipo"
     }
   },
   "lists": {

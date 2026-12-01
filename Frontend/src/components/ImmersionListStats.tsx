@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,7 @@ import {
 import {
   getImmersionListFn,
   getImmersionListStatsFn,
+  type IImmersionListStatsData,
 } from '../api/trackerApi';
 import type { IImmersionList, IMediaDocument } from '../types';
 import { getMediaTypeColor, MEDIA_TYPE_CLASSES } from '../constants/mediaColors';
@@ -73,6 +74,8 @@ const LIST_TYPES: IMediaDocument['type'][] = [
 ];
 
 const PACE_OPTIONS = [0.5, 1, 2, 3] as const;
+/** `user` uses the owner's average daily reading and watching. A number is hours per day. */
+type PaceMode = 'user' | (typeof PACE_OPTIONS)[number];
 const TITLE_PAGE_SIZE = 8;
 
 type TitleScope = 'all' | 'planning' | 'in_progress';
@@ -260,7 +263,6 @@ export default function ImmersionListStats({
                 count: fmt.number(stats.byStatus.completed),
                 total: fmt.number(stats.total),
               })}
-              ring={{ value: share(stats.byStatus.completed), className: 'text-success' }}
             />
             <KpiTile
               icon={Star}
@@ -271,7 +273,6 @@ export default function ImmersionListStats({
                 count: fmt.number(stats.byStatus.planning),
                 total: fmt.number(stats.total),
               })}
-              ring={{ value: share(stats.byStatus.planning), className: 'text-info' }}
             />
             <KpiTile
               icon={Hourglass}
@@ -391,8 +392,10 @@ export default function ImmersionListStats({
 
           <div className="grid gap-4 lg:grid-cols-3">
             <PaceCard
-              planned={stats.planned.totalMinutes}
-              remaining={stats.remaining.totalMinutes}
+              planned={stats.planned}
+              remaining={stats.remaining}
+              backlog={stats.backlog}
+              pace={extra?.pace}
               fmt={fmt}
             />
             <TitlesCard titles={stats.titles} fmt={fmt} typeLabel={typeLabel} />
@@ -448,18 +451,16 @@ function KpiTile({
   label,
   value,
   sub,
-  ring,
 }: {
   icon: typeof Star;
   iconClass: string;
   label: string;
   value: string;
   sub: string;
-  ring?: { value: number; className: string };
 }) {
   return (
     <div className="card surface">
-      <div className="card-body p-4 sm:p-5 flex-row items-center justify-between gap-3">
+      <div className="card-body p-4 sm:p-5">
         <div className="min-w-0 space-y-1">
           <p className="text-xs text-base-content/70 flex items-center gap-1.5">
             <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} />
@@ -470,19 +471,6 @@ function KpiTile({
           </p>
           <p className="text-xs text-base-content/70">{sub}</p>
         </div>
-        {ring && (
-          <div
-            aria-hidden="true"
-            className={`radial-progress hidden sm:grid shrink-0 ${ring.className}`}
-            style={
-              {
-                '--value': Math.round(ring.value * 100),
-                '--size': '3.5rem',
-                '--thickness': '0.4rem',
-              } as CSSProperties
-            }
-          />
-        )}
       </div>
     </div>
   );
@@ -612,24 +600,52 @@ function WorkloadStat({
 function PaceCard({
   planned,
   remaining,
+  backlog,
+  pace,
   fmt,
 }: {
-  planned: number;
-  remaining: number;
+  planned: WorkloadTotals;
+  remaining: WorkloadTotals;
+  backlog: WorkloadTotals;
+  pace?: IImmersionListStatsData['pace'];
   fmt: Formatters;
 }) {
   const { t } = useTranslation('media');
-  const [hoursPerDay, setHoursPerDay] = useState<number>(1);
+  const hasUserPace = Boolean(
+    pace && (pace.charsPerDay > 0 || pace.watchMinutesPerDay > 0),
+  );
+  const [selectedMode, setMode] = useState<PaceMode>('user');
+  const mode: PaceMode =
+    selectedMode === 'user' && !hasUserPace ? 1 : selectedMode;
   const locale = getLocale();
   const rows = [
-    { key: 'remaining', label: t('list.stats.remaining'), minutes: remaining },
-    { key: 'planned', label: t('list.stats.planned'), minutes: planned },
-    {
-      key: 'backlog',
-      label: t('list.stats.backlog'),
-      minutes: planned + remaining,
-    },
+    { key: 'remaining', label: t('list.stats.remaining'), totals: remaining },
+    { key: 'planned', label: t('list.stats.planned'), totals: planned },
+    { key: 'backlog', label: t('list.stats.backlog'), totals: backlog },
   ];
+
+  /**
+   * Return the days until a workload is done, or null when the pace cannot finish it.
+   * With the user pace, reading and watching advance at the same time.
+   */
+  const daysFor = (totals: WorkloadTotals): number | null => {
+    if (mode !== 'user') return Math.ceil(totals.totalMinutes / (mode * 60));
+    if (!pace) return null;
+    const readDays =
+      totals.chars > 0
+        ? pace.charsPerDay > 0
+          ? totals.chars / pace.charsPerDay
+          : null
+        : 0;
+    const watchDays =
+      totals.watchMinutes > 0
+        ? pace.watchMinutesPerDay > 0
+          ? totals.watchMinutes / pace.watchMinutesPerDay
+          : null
+        : 0;
+    if (readDays === null || watchDays === null) return null;
+    return Math.ceil(Math.max(readDays, watchDays));
+  };
 
   return (
     <section className="card surface">
@@ -638,26 +654,47 @@ function PaceCard({
           <CalendarCheck className="w-5 h-5 text-primary" />
           {t('list.stats.paceTitle')}
         </h3>
-        <div className="join w-full">
-          {PACE_OPTIONS.map((option) => (
+        <div className="space-y-2">
+          {hasUserPace && (
             <button
-              key={option}
               type="button"
-              className={`join-item btn btn-sm flex-1 ${hoursPerDay === option ? 'btn-primary' : 'btn-outline'}`}
-              aria-pressed={hoursPerDay === option}
-              onClick={() => setHoursPerDay(option)}
+              className={`btn btn-sm w-full ${mode === 'user' ? 'btn-primary' : 'btn-outline'}`}
+              aria-pressed={mode === 'user'}
+              onClick={() => setMode('user')}
             >
-              {t('list.stats.pacePerDay', {
-                value: new Intl.NumberFormat(locale).format(option),
-              })}
+              {t('list.stats.paceUser')}
             </button>
-          ))}
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {PACE_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={`btn btn-sm whitespace-nowrap ${mode === option ? 'btn-primary' : 'btn-outline'}`}
+                aria-pressed={mode === option}
+                onClick={() => setMode(option)}
+              >
+                {t('list.stats.pacePerDay', {
+                  value: new Intl.NumberFormat(locale).format(option),
+                })}
+              </button>
+            ))}
+          </div>
+          {mode === 'user' && pace && (
+            <p className="text-xs text-base-content/70">
+              {t('list.stats.paceUserDetail', {
+                chars: fmt.number(pace.charsPerDay),
+                time: fmt.duration(pace.watchMinutesPerDay),
+                days: pace.days,
+              })}
+            </p>
+          )}
         </div>
         <ul className="space-y-3">
           {rows.map((row) => {
-            const days = Math.ceil(row.minutes / (hoursPerDay * 60));
+            const days = daysFor(row.totals);
             const finish = new Date();
-            finish.setDate(finish.getDate() + days);
+            if (days !== null) finish.setDate(finish.getDate() + days);
             return (
               <li
                 key={row.key}
@@ -668,11 +705,19 @@ function PaceCard({
                     {row.label}
                   </p>
                   <p className="text-xs text-base-content/70">
-                    {fmt.duration(row.minutes)}
+                    {fmt.duration(row.totals.totalMinutes)}
                   </p>
                 </div>
                 <div className="text-right">
-                  {row.minutes > 0 ? (
+                  {row.totals.totalMinutes <= 0 ? (
+                    <p className="text-sm text-base-content/70">
+                      {t('list.stats.paceNothing')}
+                    </p>
+                  ) : days === null ? (
+                    <p className="text-sm text-base-content/70">
+                      {t('list.stats.paceNoRate')}
+                    </p>
+                  ) : (
                     <>
                       <p className="font-semibold tabular-nums">
                         {t('list.stats.paceDays', { count: days })}
@@ -687,10 +732,6 @@ function PaceCard({
                         })}
                       </p>
                     </>
-                  ) : (
-                    <p className="text-sm text-base-content/70">
-                      {t('list.stats.paceNothing')}
-                    </p>
                   )}
                 </div>
               </li>

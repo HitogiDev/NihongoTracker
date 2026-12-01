@@ -3268,11 +3268,19 @@ const LIST_STATS_MAX_JITEN_LOOKUPS = 150;
 const LIST_STATS_JITEN_CONCURRENCY = 6;
 /** List types whose length is a character count. Jiten has no game decks. */
 const LIST_STATS_CHARACTER_TYPES = ['manga', 'light-novel', 'vn', 'book'];
+/** Window of logs that the daily pace uses. */
+const LIST_PACE_WINDOW_DAYS = 90;
+/** A newer account divides by at least this many days, so one busy day does not inflate the pace. */
+const LIST_PACE_MIN_DAYS = 14;
+const LIST_PACE_WATCH_TYPES = ['anime', 'movie', 'tv show'];
+/** Episode length for anime and TV logs without time. Matches the club metric rule. */
+const LIST_PACE_EPISODE_MINUTES = 24;
 
 /**
  * Return the data that immersion list estimates need.
  * The reading speed comes from reading logs with chars and time in the last 90 days.
  * It uses all logs when the recent window has too little data.
+ * `pace` gives the average characters read and minutes watched per day in the last 90 days.
  * `characterCounts` gives Jiten counts for planned and in-progress titles without a stored count.
  */
 export async function getImmersionListStats(
@@ -3361,6 +3369,83 @@ export async function getImmersionListStats(
       windowDays,
     };
 
+    const now = Date.now();
+    const paceSince = new Date(now - LIST_PACE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+    const [paceTotals] = await Log.aggregate<{
+      chars: number;
+      watchMinutes: number;
+      firstDate: Date;
+    }>([
+      {
+        $match: {
+          user: user._id,
+          date: { $gte: paceSince },
+          type: { $in: [...READING_TYPES, ...LIST_PACE_WATCH_TYPES] },
+          ...(includePrivate ? {} : { private: { $ne: true } }),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          chars: {
+            $sum: {
+              $cond: [
+                { $in: ['$type', READING_TYPES] },
+                { $ifNull: ['$chars', 0] },
+                0,
+              ],
+            },
+          },
+          watchMinutes: {
+            $sum: {
+              $cond: [
+                { $in: ['$type', LIST_PACE_WATCH_TYPES] },
+                {
+                  $cond: [
+                    { $gt: [{ $ifNull: ['$time', 0] }, 0] },
+                    '$time',
+                    {
+                      $cond: [
+                        { $eq: ['$type', 'movie'] },
+                        0,
+                        {
+                          $multiply: [
+                            { $ifNull: ['$episodes', 0] },
+                            LIST_PACE_EPISODE_MINUTES,
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+                0,
+              ],
+            },
+          },
+          firstDate: { $min: '$date' },
+        },
+      },
+    ]);
+    const paceDays = paceTotals
+      ? Math.min(
+          LIST_PACE_WINDOW_DAYS,
+          Math.max(
+            LIST_PACE_MIN_DAYS,
+            Math.ceil(
+              (now - new Date(paceTotals.firstDate).getTime()) /
+                (24 * 60 * 60 * 1000)
+            )
+          )
+        )
+      : LIST_PACE_WINDOW_DAYS;
+    const pace = {
+      charsPerDay: paceTotals ? Math.round(paceTotals.chars / paceDays) : 0,
+      watchMinutesPerDay: paceTotals
+        ? Math.round((paceTotals.watchMinutes / paceDays) * 10) / 10
+        : 0,
+      days: paceDays,
+    };
+
     const openStatuses = await UserMediaStatus.find({
       user: user._id,
       status: { $in: ['planning', 'in_progress'] },
@@ -3405,7 +3490,7 @@ export async function getImmersionListStats(
       )
     );
 
-    return res.status(200).json({ readingSpeed, characterCounts });
+    return res.status(200).json({ readingSpeed, pace, characterCounts });
   } catch (error) {
     return next(error as customError);
   }
