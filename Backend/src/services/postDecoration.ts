@@ -133,6 +133,7 @@ export function parsePostDecorationInput(
         background.patternColor,
         POST_DECORATION_DEFAULTS.patternColor
       ),
+      patternBackdrop: background.patternBackdrop === true,
       opacity: readOpacity(background.opacity),
       imageUrl: readImageUrl(background.imageUrl),
       keepImage: background.keepImage === true,
@@ -164,6 +165,9 @@ export function decorationSignature(
     background.type === 'color' ? background.color : '',
     background.type === 'pattern' ? background.pattern : '',
     background.type === 'pattern' ? background.patternColor : '',
+    background.type === 'pattern' && background.patternBackdrop
+      ? background.color
+      : '',
     background.type === 'none' ? 0 : background.opacity,
     background.type === 'image' ? background.imageKey : '',
   ]);
@@ -177,6 +181,7 @@ export function storedDecorationSignature(
     border: decoration.border,
     background: {
       ...decoration.background,
+      patternBackdrop: decoration.background.patternBackdrop === true,
       imageKey: decoration.background.image?.url ?? null,
     },
   });

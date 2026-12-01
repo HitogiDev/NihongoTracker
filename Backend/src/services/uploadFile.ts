@@ -1,17 +1,19 @@
+import { randomUUID } from 'node:crypto';
 import {
-  getStorage,
-  ref,
-  getDownloadURL,
-  uploadBytesResumable,
-  deleteObject,
-} from 'firebase/storage';
-import { initializeApp } from 'firebase/app';
-import { firebaseConfig } from '../firebaseConfig.js';
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { apiError } from '../i18n/errorCodes.js';
+import {
+  getR2Config,
+  publicUrlForKey,
+  storageKeyFromUrl,
+  type R2Config,
+} from './storageConfig.js';
 
-initializeApp(firebaseConfig);
-
-const storage = getStorage();
+/** Object names are unique and never reused, so browsers and the CDN can cache them forever. */
+export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 type fileResponse = {
   message: string;
@@ -26,7 +28,6 @@ type UploadValidationOptions = {
   allowedMimeTypes?: string[];
 };
 
-// Allowed image MIME types
 const ALLOWED_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -35,8 +36,28 @@ const ALLOWED_MIME_TYPES = [
   'image/svg+xml',
 ];
 
-// Default maximum file size (2MB)
 const DEFAULT_MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024;
+
+let client: { config: R2Config; s3: S3Client } | null = null;
+
+/** Create the client on first use, so imports and tests do not need R2 credentials. */
+function getStorage() {
+  if (client) return client;
+  const config = getR2Config();
+  if (!config) return null;
+  client = {
+    config,
+    s3: new S3Client({
+      region: 'auto',
+      endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId: config.accessKeyId,
+        secretAccessKey: config.secretAccessKey,
+      },
+    }),
+  };
+  return client;
+}
 
 function formatMaxSize(maxBytes: number): string {
   const maxMb = maxBytes / (1024 * 1024);
@@ -75,33 +96,36 @@ async function uploadFile(
 ): Promise<fileResponse> {
   validateImageFile(file, options);
 
-  const uniqueSuffix = `${Date.now()  }-${  Math.round(Math.random() * 1e9)}`;
-  const storageRef = ref(
-    storage,
-    `${file.fieldname}s/${file.fieldname}-${uniqueSuffix}`
-  );
-  const metadata = { contentType: file.mimetype };
-
-  try {
-    const snapshot = await uploadBytesResumable(
-      storageRef,
-      new Uint8Array(file.buffer),
-      metadata
-    );
-
-    const downloadURL = await getDownloadURL(snapshot.ref);
-
-    return {
-      message: 'File uploaded successfully',
-      name: file.originalname,
-      type: file.mimetype,
-      size: file.size,
-      downloadURL,
-    };
-  } catch (error) {
-    console.error('Firebase upload error:', error);
+  const storage = getStorage();
+  if (!storage) {
+    console.error('R2 storage is not configured. Set the R2_* variables.');
     throw apiError('upload.storageFailed', 500, 'Error uploading file to storage');
   }
+
+  const key = `${file.fieldname}s/${file.fieldname}-${Date.now()}-${randomUUID()}`;
+
+  try {
+    await storage.s3.send(
+      new PutObjectCommand({
+        Bucket: storage.config.bucket,
+        Key: key,
+        Body: file.buffer,
+        ContentType: file.mimetype,
+        CacheControl: IMMUTABLE_CACHE_CONTROL,
+      })
+    );
+  } catch (error) {
+    console.error('R2 upload error:', error);
+    throw apiError('upload.storageFailed', 500, 'Error uploading file to storage');
+  }
+
+  return {
+    message: 'File uploaded successfully',
+    name: file.originalname,
+    type: file.mimetype,
+    size: file.size,
+    downloadURL: publicUrlForKey(key, storage.config.publicUrl),
+  };
 }
 
 export class FileUploadBatch {
@@ -133,47 +157,26 @@ export class FileUploadBatch {
   }
 }
 
-// Function to delete a file from Firebase Storage
+/**
+ * Delete a file from the R2 bucket.
+ * URLs on other hosts, such as external links, are skipped.
+ * Failures are logged and not thrown, so they do not block user updates.
+ */
 export async function deleteFile(fileUrl: string): Promise<void> {
-  if (!fileUrl) {
-    console.log('No file URL provided, returning early');
-    return;
-  }
+  if (!fileUrl) return;
+
+  const storage = getStorage();
+  if (!storage) return;
+
+  const key = storageKeyFromUrl(fileUrl, storage.config.publicUrl);
+  if (!key) return;
 
   try {
-    // Extract the file path from the Firebase Storage URL
-    const url = new URL(fileUrl);
-
-    // Check if it is a Firebase Storage URL
-    if (url.hostname !== 'firebasestorage.googleapis.com') {
-      console.warn('Not a Firebase Storage URL, skipping deletion:', fileUrl);
-      return;
-    }
-
-    // Extract the file path from the URL
-    const pathMatch = url.pathname.match(/\/o\/(.+)$/);
-    if (!pathMatch) {
-      console.warn('Could not extract file path from URL:', fileUrl);
-      return;
-    }
-
-    const filePath = decodeURIComponent(pathMatch[1]);
-    const fileRef = ref(storage, filePath);
-
-    await deleteObject(fileRef);
-  } catch (error: any) {
-    // Do not throw error if file does not exist (already deleted)
-    if (error.code === 'storage/object-not-found') {
-      console.log('File already deleted or does not exist:', fileUrl);
-    } else {
-      console.error('Error deleting file from Firebase:', error);
-      console.error('Error details:', {
-        code: error.code,
-        message: error.message,
-        url: fileUrl,
-      });
-      // Log but do not throw to prevent blocking user updates
-    }
+    await storage.s3.send(
+      new DeleteObjectCommand({ Bucket: storage.config.bucket, Key: key })
+    );
+  } catch (error) {
+    console.error('Error deleting file from R2:', { url: fileUrl, error });
   }
 }
 

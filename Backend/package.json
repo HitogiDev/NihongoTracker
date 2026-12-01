@@ -19,6 +19,7 @@
     "migrate:xp": "tsx src/scripts/recalcXpV3.ts",
     "migrate:club-leaders": "tsx src/scripts/migrateClubLeaders.ts",
     "migrate:lightnovel": "tsx src/scripts/migrateLightNovel.ts",
+    "migrate:storage": "tsx src/scripts/migrateStorageToR2.ts",
     "build:frontend": "node scripts/build-frontend.mjs",
     "test:meta": "npm run build:frontend && curl -A \"Discordbot\" http://localhost:3000/user/hitogi",
     "test:meta:twitter": "curl -A \"Twitterbot\" http://localhost:3000/user/hitogi",
@@ -50,6 +51,7 @@
     "vitest": "^4.1.9"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1181.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.7",
     "axios": "^1.12.2",
@@ -63,7 +65,6 @@
     "esbuild": "^0.25.9",
     "express": "^4.18.3",
     "fast-average-color-node": "^3.1.0",
-    "firebase": "^10.12.5",
     "firebase-admin": "^13.10.0",
     "graphql": "^16.10.0",
     "graphql-request": "^7.1.2",

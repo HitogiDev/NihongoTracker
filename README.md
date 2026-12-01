@@ -96,7 +96,7 @@ Club leaderboards can rank members across all media or only club media, includin
 - **Authentication:** JWT + bcrypt
 - **Realtime:** Socket.IO
 - **Search:** Meilisearch
-- **File Storage:** Firebase Storage
+- **File Storage:** Cloudflare R2 (S3 API)
 - **External APIs:** GraphQL (AniList), REST (VNDB, YouTube)
 
 ## Getting Started
@@ -105,7 +105,7 @@ Club leaderboards can rank members across all media or only club media, includin
 
 - **Node.js** 18 or higher (20+ recommended)
 - **MongoDB** 6.0+ (local or Atlas)
-- **Firebase** account (for file storage)
+- **Cloudflare R2** bucket with a public custom domain (for file storage)
 - **API Keys** (optional): AniList, VNDB, YouTube
 
 ### Docker Setup (Recommended)
@@ -155,7 +155,7 @@ The nginx variant connects only the app to the proxy network. Data services use 
 When using a reverse proxy, set `TRUST_PROXY` to its actual IP or CIDR so request limits use the client IP.
 Do not trust arbitrary forwarding headers. Authentication and image request limits apply per process.
 Password reset links use random 256-bit tokens with hashes stored in MongoDB. Old six-digit links must be requested again.
-The average-color endpoint accepts HTTPS images only from the supported cover CDNs and Firebase Storage. Downloads are limited to 5 MB and five seconds per request.
+The average-color endpoint accepts HTTPS images only from the supported cover CDNs and the R2 public domain. Downloads are limited to 5 MB and five seconds per request.
 
 #### Optional: Run Production Index Migration
 
@@ -247,13 +247,11 @@ Create a `Backend/.env` file with the following variables:
 | `VITE_PUSH_ENABLED`             | No       | Capacitor build flag for push registration. The build script sets `true` when `android/app/google-services.json` exists. |
 | `ANDROID_APP_ID`                | No       | Android package name for App Links (default: `app.nihongotracker.mobile`) |
 | `ANDROID_APP_SHA256_FINGERPRINTS` | No     | Comma-separated SHA-256 fingerprints of the Android signing certificates. Serves `/.well-known/assetlinks.json` when set. |
-| `FIREBASE_API_KEY`              | **Yes**  | Firebase API key                                                      |
-| `FIREBASE_AUTH_DOMAIN`          | **Yes**  | Firebase auth domain                                                  |
-| `FIREBASE_PROJECT_ID`           | **Yes**  | Firebase project ID                                                   |
-| `FIREBASE_STORAGE_BUCKET`       | **Yes**  | Firebase storage bucket                                               |
-| `FIREBASE_MESSAGING_SENDER_ID`  | **Yes**  | Firebase messaging sender ID                                          |
-| `FIREBASE_APP_ID`               | **Yes**  | Firebase app ID                                                       |
-| `FIREBASE_MEASUREMENT_ID`       | No       | Firebase analytics measurement ID                                     |
+| `R2_ACCOUNT_ID`                 | **Yes**  | Cloudflare account ID that owns the R2 bucket                         |
+| `R2_ACCESS_KEY_ID`              | **Yes**  | R2 API token access key ID (Object Read & Write on the bucket)        |
+| `R2_SECRET_ACCESS_KEY`          | **Yes**  | R2 API token secret access key                                        |
+| `R2_BUCKET`                     | **Yes**  | R2 bucket name for uploaded images                                    |
+| `R2_PUBLIC_URL`                 | **Yes**  | Public origin of the bucket custom domain, for example `https://cdn.example.com`. Do not use `r2.dev` in production, because it is rate limited. |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | No      | Firebase service account JSON on one line. Enables Android push notifications through FCM. |
 | `YOUTUBE_API_KEY`               | No       | YouTube Data API key (for video metadata)                             |
 | `GOOGLE_BOOKS_API_KEY`          | No       | Google Books API key (book search); keyless works at lower quota      |
@@ -283,13 +281,12 @@ DATABASE_URL=mongodb://localhost:27017/nihongotracker
 BACKEND_URL=http://localhost:3000
 FRONTEND_URL=http://localhost:5173
 
-# Firebase Configuration
-FIREBASE_API_KEY=AIza...
-FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-FIREBASE_PROJECT_ID=your-project-id
-FIREBASE_STORAGE_BUCKET=your-project.appspot.com
-FIREBASE_MESSAGING_SENDER_ID=123456789012
-FIREBASE_APP_ID=1:123456789012:web:abcdef123456
+# Cloudflare R2 (file storage)
+R2_ACCOUNT_ID=your-cloudflare-account-id
+R2_ACCESS_KEY_ID=your-r2-access-key-id
+R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
+R2_BUCKET=nihongotracker
+R2_PUBLIC_URL=https://cdn.example.com
 
 # Optional: External APIs
 YOUTUBE_API_KEY=your-youtube-api-key

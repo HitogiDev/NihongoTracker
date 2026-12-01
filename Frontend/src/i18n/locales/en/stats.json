@@ -307,7 +307,6 @@
       "byDifficulty": "By Jiten difficulty",
       "noDifficulty": "Link logs to works with a Jiten difficulty to see this chart.",
       "empty": "Log reading sessions with both characters and time to see your speed.",
-      "note": "Speed is the total characters divided by the total time of logs with both values. Implausible values are ignored.",
       "noData": "not enough data"
     },
     "comfort": {
