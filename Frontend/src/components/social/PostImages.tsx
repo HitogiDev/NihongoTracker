@@ -3,9 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { postImageSrc } from '../../api/postsApi';
 import type { IPostImage } from '../../types';
+import PostImageViewer from './PostImageViewer';
+
+/** `previewSrc` shows an image that is not saved yet, such as a local file. */
+export type PostImageItem = IPostImage & { previewSrc?: string };
 
 interface PostImagesProps {
-  images: IPostImage[];
+  images: PostImageItem[];
   username: string;
   sensitive: boolean;
 }
@@ -19,24 +23,25 @@ const GRID_CLASSES: Record<number, string> = {
 
 function PostImage({
   image,
-  index,
-  username,
-  sensitive,
+  src,
+  alt,
+  revealed,
   single,
   wide,
+  onReveal,
+  onOpen,
 }: {
-  image: IPostImage;
-  index: number;
-  username: string;
-  sensitive: boolean;
+  image: PostImageItem;
+  src: string;
+  alt: string;
+  revealed: boolean;
   single: boolean;
   wide: boolean;
+  onReveal: () => void;
+  onOpen: () => void;
 }) {
   const { t } = useTranslation('social');
-  const [revealed, setRevealed] = useState(!sensitive);
   const [failed, setFailed] = useState(false);
-  const src = postImageSrc(image);
-  const alt = t('posts.imageAlt', { index: index + 1, username });
   const ratio =
     single && image.width && image.height
       ? Math.min(Math.max(image.width / image.height, 0.6), 2.4)
@@ -49,7 +54,7 @@ function PostImage({
   if (failed) {
     return (
       <div
-        className={`${frameClass} flex items-center justify-center gap-2 text-sm text-base-content/60`}
+        className={`${frameClass} flex items-center justify-center gap-2 text-sm text-base-content/70`}
       >
         <ImageOff className="h-4 w-4" />
         {t('posts.imageFailed')}
@@ -62,13 +67,12 @@ function PostImage({
       className={frameClass}
       style={ratio ? { aspectRatio: String(ratio) } : undefined}
     >
-      <a
-        href={src}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
         aria-label={t('posts.openImage')}
         tabIndex={revealed ? 0 : -1}
-        className="block h-full w-full"
+        className="block h-full w-full cursor-zoom-in"
+        onClick={onOpen}
       >
         <img
           src={src}
@@ -80,12 +84,12 @@ function PostImage({
             revealed ? '' : 'scale-110 blur-xl'
           }`}
         />
-      </a>
+      </button>
       {!revealed && (
         <button
           type="button"
           className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-base-300/40 text-sm font-medium"
-          onClick={() => setRevealed(true)}
+          onClick={onReveal}
         >
           <EyeOff className="h-5 w-5" />
           {t('posts.reveal')}
@@ -100,21 +104,38 @@ export default function PostImages({
   username,
   sensitive,
 }: PostImagesProps) {
+  const { t } = useTranslation('social');
+  const [revealed, setRevealed] = useState(!sensitive);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   if (images.length === 0) return null;
-  const count = Math.min(images.length, 4);
+  const shown = images.slice(0, 4);
+  const count = shown.length;
+  const viewerImages = shown.map((image, index) => ({
+    src: image.previewSrc ?? postImageSrc(image),
+    alt: t('posts.imageAlt', { index: index + 1, username }),
+  }));
   return (
-    <div className={`mt-3 grid gap-1.5 ${GRID_CLASSES[count]}`}>
-      {images.slice(0, 4).map((image, index) => (
-        <PostImage
-          key={image._id}
-          image={image}
-          index={index}
-          username={username}
-          sensitive={sensitive}
-          single={count === 1}
-          wide={count === 3 && index === 0}
-        />
-      ))}
-    </div>
+    <>
+      <div className={`mt-3 grid gap-1.5 ${GRID_CLASSES[count]}`}>
+        {shown.map((image, index) => (
+          <PostImage
+            key={image._id}
+            image={image}
+            src={viewerImages[index].src}
+            alt={viewerImages[index].alt}
+            revealed={revealed}
+            single={count === 1}
+            wide={count === 3 && index === 0}
+            onReveal={() => setRevealed(true)}
+            onOpen={() => setViewerIndex(index)}
+          />
+        ))}
+      </div>
+      <PostImageViewer
+        images={viewerImages}
+        index={viewerIndex}
+        onIndexChange={setViewerIndex}
+      />
+    </>
   );
 }
