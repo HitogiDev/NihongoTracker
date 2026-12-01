@@ -1352,10 +1352,10 @@ const swaggerDocument = {
             required: false,
             schema: {
               type: 'string',
-              enum: ['followers', 'friends', 'following'],
+              enum: ['followers', 'friends', 'following', 'global'],
             },
             description:
-              'Connection group whose privacy-visible media progress should be returned',
+              'Connection group whose privacy-visible media progress should be returned. global returns up to 50 other users with visible logs, most recent first, and works without authentication.',
           },
         ],
         responses: { 200: { description: 'Community data and activities' } },

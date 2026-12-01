@@ -480,7 +480,15 @@
     "usernamePlaceholder": "Introduce un nombre de usuario",
     "searchingUsers": "Buscando usuarios...",
     "noUsersFound": "No se encontraron usuarios.",
-    "you": "Tú"
+    "you": "Tú",
+    "global": "Global",
+    "globalWithProgress": "Todos con progreso",
+    "peopleProgressGlobal": "Quién más se está sumergiendo en esta obra",
+    "noPeopleGlobal": "Nadie más tiene progreso visible en esta obra todavía.",
+    "follow": "Seguir",
+    "followUser": "Seguir a {{username}}",
+    "followingUser": "Siguiendo",
+    "lastLogged": "Último registro {{when}}"
   },
   "levelRecommendations": {
     "categories": {

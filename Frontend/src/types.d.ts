@@ -340,7 +340,9 @@ export interface IMediaCommunityFriend {
 }
 
 export interface IMediaCommunityPerson extends IMediaCommunityFriend {
-  relation: 'followers' | 'friends' | 'following';
+  relation: 'followers' | 'friends' | 'following' | 'global';
+  isFollowing?: boolean;
+  lastLoggedAt?: string | null;
   progress: {
     chars: number;
     episodes: number;

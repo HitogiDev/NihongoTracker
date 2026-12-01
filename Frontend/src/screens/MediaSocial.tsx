@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   CheckCircle2,
@@ -12,12 +12,15 @@ import {
   Send,
   Star,
   Timer,
+  UserCheck,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import {
   compareUserStatsFn,
+  followUserFn,
   getConnectionsFn,
   IComparisonResult,
   searchUsersFn,
@@ -41,19 +44,74 @@ import Field from '../components/ui/Field';
 import Spinner from '../components/ui/Spinner';
 import { BTN } from '../components/ui/buttons';
 import { useDebounce } from '../hooks/useDebounce';
+import { useTimezone } from '../hooks/useTimezone';
+import { formatRelativeDateInTimezone } from '../utils/timezone';
+
+function FollowPersonButton({
+  username,
+  isFollowing,
+}: {
+  username: string;
+  isFollowing: boolean;
+}) {
+  const { t } = useTranslation('media');
+  const queryClient = useQueryClient();
+  const [followedHere, setFollowedHere] = useState(false);
+  const followed = isFollowing || followedHere;
+  const followMutation = useMutation({
+    mutationFn: () => followUserFn(username),
+    onSuccess: () => {
+      setFollowedHere(true);
+      queryClient.invalidateQueries({ queryKey: ['mediaCommunity'] });
+      queryClient.invalidateQueries({ queryKey: ['user', username] });
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error)),
+  });
+
+  if (followed) {
+    return (
+      <span className="badge badge-success badge-soft badge-sm gap-1">
+        <UserCheck className="h-3 w-3" />
+        {t('social.followingUser')}
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className={BTN.actionOutline}
+      disabled={followMutation.isPending}
+      onClick={() => followMutation.mutate()}
+      aria-label={t('social.followUser', { username })}
+    >
+      {followMutation.isPending ? (
+        <Spinner size="sm" />
+      ) : (
+        <UserPlus className="h-4 w-4" />
+      )}
+      {t('social.follow')}
+    </button>
+  );
+}
 
 function PeopleProgressList({
   title,
   people,
   mediaType,
   empty,
+  canFollow = false,
+  showLastLogged = false,
 }: {
   title: string;
   people: IMediaCommunityPerson[];
   mediaType?: string;
   empty: string;
+  canFollow?: boolean;
+  showLastLogged?: boolean;
 }) {
   const { t } = useTranslation('media');
+  const { timezone } = useTimezone();
 
   const getProgressText = (person: IMediaCommunityPerson) => {
     const progress = person.progress;
@@ -161,8 +219,24 @@ function PeopleProgressList({
                         {getStatus(person.status)}
                       </span>
                     )}
+                    {showLastLogged && person.lastLoggedAt && (
+                      <span>
+                        {t('social.lastLogged', {
+                          when: formatRelativeDateInTimezone(
+                            person.lastLoggedAt,
+                            timezone
+                          ),
+                        })}
+                      </span>
+                    )}
                   </div>
                 </div>
+                {canFollow && (
+                  <FollowPersonButton
+                    username={person.user.username}
+                    isFollowing={Boolean(person.isFollowing)}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -194,10 +268,13 @@ export default function MediaSocial() {
     mediaDocument?.title.contentTitleRomaji ||
     mediaDocument?.title.contentTitleNative ||
     '';
+  const activeRelation: MediaCommunityRelation = currentUser
+    ? relation
+    : 'global';
+  const isGlobal = activeRelation === 'global';
   const communityQuery = useQuery({
-    queryKey: ['mediaCommunity', type, mediaId, relation],
-    queryFn: () =>
-      getMediaCommunityFn(type!, mediaId!, currentUser ? relation : undefined),
+    queryKey: ['mediaCommunity', type, mediaId, activeRelation],
+    queryFn: () => getMediaCommunityFn(type!, mediaId!, activeRelation),
     enabled: Boolean(type && mediaId),
     staleTime: 60_000,
   });
@@ -465,7 +542,9 @@ export default function MediaSocial() {
             <div className="card-body">
               <h2 className="card-title text-lg">
                 <Users className="h-5 w-5" />
-                {t('media:social.peopleProgress')}
+                {isGlobal
+                  ? t('media:social.peopleProgressGlobal')
+                  : t('media:social.peopleProgress')}
               </h2>
               {currentUser ? (
                 <div
@@ -478,6 +557,7 @@ export default function MediaSocial() {
                       ['following', t('media:social.following')],
                       ['friends', t('media:social.friends')],
                       ['followers', t('media:social.followers')],
+                      ['global', t('media:social.global')],
                     ] as Array<[MediaCommunityRelation, string]>
                   ).map(([value, label]) => (
                     <button
@@ -499,16 +579,24 @@ export default function MediaSocial() {
                   {t('media:social.signInForPeopleProgress')}
                 </p>
               )}
-              {currentUser && (
-                <PeopleProgressList
-                  title={t('media:social.peopleInFilter', {
-                    filter: t(`media:social.${relation}`),
-                  })}
-                  people={community.people ?? []}
-                  mediaType={type}
-                  empty={t('media:social.noPeopleForFilter')}
-                />
-              )}
+              <PeopleProgressList
+                title={
+                  isGlobal
+                    ? t('media:social.globalWithProgress')
+                    : t('media:social.peopleInFilter', {
+                        filter: t(`media:social.${activeRelation}`),
+                      })
+                }
+                people={community.people ?? []}
+                mediaType={type}
+                empty={
+                  isGlobal
+                    ? t('media:social.noPeopleGlobal')
+                    : t('media:social.noPeopleForFilter')
+                }
+                canFollow={Boolean(currentUser)}
+                showLastLogged={isGlobal}
+              />
             </div>
           </section>
 
