@@ -822,8 +822,8 @@ function ListScreen() {
             </div>
           )}
 
-        <div className="container mx-auto px-4 mt-4 relative z-50">
-          <div className="card surface relative z-50">
+        <div className="container mx-auto px-4 mt-4 relative z-30">
+          <div className="card surface relative">
             <div className="card-body p-6">
               <div className="flex flex-col gap-4">
                 <div className="w-full">
