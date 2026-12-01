@@ -13,6 +13,7 @@ import {
 import Tag from '../models/tag.model.js';
 import UserMediaStatus from '../models/userMediaStatus.model.js';
 import UserAchievement from '../models/userAchievement.model.js';
+import { removeNotifications } from '../services/notifications.service.js';
 import { MediaBase } from '../models/media.model.js';
 import { getCurrentMedia as listCurrentMedia } from '../services/currentMedia.service.js';
 import { getWrappedStats } from '../services/wrapped.service.js';
@@ -2869,6 +2870,11 @@ export async function clearUserData(
     await LongTermGoal.deleteMany({ user: user._id });
     await Tag.deleteMany({ user: user._id });
     await UserMediaStatus.deleteMany({ user: user._id });
+    await UserAchievement.deleteMany({ user: user._id });
+    await removeNotifications({
+      recipient: user._id,
+      entityType: 'achievement',
+    });
 
     return res.status(200).json({
       message: 'User data cleared',
