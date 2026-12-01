@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link2, Lock, Upload, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
@@ -11,7 +11,6 @@ import {
   type PostDecorationPayload,
   type PostFormInput,
 } from '../../api/postsApi';
-import { PATREON_URL } from '../../constants/supportPlans';
 import { useUserDataStore } from '../../store/userData';
 import type {
   IPostActivityMetadata,
@@ -25,6 +24,8 @@ import {
   hasPostDecoration,
 } from '../../utils/postDecoration';
 import PostDecorationEditor from './PostDecorationEditor';
+import PostImagePicker from './PostImagePicker';
+import type { PostImageItem } from './PostImages';
 import { getApiErrorMessage } from '../../utils/apiError';
 import {
   canDecoratePosts,
@@ -148,7 +149,6 @@ export default function PostComposer({
   const canUpload = canUploadPostImages(user);
   const canDecorate = canDecoratePosts(user);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState(post?.content ?? '');
   const [visibility, setVisibility] = useState<SocialVisibility>(
     post?.visibility ?? 'public',
@@ -159,8 +159,6 @@ export default function PostComposer({
   );
   const [externalImages, setExternalImages] = useState<string[]>([]);
   const [files, setFiles] = useState<PendingFile[]>([]);
-  const [linkValue, setLinkValue] = useState('');
-  const [linkError, setLinkError] = useState('');
   const [decoration, setDecoration] = useState<IPostDecoration>(() =>
     initialDecoration(post?.decoration),
   );
@@ -195,8 +193,6 @@ export default function PostComposer({
     setKeptImages([]);
     setExternalImages([]);
     setFiles([]);
-    setLinkValue('');
-    setLinkError('');
     if (backgroundImage.kind === 'file') {
       URL.revokeObjectURL(backgroundImage.previewUrl);
     }
@@ -235,24 +231,20 @@ export default function PostComposer({
     onError: (error) => toast.error(getApiErrorMessage(error)),
   });
 
-  const addLink = () => {
-    const value = linkValue.trim();
-    if (!value || !canAddImage) return;
-    const check = checkExternalImageUrl(value);
+  const addLink = (value: string): string | null => {
+    const check = checkExternalImageUrl(value.trim());
     if (!check.ok) {
-      setLinkError(
-        check.reason === 'host'
-          ? tErrors('post.unsupportedImageHost', { host: check.host })
-          : tErrors('post.invalidImageUrl'),
-      );
-      return;
+      return check.reason === 'host'
+        ? tErrors('post.unsupportedImageHost', { host: check.host })
+        : tErrors('post.invalidImageUrl');
     }
     const alreadyAdded =
       externalImages.includes(check.url) ||
       keptImages.some((image) => image.url === check.url);
-    if (!alreadyAdded) setExternalImages((current) => [...current, check.url]);
-    setLinkValue('');
-    setLinkError('');
+    if (!alreadyAdded && canAddImage) {
+      setExternalImages((current) => [...current, check.url]);
+    }
+    return null;
   };
 
   const addFiles = (selected: FileList | null) => {
@@ -275,7 +267,6 @@ export default function PostComposer({
       });
     }
     if (accepted.length) setFiles((current) => [...current, ...accepted]);
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const removeFile = (id: string) =>
@@ -313,6 +304,40 @@ export default function PostComposer({
     [externalImages, files, keptImages, t],
   );
 
+  const previewImages = useMemo<PostImageItem[]>(
+    () => [
+      ...keptImages,
+      ...externalImages.map((url) => ({
+        _id: `link-${url}`,
+        url,
+        source: 'external' as const,
+        previewSrc: externalPostImageSrc(url),
+      })),
+      ...files.map((item) => ({
+        _id: `file-${item.id}`,
+        url: '',
+        source: 'hosted' as const,
+        previewSrc: item.previewUrl,
+      })),
+    ],
+    [externalImages, files, keptImages],
+  );
+
+  const thumbnails =
+    thumbs.length > 0 ? (
+      <ul className="grid grid-cols-4 gap-2">
+        {thumbs.map((thumb) => (
+          <ImageThumb
+            key={thumb.key}
+            src={thumb.src}
+            badge={thumb.badge}
+            onRemove={thumb.remove}
+            removeLabel={t('posts.removeImage')}
+          />
+        ))}
+      </ul>
+    ) : null;
+
   return (
     <form
       className="flex flex-col gap-3"
@@ -328,6 +353,15 @@ export default function PostComposer({
           textareaRef={textareaRef}
           maxLength={POST_CONTENT_MAX_LENGTH}
           allowImages={false}
+          extraTools={
+            <PostImagePicker
+              imageCount={imageCount}
+              canUpload={canUpload}
+              onAddLink={addLink}
+              onAddFiles={addFiles}
+              thumbnails={thumbnails}
+            />
+          }
         />
         <textarea
           ref={textareaRef}
@@ -348,101 +382,7 @@ export default function PostComposer({
         </p>
       </div>
 
-      <Field
-        label={t('posts.imagesLabel', {
-          count: imageCount,
-          max: POST_IMAGES_MAX,
-        })}
-        hint={t('posts.linkHint')}
-        error={linkError || undefined}
-      >
-        {(id) => (
-          <div className="join w-full">
-            <input
-              id={id}
-              type="url"
-              inputMode="url"
-              className="input join-item focus:input-primary w-full"
-              placeholder={t('posts.linkPlaceholder')}
-              value={linkValue}
-              disabled={!canAddImage}
-              onChange={(event) => {
-                setLinkValue(event.target.value);
-                setLinkError('');
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  addLink();
-                }
-              }}
-            />
-            <button
-              type="button"
-              className="join-item btn btn-outline"
-              disabled={!canAddImage || !linkValue.trim()}
-              onClick={addLink}
-            >
-              <Link2 className="h-4 w-4" />
-              {t('posts.addLinkButton')}
-            </button>
-          </div>
-        )}
-      </Field>
-
-      <div className="flex flex-col gap-1">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={POST_UPLOAD_TYPES.join(',')}
-          multiple
-          className="hidden"
-          onChange={(event) => addFiles(event.target.files)}
-        />
-        {canUpload ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              appearance="outline"
-              disabled={!canAddImage}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Upload className="h-4 w-4" />
-              {t('posts.upload')}
-            </Button>
-            <span className="text-xs text-base-content/60">
-              {t('posts.uploadHint')}
-            </span>
-          </div>
-        ) : (
-          <div className="surface-muted flex flex-wrap items-center gap-2 p-2 text-xs text-base-content/70">
-            <Lock className="h-4 w-4 shrink-0 text-warning" />
-            <span className="min-w-0 flex-1">{t('posts.uploadLocked')}</span>
-            <a
-              href={PATREON_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-warning btn-outline btn-xs"
-            >
-              {t('posts.uploadLockedShort')}
-            </a>
-          </div>
-        )}
-      </div>
-
-      {thumbs.length > 0 && (
-        <ul className="grid grid-cols-4 gap-2">
-          {thumbs.map((thumb) => (
-            <ImageThumb
-              key={thumb.key}
-              src={thumb.src}
-              badge={thumb.badge}
-              onRemove={thumb.remove}
-              removeLabel={t('posts.removeImage')}
-            />
-          ))}
-        </ul>
-      )}
+      {thumbnails}
 
       {imageCount > 0 && (
         <label className="flex cursor-pointer items-start gap-3">
@@ -469,6 +409,8 @@ export default function PostComposer({
         image={backgroundImage}
         onImageChange={setBackgroundImage}
         content={content}
+        images={previewImages}
+        sensitive={sensitive}
         locked={!canDecorate}
       />
 
