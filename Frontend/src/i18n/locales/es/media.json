@@ -473,7 +473,7 @@
       "popular": "Más populares",
       "recommended": "Mejor coincidencia"
     },
-    "subtitle": "Tu nivel cómodo es Jiten {{comfort}}. Estos títulos están entre {{min}} y {{max}}, y aún no los has registrado.",
+    "subtitle": "Tu nivel cómodo es Jiten {{comfort}}.",
     "subtitleLoading": "Títulos que encajan con tu nivel, según la dificultad de Jiten.",
     "subtitleNoHistory": "Títulos fáciles para empezar. Registra algo de inmersión y estas sugerencias se adaptarán a tu nivel.",
     "tab": "Para tu nivel",
