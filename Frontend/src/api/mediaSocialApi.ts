@@ -8,7 +8,11 @@ import {
   MediaRecommendationStatus,
 } from '../types';
 
-export type MediaCommunityRelation = 'followers' | 'friends' | 'following';
+export type MediaCommunityRelation =
+  | 'followers'
+  | 'friends'
+  | 'following'
+  | 'global';
 
 export async function getMediaCommunityFn(
   mediaType: string,

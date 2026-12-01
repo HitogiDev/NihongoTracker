@@ -59,7 +59,13 @@ interface CommunityActivityRow {
   updatedAt: Date;
 }
 
-export type MediaCommunityRelation = 'followers' | 'friends' | 'following';
+export type MediaCommunityRelation =
+  | 'followers'
+  | 'friends'
+  | 'following'
+  | 'global';
+
+const GLOBAL_PEOPLE_LIMIT = 50;
 
 interface MediaProgressLogRow {
   _id: Types.ObjectId;
@@ -68,6 +74,7 @@ interface MediaProgressLogRow {
   pages?: number;
   time?: number;
   volume?: number;
+  lastLoggedAt?: Date | null;
 }
 
 function median(values: number[]): number | null {
@@ -93,77 +100,93 @@ async function getMediaCommunityPeople(input: {
   viewerId?: Types.ObjectId;
   relation?: MediaCommunityRelation;
 }) {
-  if (!input.viewerId || !input.relation) return [];
+  if (!input.relation) return [];
+  if (!input.viewerId && input.relation !== 'global') return [];
 
-  const followedIds = await getFollowedUserIds(input.viewerId);
-  let relationUserIds: Types.ObjectId[];
-  if (input.relation === 'following') {
-    relationUserIds = followedIds;
-  } else if (input.relation === 'followers') {
-    relationUserIds = (await Follow.find({ following: input.viewerId }).distinct(
-      'follower'
-    )) as Types.ObjectId[];
+  const followedIds = input.viewerId
+    ? await getFollowedUserIds(input.viewerId)
+    : [];
+  const followedSet = new Set(followedIds.map((id) => id.toString()));
+  let userFilter: Record<string, unknown> | undefined;
+  if (input.relation === 'global') {
+    // Global lists everyone except the viewer, so the viewer can find new people.
+    userFilter = input.viewerId ? { $ne: input.viewerId } : undefined;
   } else {
-    relationUserIds = (await Follow.find({
-      follower: { $in: followedIds },
-      following: input.viewerId,
-    }).distinct('follower')) as Types.ObjectId[];
+    let relationUserIds: Types.ObjectId[];
+    if (input.relation === 'following') {
+      relationUserIds = followedIds;
+    } else if (input.relation === 'followers') {
+      relationUserIds = (await Follow.find({
+        following: input.viewerId,
+      }).distinct('follower')) as Types.ObjectId[];
+    } else {
+      relationUserIds = (await Follow.find({
+        follower: { $in: followedIds },
+        following: input.viewerId,
+      }).distinct('follower')) as Types.ObjectId[];
+    }
+    if (relationUserIds.length === 0) return [];
+    userFilter = { $in: relationUserIds };
   }
-
-  if (relationUserIds.length === 0) return [];
 
   const statusFilter = {
     mediaId: input.mediaId,
     type: input.mediaType,
     hiddenFromList: { $ne: true },
-    user: { $in: relationUserIds },
+    ...(userFilter ? { user: userFilter } : {}),
   };
   const ownerIds = (await UserMediaStatus.distinct(
     'user',
     statusFilter
   )) as Types.ObjectId[];
-  const visibleOwnerIds = await getVisibleSocialOwnerIds({
+  const visibleSocialOwnerIds = await getVisibleSocialOwnerIds({
     ownerIds,
     viewerId: input.viewerId,
     category: 'statistics',
   });
 
+  if (visibleSocialOwnerIds.length === 0) return [];
+
+  const isGlobal = input.relation === 'global';
+  const logs = await Log.aggregate<MediaProgressLogRow>([
+    {
+      $match: {
+        user: { $in: visibleSocialOwnerIds },
+        mediaId: input.mediaId,
+        type: input.mediaType,
+        private: { $ne: true },
+      },
+    },
+    {
+      $group: {
+        _id: '$user',
+        chars: { $sum: { $ifNull: ['$chars', 0] } },
+        episodes: { $sum: { $ifNull: ['$episodes', 0] } },
+        pages: { $sum: { $ifNull: ['$pages', 0] } },
+        time: { $sum: { $ifNull: ['$time', 0] } },
+        volume: { $max: '$volume' },
+        lastLoggedAt: { $max: '$date' },
+      },
+    },
+    { $sort: { lastLoggedAt: -1, _id: 1 } },
+    // Global shows only people with visible logs, with the most recent first.
+    ...(isGlobal ? [{ $limit: GLOBAL_PEOPLE_LIMIT }] : []),
+  ]);
+  const visibleOwnerIds = isGlobal
+    ? logs.map((log) => log._id)
+    : visibleSocialOwnerIds;
+
   if (visibleOwnerIds.length === 0) return [];
 
-  const [statuses, logs] = await Promise.all([
-    UserMediaStatus.find({
-      ...statusFilter,
-      user: { $in: visibleOwnerIds },
-    })
-      .select('user status completed completedAt updatedAt')
-      .lean()
-      .then((rows) =>
-        withoutChannelStatus(
-          rows as unknown as MediaStatusRow[],
-          input.mediaType
-        )
-      ),
-    Log.aggregate<MediaProgressLogRow>([
-      {
-        $match: {
-          user: { $in: visibleOwnerIds },
-          mediaId: input.mediaId,
-          type: input.mediaType,
-          private: { $ne: true },
-        },
-      },
-      {
-        $group: {
-          _id: '$user',
-          chars: { $sum: { $ifNull: ['$chars', 0] } },
-          episodes: { $sum: { $ifNull: ['$episodes', 0] } },
-          pages: { $sum: { $ifNull: ['$pages', 0] } },
-          time: { $sum: { $ifNull: ['$time', 0] } },
-          volume: { $max: '$volume' },
-        },
-      },
-    ]),
-  ]);
+  const statuses = await UserMediaStatus.find({
+    ...statusFilter,
+    user: { $in: visibleOwnerIds },
+  })
+    .select('user status completed completedAt updatedAt')
+    .lean()
+    .then((rows) =>
+      withoutChannelStatus(rows as unknown as MediaStatusRow[], input.mediaType)
+    );
 
   const users = await Activity.db
     .collection<CommunityUser>('users')
@@ -178,7 +201,7 @@ async function getMediaCommunityPeople(input: {
   );
   const logByUser = new Map(logs.map((log) => [log._id.toString(), log]));
 
-  return visibleOwnerIds
+  const people = visibleOwnerIds
     .map((ownerId) => {
       const user = userById.get(ownerId.toString());
       const status = statusByUser.get(ownerId.toString());
@@ -187,6 +210,8 @@ async function getMediaCommunityPeople(input: {
       return {
         user,
         relation: input.relation,
+        isFollowing: followedSet.has(ownerId.toString()),
+        lastLoggedAt: log?.lastLoggedAt ?? null,
         status: status.completed ? 'completed' : status.status,
         completedAt: status.completedAt ?? null,
         updatedAt: status.updatedAt,
@@ -201,6 +226,10 @@ async function getMediaCommunityPeople(input: {
       };
     })
     .filter((person): person is NonNullable<typeof person> => person !== null);
+
+  const activityTime = (person: (typeof people)[number]) =>
+    new Date(person.lastLoggedAt ?? person.updatedAt).getTime() || 0;
+  return people.sort((left, right) => activityTime(right) - activityTime(left));
 }
 
 export async function getMediaCommunity(input: {
