@@ -10,11 +10,11 @@ import {
   ArrowUpRight,
   BellRing,
   Gauge,
+  Heart,
   Info,
   Lock,
   Mountain,
   Scale,
-  Sparkles,
 } from "lucide-react";
 import {
   compareInsightPeriodsFn,
@@ -275,7 +275,7 @@ function LockedInsights() {
         </ul>
         <div>
           <Link to="/support" className="btn btn-primary">
-            <Sparkles className="h-4 w-4" />
+            <Heart className="h-4 w-4" />
             {t("insights.locked.cta")}
           </Link>
         </div>

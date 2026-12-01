@@ -462,8 +462,6 @@ function LevelRecommendations({
                 ? data.hasHistory
                   ? t('levelRecommendations.subtitle', {
                       comfort: data.comfortJiten.toFixed(2),
-                      min: data.minJiten.toFixed(2),
-                      max: data.maxJiten.toFixed(2),
                     })
                   : t('levelRecommendations.subtitleNoHistory')
                 : t('levelRecommendations.subtitleLoading')}

@@ -453,7 +453,7 @@
       "popular": "Most popular",
       "recommended": "Best match"
     },
-    "subtitle": "Your comfort level is Jiten {{comfort}}. These titles are between {{min}} and {{max}}, and you have not logged them yet.",
+    "subtitle": "Your comfort level is Jiten {{comfort}}.",
     "subtitleLoading": "Titles that match your level, based on Jiten difficulty.",
     "subtitleNoHistory": "Easy titles to start with. Log some immersion and these suggestions will adapt to your level.",
     "tab": "For your level",
