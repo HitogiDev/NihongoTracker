@@ -2785,7 +2785,7 @@ export async function clearUserData(
       );
     }
 
-    // Delete user's files from Firebase before clearing data
+    // Delete user's files from storage before clearing data
     if (user.avatar) {
       await deleteFile(user.avatar);
     }

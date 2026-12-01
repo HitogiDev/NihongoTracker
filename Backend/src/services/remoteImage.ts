@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { get } from 'node:https';
 import sharp from 'sharp';
 import { customError } from '../middlewares/errorMiddleware.js';
+import { getStoragePublicHost } from './storageConfig.js';
 
 const IMAGE_HOSTS = new Set([
   's4.anilist.co',
@@ -15,6 +16,7 @@ const IMAGE_HOSTS = new Set([
   'image.tmdb.org',
   'i.ytimg.com',
   'yt3.ggpht.com',
+  // Remove after the R2 migration rewrites all stored Firebase URLs.
   'firebasestorage.googleapis.com',
 ]);
 // Free users link post images from these hosts. The server fetches them, so keep the list explicit.
@@ -81,8 +83,19 @@ function validateUrlForHosts(value: string, hosts: Set<string>): URL {
   return url;
 }
 
+let imageHostsWithStorage: Set<string> | null = null;
+
+/** Add the R2 public domain on first use, because the environment can load after this module. */
+function imageHosts(): Set<string> {
+  if (imageHostsWithStorage) return imageHostsWithStorage;
+  const storageHost = getStoragePublicHost();
+  if (!storageHost) return IMAGE_HOSTS;
+  imageHostsWithStorage = new Set([...IMAGE_HOSTS, storageHost]);
+  return imageHostsWithStorage;
+}
+
 export function validateImageUrl(value: string): URL {
-  return validateUrlForHosts(value, IMAGE_HOSTS);
+  return validateUrlForHosts(value, imageHosts());
 }
 
 export function validatePostImageUrl(value: string): URL {
