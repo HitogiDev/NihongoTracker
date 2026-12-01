@@ -257,7 +257,8 @@
     "overview": "Overview",
     "ranking": "Ranking",
     "timeline": "Timeline",
-    "insights": "Insights"
+    "insights": "Insights",
+    "list": "Immersion list"
   },
   "typeDescriptor": {
     "all": "all types",

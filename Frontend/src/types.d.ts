@@ -1245,6 +1245,10 @@ export interface IMediaDocument {
   logCount?: number;
   /** Total XP earned from those logs (immersion list only). */
   totalXp?: number;
+  /** Characters, episodes, and minutes logged for this media (immersion list only). */
+  totalChars?: number;
+  totalEpisodes?: number;
+  totalTime?: number;
   isCompleted?: boolean;
   completedAt?: string | Date | null;
   autoCompleteSuppressed?: boolean;

@@ -16,6 +16,11 @@ import UserAchievement from '../models/userAchievement.model.js';
 import { MediaBase } from '../models/media.model.js';
 import { getCurrentMedia as listCurrentMedia } from '../services/currentMedia.service.js';
 import { getWrappedStats } from '../services/wrapped.service.js';
+import { MAX_PLAUSIBLE_SPEED_CPH } from '../services/insights.service.js';
+import {
+  MIN_PLAUSIBLE_SPEED_CPH,
+  READING_TYPES,
+} from '../services/xp.js';
 import { isFeatureEnabled } from '../services/featureFlags.service.js';
 import {
   IMediaDocument,
@@ -3051,6 +3056,9 @@ export async function getImmersionList(
             lastLogDate: { $max: '$date' },
             logCount: { $sum: 1 },
             totalXp: { $sum: '$xp' },
+            totalChars: { $sum: { $ifNull: ['$chars', 0] } },
+            totalEpisodes: { $sum: { $ifNull: ['$episodes', 0] } },
+            totalTime: { $sum: { $ifNull: ['$time', 0] } },
           },
         },
         {
@@ -3078,6 +3086,9 @@ export async function getImmersionList(
             'mediaDetails.lastLogDate': '$lastLogDate',
             'mediaDetails.logCount': '$logCount',
             'mediaDetails.totalXp': '$totalXp',
+            'mediaDetails.totalChars': '$totalChars',
+            'mediaDetails.totalEpisodes': '$totalEpisodes',
+            'mediaDetails.totalTime': '$totalTime',
           },
         },
         {
@@ -3221,6 +3232,9 @@ export async function getImmersionList(
             ...media,
             logCount: 0,
             totalXp: 0,
+            totalChars: 0,
+            totalEpisodes: 0,
+            totalTime: 0,
             isCompleted: s.status === 'completed',
             completedAt: s.completedAt ?? null,
             mediaStatus: s.status ?? null,
@@ -3240,6 +3254,158 @@ export async function getImmersionList(
     });
 
     return res.status(200).json(result);
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+/** Window of recent reading logs that the list reading speed uses. */
+const LIST_SPEED_WINDOW_DAYS = 90;
+/** The list reading speed needs this many minutes of samples. */
+const LIST_SPEED_MIN_MINUTES = 60;
+/** Maximum Jiten lookups for one list stats request. */
+const LIST_STATS_MAX_JITEN_LOOKUPS = 150;
+const LIST_STATS_JITEN_CONCURRENCY = 6;
+/** List types whose length is a character count. Jiten has no game decks. */
+const LIST_STATS_CHARACTER_TYPES = ['manga', 'light-novel', 'vn', 'book'];
+
+/**
+ * Return the data that immersion list estimates need.
+ * The reading speed comes from reading logs with chars and time in the last 90 days.
+ * It uses all logs when the recent window has too little data.
+ * `characterCounts` gives Jiten counts for planned and in-progress titles without a stored count.
+ */
+export async function getImmersionListStats(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const user = await User.findOne({ username: req.params.username });
+    if (!user) throw apiError('user.notFound', 404, 'User not found');
+    const viewer = res.locals.user as IUser | undefined;
+    if (
+      !(await canViewUserSocialCategory({
+        ownerId: user._id,
+        viewerId: viewer?._id,
+        settings: user.settings,
+        category: 'immersionActivity',
+        bypass: hasAdminRole(viewer),
+      }))
+    ) {
+      throw apiError(
+        'privacy.immersionRestricted',
+        403,
+        'This user has restricted their immersion activity'
+      );
+    }
+
+    const includePrivate = hasAdminRole(viewer) || isOwner(viewer, user._id);
+    // MongoDB can merge the two $match stages. Guard the division so time 0 never reaches it.
+    const speedExpression = {
+      $cond: [
+        { $gt: ['$time', 0] },
+        { $divide: [{ $multiply: ['$chars', 60] }, '$time'] },
+        0,
+      ],
+    };
+    const aggregateSpeed = async (since: Date | null) => {
+      const [totals] = await Log.aggregate<{ chars: number; minutes: number }>([
+        {
+          $match: {
+            user: user._id,
+            type: { $in: READING_TYPES },
+            chars: { $gt: 0 },
+            time: { $gt: 0 },
+            ...(since ? { date: { $gte: since } } : {}),
+            ...(includePrivate ? {} : { private: { $ne: true } }),
+          },
+        },
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $gte: [speedExpression, MIN_PLAUSIBLE_SPEED_CPH] },
+                { $lte: [speedExpression, MAX_PLAUSIBLE_SPEED_CPH] },
+              ],
+            },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            chars: { $sum: '$chars' },
+            minutes: { $sum: '$time' },
+          },
+        },
+      ]);
+      return totals ?? { chars: 0, minutes: 0 };
+    };
+
+    const since = new Date(
+      Date.now() - LIST_SPEED_WINDOW_DAYS * 24 * 60 * 60 * 1000
+    );
+    let totals = await aggregateSpeed(since);
+    let windowDays: number | null = LIST_SPEED_WINDOW_DAYS;
+    if (totals.minutes < LIST_SPEED_MIN_MINUTES) {
+      totals = await aggregateSpeed(null);
+      windowDays = null;
+    }
+
+    const hasSpeed = totals.minutes >= LIST_SPEED_MIN_MINUTES;
+    const readingSpeed = {
+      charsPerHour: hasSpeed
+        ? Math.round((totals.chars / totals.minutes) * 60)
+        : null,
+      hours: hasSpeed ? Math.round((totals.minutes / 60) * 10) / 10 : 0,
+      windowDays,
+    };
+
+    const openStatuses = await UserMediaStatus.find({
+      user: user._id,
+      status: { $in: ['planning', 'in_progress'] },
+      type: { $in: LIST_STATS_CHARACTER_TYPES },
+      hiddenFromList: { $ne: true },
+    })
+      .select('mediaId type')
+      .lean();
+    const openMedia = openStatuses.length
+      ? await MediaBase.find({
+          $or: openStatuses.map((s) => ({ contentId: s.mediaId, type: s.type })),
+        })
+          .select('contentId type characters jitenDeckId title')
+          .lean()
+      : [];
+    const missing = openMedia.filter(
+      (media) => !(typeof media.characters === 'number' && media.characters > 0)
+    );
+    const lookups = missing.slice(0, LIST_STATS_MAX_JITEN_LOOKUPS);
+    const characterCounts: Record<string, number> = {};
+    let nextIndex = 0;
+    const worker = async () => {
+      while (nextIndex < lookups.length) {
+        const media = lookups[nextIndex];
+        nextIndex += 1;
+        const detail = await fetchJitenDetail(
+          media.type,
+          media.contentId,
+          media.title?.contentTitleNative,
+          media.jitenDeckId
+        );
+        const count = Number(detail?.data.mainDeck.characterCount);
+        if (Number.isFinite(count) && count > 0) {
+          characterCounts[`${media.type}:${media.contentId}`] = count;
+        }
+      }
+    };
+    await Promise.all(
+      Array.from(
+        { length: Math.min(LIST_STATS_JITEN_CONCURRENCY, lookups.length) },
+        worker
+      )
+    );
+
+    return res.status(200).json({ readingSpeed, characterCounts });
   } catch (error) {
     return next(error as customError);
   }

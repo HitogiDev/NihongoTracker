@@ -31,6 +31,7 @@ import {
   Search,
   Star,
   Lightbulb,
+  ListChecks,
   Swords,
   Timer,
   Trophy,
@@ -73,6 +74,7 @@ import { getMediaTypeColor } from '../constants/mediaColors';
 import { useTimezone } from '../hooks/useTimezone';
 import DuelStatsSection from '../components/duels/DuelStatsSection';
 import InsightsSection from '../components/insights/InsightsSection';
+import ImmersionListStats from '../components/ImmersionListStats';
 import {
   OutletProfileContextType,
   StatsGroupId,
@@ -91,6 +93,7 @@ const CATEGORY_OPTIONS = [
   { id: 'timeline', labelKey: 'tabs.timeline', Icon: BarChart3 },
   { id: 'ranking', labelKey: 'tabs.ranking', Icon: Trophy },
   { id: 'duels', labelKey: 'tabs.duels', Icon: Swords },
+  { id: 'list', labelKey: 'tabs.list', Icon: ListChecks },
   { id: 'insights', labelKey: 'tabs.insights', Icon: Lightbulb },
 ] as const;
 
@@ -526,6 +529,9 @@ function StatsScreen() {
     OWNER_ONLY_CATEGORIES.has(activeCategory) && !isOwner
       ? 'overview'
       : activeCategory;
+  /** Insights and list stats ignore the log period, type, and tag filters. */
+  const showLogFilters =
+    visibleCategory !== 'insights' && visibleCategory !== 'list';
   const [progressChartView, setProgressChartView] = useState<'line' | 'bar'>(
     'line'
   );
@@ -1158,14 +1164,16 @@ function StatsScreen() {
               <p className="text-base-content/70">{t('subtitle')}</p>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="badge badge-outline text-sm">
-              {t(CATEGORY_LABEL_KEYS[timeRange])}
-            </span>
-            <span className="badge badge-outline text-sm">
-              {currentTypeDisplay}
-            </span>
-          </div>
+          {showLogFilters && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge badge-outline text-sm">
+                {t(CATEGORY_LABEL_KEYS[timeRange])}
+              </span>
+              <span className="badge badge-outline text-sm">
+                {currentTypeDisplay}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="card surface">
@@ -1186,7 +1194,7 @@ function StatsScreen() {
                     </button>
                   ))}
                 </div>
-                {visibleCategory !== 'insights' && (
+                {showLogFilters && (
                   <>
                 <div className="dropdown dropdown-bottom">
                   <div
@@ -1583,7 +1591,7 @@ function StatsScreen() {
                   </>
                 )}
               </div>
-              {visibleCategory !== 'insights' && (
+              {showLogFilters && (
               <TagFilter
                 includedTags={includedTags}
                 excludedTags={excludedTags}
@@ -1593,7 +1601,7 @@ function StatsScreen() {
               />
               )}
             </div>
-            {visibleCategory !== 'insights' && (
+            {showLogFilters && (
             <label className="label cursor-pointer gap-3 w-full lg:w-auto justify-between lg:justify-end">
               <span className="text-sm text-base-content whitespace-nowrap">
                 {t('filters.immersedDaysOnly')}
@@ -2255,6 +2263,7 @@ function StatsScreen() {
         )}
         {visibleCategory === 'duels' && <DuelStatsSection username={username} />}
         {visibleCategory === 'insights' && <InsightsSection />}
+        {visibleCategory === 'list' && <ImmersionListStats username={username} />}
       </div>
     </div>
   );

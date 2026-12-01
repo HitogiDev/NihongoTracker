@@ -8,6 +8,7 @@ import {
   searchUsers,
   clearUserData,
   getImmersionList,
+  getImmersionListStats,
   getCurrentMedia,
   getWrapped,
   compareUserStats,
@@ -109,6 +110,11 @@ router.get('/:username/dashboard', protect, getDashboardHours);
 router.get('/:username/recentlogs', protect, getRecentLogs);
 
 router.get('/:username/immersionlist', optionalProtect, getImmersionList);
+router.get(
+  '/:username/immersionlist/stats',
+  optionalProtect,
+  getImmersionListStats
+);
 router.get('/:username/current-media', optionalProtect, getCurrentMedia);
 router.get('/:username/wrapped', optionalProtect, getWrapped);
 
