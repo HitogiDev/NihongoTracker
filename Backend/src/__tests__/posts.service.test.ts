@@ -101,7 +101,7 @@ beforeEach(() => {
     width: 100,
     height: 50,
   });
-  mocks.upload.mockResolvedValue({ downloadURL: 'https://firebasestorage.googleapis.com/x' });
+  mocks.upload.mockResolvedValue({ downloadURL: 'https://cdn.example.test/postImages/x' });
   mocks.postCreate.mockImplementation(async (doc) => ({
     ...doc,
     _id: new Types.ObjectId(),

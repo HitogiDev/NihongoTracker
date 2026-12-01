@@ -67,6 +67,7 @@ npm run migrate:indexes:prod
 npm run seed:achievements
 npm run backfill:achievements
 npm run backfill:ranks
+npm run migrate:storage
 ```
 
 Backend tests live under `Backend/src/__tests__/**/*.test.ts`. Coverage is currently scoped to `src/services/achievements/**`. `npm run lint` runs the backend ESLint gate.
@@ -120,6 +121,7 @@ Throw `customError(message, statusCode, kind?)` from controllers/services and pa
 Password reset tokens are random 256-bit values. Store only their SHA-256 hashes and consume them atomically with the password update. Use `libs/password.ts` for password hashing. Configure `TRUST_PROXY` with actual proxy IPs or CIDRs before relying on client IP limits behind a proxy.
 
 File replacements use `FileUploadBatch`. Commit cleanup after the database stores the new URLs. Roll back new uploads when persistence fails.
+Uploaded files live in Cloudflare R2 through `services/uploadFile.ts` and `services/storageConfig.ts`. They use immutable caching, so give each upload a new key and never overwrite one. `deleteFile` skips URLs outside `R2_PUBLIC_URL`. `npm run migrate:storage` copies legacy Firebase Storage files to R2 and rewrites their stored URLs.
 
 ### Logs and XP
 
@@ -151,7 +153,7 @@ User posts live in `models/post.model.ts` and `services/posts.service.ts`. Each 
 
 - A post has up to 4 images. Markdown images in the text are removed when rendered (`renderMarkdownWithSpoilers(..., { allowImages: false })`), so all images go through the image list.
 - External image links are free. They must use a host in `POST_IMAGE_HOSTS` (`services/remoteImage.ts`), mirrored in `Frontend/src/utils/postAccess.ts`. Viewers load them through the public `GET /api/posts/image` proxy, which re-encodes them as WebP. Viewers never contact the external host.
-- Hosted uploads require active Enthusiast, Consumer, or admin access (`services/postImageAccess.ts`). They are re-encoded as WebP (animation kept), stored in Firebase through `FileUploadBatch`, and limited to `HOSTED_POST_IMAGE_QUOTA` images every 30 days. Hosted images that a post already has stay after a downgrade.
+- Hosted uploads require active Enthusiast, Consumer, or admin access (`services/postImageAccess.ts`). They are re-encoded as WebP (animation kept), stored in Cloudflare R2 through `FileUploadBatch`, and limited to `HOSTED_POST_IMAGE_QUOTA` images every 30 days. Hosted images that a post already has stay after a downgrade.
 - Deleting a post, an account, or its social data removes the hosted files.
 - Post decorations (`decoration` on `Post` and in the activity metadata) add a border (solid, dashed, dotted, double, gradient, or glow) and a background (color, CSS pattern, or image) with an opacity from 0 to 100. They require the same tiers as hosted images (`hasPostDecorations`). A downgraded user can keep an unchanged decoration (`assertDecorationAllowed` compares signatures). A background image is an allowlisted link or a hosted upload (`backgroundImage` field) that counts toward the upload quota. `services/postDecoration.ts` parses input, and `Frontend/src/utils/postDecoration.ts` maps decorations to styles. Keep defaults, patterns, and border styles aligned in both.
 
