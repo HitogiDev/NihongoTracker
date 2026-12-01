@@ -672,6 +672,8 @@ export interface IPostDecoration {
     color: string;
     pattern: PostBackgroundPattern;
     patternColor: string;
+    /** Fill the pattern background with `color`. */
+    patternBackdrop: boolean;
     /** 0 to 100. It applies to the whole background layer. */
     opacity: number;
     image?: {

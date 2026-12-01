@@ -2,7 +2,7 @@ import { ChevronDown, Link2, Lock, Palette, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { PATREON_URL } from '../../constants/supportPlans';
+import { Link } from 'react-router-dom';
 import type {
   IPostDecoration,
   PostBackgroundPattern,
@@ -24,9 +24,15 @@ import {
   POST_UPLOAD_MAX_BYTES,
   POST_UPLOAD_TYPES,
 } from '../../utils/postAccess';
+import { renderMarkdownWithSpoilers } from '../../utils/markdown';
 import Button from '../ui/Button';
 import DropdownSelect from '../ui/DropdownSelect';
 import Field from '../ui/Field';
+import MarkdownContent from '../ui/MarkdownContent';
+import { useUserDataStore } from '../../store/userData';
+import { formatRelativeDateInTimezone } from '../../utils/timezone';
+import UserAvatar from '../UserAvatar';
+import PostImages, { type PostImageItem } from './PostImages';
 
 interface PostDecorationEditorProps {
   value: IPostDecoration;
@@ -35,6 +41,11 @@ interface PostDecorationEditorProps {
   onImageChange: (image: BackgroundImageChoice) => void;
   /** Users without access see the section locked. */
   locked: boolean;
+  /** Draft text of the post. The preview shows it when it is not empty. */
+  content: string;
+  /** Draft images of the post, in feed order. */
+  images: PostImageItem[];
+  sensitive: boolean;
 }
 
 function ColorInput({
@@ -68,7 +79,14 @@ export default function PostDecorationEditor({
   image,
   onImageChange,
   locked,
+  content,
+  images,
+  sensitive,
 }: PostDecorationEditorProps) {
+  const user = useUserDataStore((state) => state.user);
+  const username = user?.username ?? '';
+  const avatar = user?.avatar;
+  const [previewTime] = useState(() => new Date().toISOString());
   const { t } = useTranslation('social');
   const { t: tErrors } = useTranslation('errors');
   const [open, setOpen] = useState(false);
@@ -149,14 +167,9 @@ export default function PostDecorationEditor({
             <div className="flex flex-wrap items-center gap-2 text-xs text-base-content/70">
               <Lock className="h-4 w-4 shrink-0 text-warning" />
               <span className="min-w-0 flex-1">{t('posts.decoration.locked')}</span>
-              <a
-                href={PATREON_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-warning btn-outline btn-xs"
-              >
+              <Link to="/support" className="btn btn-warning btn-outline btn-xs">
                 {t('posts.uploadLockedShort')}
-              </a>
+              </Link>
             </div>
           )}
 
@@ -164,21 +177,62 @@ export default function PostDecorationEditor({
             className={frameStyle ? 'rounded-box' : ''}
             style={frameStyle ?? undefined}
           >
-            <div className="surface relative overflow-hidden p-4">
+            <article className="card card-sm surface relative overflow-hidden shadow-sm">
               {layerStyle && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
+                  className="pointer-events-none absolute inset-0 rounded-box"
                   style={layerStyle}
                 />
               )}
-              <p className="relative text-sm font-medium">
-                {t('posts.decoration.preview')}
-              </p>
-              <p className="relative text-xs text-base-content/70">
-                {t('posts.decoration.previewBody')}
-              </p>
-            </div>
+              <div className="card-body relative min-w-0 gap-0 p-3 sm:p-4">
+                <header className="flex min-w-0 items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="avatar shrink-0">
+                      <UserAvatar
+                        username={username}
+                        avatar={avatar}
+                        containerClassName="h-8 w-8 overflow-hidden rounded-full"
+                        imageClassName="h-full w-full object-cover"
+                        fallbackClassName="flex h-full w-full items-center justify-center bg-base-300"
+                        textClassName="text-xs font-semibold"
+                      />
+                    </div>
+                    <span className="min-w-0 truncate text-sm font-semibold text-primary">
+                      {username}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-xs text-base-content/70">
+                    {formatRelativeDateInTimezone(previewTime)}
+                  </span>
+                </header>
+                {content.trim() ? (
+                  <MarkdownContent
+                    className="prose prose-sm mt-2 max-w-none break-words text-base-content/90"
+                    html={renderMarkdownWithSpoilers(content, {
+                      allowImages: false,
+                    })}
+                  />
+                ) : (
+                  images.length === 0 && (
+                    <div className="mt-2">
+                      <p className="text-sm font-medium">
+                        {t('posts.decoration.preview')}
+                      </p>
+                      <p className="text-xs text-base-content/70">
+                        {t('posts.decoration.previewBody')}
+                      </p>
+                    </div>
+                  )
+                )}
+                <PostImages
+                  key={sensitive ? 'sensitive' : 'visible'}
+                  images={images}
+                  username={username}
+                  sensitive={sensitive}
+                />
+              </div>
+            </article>
           </div>
 
           <fieldset disabled={locked} className="flex flex-col gap-4 disabled:opacity-60">
@@ -274,18 +328,45 @@ export default function PostDecorationEditor({
                     >
                       <span
                         className="block h-10 w-full rounded-box"
-                        style={patternStyle(pattern, background.patternColor)}
+                        style={{
+                          ...patternStyle(pattern, background.patternColor),
+                          ...(background.patternBackdrop
+                            ? { backgroundColor: background.color }
+                            : {}),
+                        }}
                       />
                       {t(`posts.decoration.patterns.${pattern}`)}
                     </button>
                   ))}
                 </div>
-                <ColorInput
-                  label={t('posts.decoration.patternColor')}
-                  value={background.patternColor}
-                  disabled={locked}
-                  onChange={(patternColor) => setBackground({ patternColor })}
-                />
+                <div className="flex flex-wrap items-end gap-4">
+                  <ColorInput
+                    label={t('posts.decoration.patternColor')}
+                    value={background.patternColor}
+                    disabled={locked}
+                    onChange={(patternColor) => setBackground({ patternColor })}
+                  />
+                  <label className="flex h-10 cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="toggle toggle-primary toggle-sm"
+                      checked={background.patternBackdrop}
+                      disabled={locked}
+                      onChange={(event) =>
+                        setBackground({ patternBackdrop: event.target.checked })
+                      }
+                    />
+                    {t('posts.decoration.patternBackdrop')}
+                  </label>
+                  {background.patternBackdrop && (
+                    <ColorInput
+                      label={t('posts.decoration.color')}
+                      value={background.color}
+                      disabled={locked}
+                      onChange={(color) => setBackground({ color })}
+                    />
+                  )}
+                </div>
               </div>
             )}
 

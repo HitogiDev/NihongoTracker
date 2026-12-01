@@ -42,6 +42,7 @@ const PostDecorationSchema = new Schema(
       color: colorField('#1e293b'),
       pattern: { type: String, enum: POST_BACKGROUND_PATTERNS, default: 'dots' },
       patternColor: colorField('#a855f7'),
+      patternBackdrop: { type: Boolean, default: false },
       opacity: { type: Number, min: 0, max: 100, default: 100 },
       image: {
         type: new Schema(

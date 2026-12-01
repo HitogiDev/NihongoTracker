@@ -277,7 +277,7 @@ export async function deleteUserById(
     const user = await User.findById(req.params.id);
     if (!user) throw apiError('user.notFound', 404, 'User not found');
 
-    // Delete user's files from Firebase before deleting user
+    // Delete user's files from storage before deleting user
     if (user.avatar) {
       await deleteFile(user.avatar);
     }

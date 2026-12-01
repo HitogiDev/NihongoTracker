@@ -297,6 +297,8 @@ export interface IPostDecoration {
     color: string;
     pattern: PostBackgroundPattern;
     patternColor: string;
+    /** Fill the pattern background with `color`. */
+    patternBackdrop: boolean;
     /** 0 to 100. */
     opacity: number;
     image: { url: string; source: PostImageSource } | null;
@@ -2206,6 +2208,8 @@ export interface ILevelRecommendationItem {
   jitenDifficulty: number;
   readers: number;
   fit: 'comfortable' | 'challenge';
+  /** XP challenge bonus for the viewer, in percent. */
+  bonusPercent: number;
 }
 
 export interface ILevelRecommendationsResponse {

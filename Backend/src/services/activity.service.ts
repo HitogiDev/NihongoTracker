@@ -871,7 +871,7 @@ export async function deleteSocialDataForUser(
     }),
     Activity.deleteMany({ actor: userId }),
   ]);
-  // Load on demand, because the upload service connects to Firebase Storage on import.
+  // Load on demand, because the posts service imports this module.
   const { deletePostsForUser } = await import('./posts.service.js');
   await deletePostsForUser(userId);
 }

@@ -5,7 +5,7 @@ import {
   Headphones,
   Lock,
   Play,
-  Sparkles,
+  Target,
   Users,
 } from 'lucide-react';
 import { useEffect } from 'react';
@@ -15,8 +15,10 @@ import { toast } from 'react-toastify';
 import {
   dismissLevelRecommendationFn,
   getLevelRecommendationsFn,
+  LEVEL_BONUS_MAX_PERCENT,
   restoreLevelRecommendationFn,
   type LevelRecommendationFilters,
+  type LevelRecommendationSort,
 } from '../api/mediaSocialApi';
 import { useNativePageState } from '../native/useNativePageState';
 import { useUserDataStore } from '../store/userData';
@@ -26,6 +28,7 @@ import {
 } from '../types';
 import { getApiErrorMessage } from '../utils/apiError';
 import Button from './ui/Button';
+import DropdownSelect from './ui/DropdownSelect';
 import MultiSelectDropdown from './ui/MultiSelectDropdown';
 import { BTN } from './ui/buttons';
 
@@ -54,7 +57,19 @@ const EMPTY_FILTERS: LevelRecommendationFilters = {
   types: [],
   genres: [],
   shift: 0,
+  bonusMin: 0,
+  bonusMax: LEVEL_BONUS_MAX_PERCENT,
+  sort: 'recommended',
 };
+
+const BONUS_STEPS = [0, 5, 10, 15, 20, 25, 30];
+
+const SORTS: LevelRecommendationSort[] = [
+  'recommended',
+  'popular',
+  'easiest',
+  'hardest',
+];
 
 function itemTitle(item: ILevelRecommendationItem): string {
   return (
@@ -83,19 +98,27 @@ function LevelRecommendations({
   const queryClient = useQueryClient();
   const { user } = useUserDataStore();
   const blurAdult = user?.settings?.blurAdultContent ?? true;
-  const [category, setCategory] = useNativePageState<LevelRecommendationCategory>(
-    compact ? 'home:levelRecommendations' : 'recommendations:level',
-    () => 'reading'
-  );
-  const [filters, setFilters] = useNativePageState<LevelRecommendationFilters>(
-    'recommendations:levelFilters',
-    () => EMPTY_FILTERS
-  );
-  const activeFilters = compact ? EMPTY_FILTERS : filters;
-  const hasActiveFilters =
-    activeFilters.types.length > 0 ||
+  const [category, setCategory] =
+    useNativePageState<LevelRecommendationCategory>(
+      compact ? 'home:levelRecommendations' : 'recommendations:level',
+      () => 'reading'
+    );
+  const [storedFilters, setFilters] =
+    useNativePageState<LevelRecommendationFilters>(
+      'recommendations:levelFilters',
+      () => EMPTY_FILTERS
+    );
+  // Saved page state from older versions has no bonus fields.
+  const activeFilters = compact
+    ? EMPTY_FILTERS
+    : { ...EMPTY_FILTERS, ...storedFilters };
+  const hasPaidFilters =
     activeFilters.genres.length > 0 ||
-    activeFilters.shift !== 0;
+    activeFilters.shift !== 0 ||
+    activeFilters.bonusMin > 0 ||
+    activeFilters.bonusMax < LEVEL_BONUS_MAX_PERCENT ||
+    activeFilters.sort !== 'recommended';
+  const hasActiveFilters = activeFilters.types.length > 0 || hasPaidFilters;
 
   const query = useQuery({
     queryKey: [
@@ -105,6 +128,9 @@ function LevelRecommendations({
       activeFilters.types,
       activeFilters.genres,
       activeFilters.shift,
+      activeFilters.bonusMin,
+      activeFilters.bonusMax,
+      activeFilters.sort,
     ],
     queryFn: () =>
       getLevelRecommendationsFn({ category, limit, filters: activeFilters }),
@@ -116,8 +142,11 @@ function LevelRecommendations({
 
   useEffect(() => {
     // A downgrade or expired tier must not leave filters that the server refuses.
-    if (data && !data.canFilter && hasActiveFilters) setFilters(EMPTY_FILTERS);
-  }, [data, hasActiveFilters, setFilters]);
+    // The type filter is free, so it stays.
+    if (data && !data.canFilter && hasPaidFilters) {
+      setFilters({ ...EMPTY_FILTERS, types: activeFilters.types });
+    }
+  }, [data, hasPaidFilters, activeFilters.types, setFilters]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: ['levelRecommendations'] });
@@ -166,83 +195,163 @@ function LevelRecommendations({
     label: genre,
   }));
 
-  const filterBar = compact ? null : canFilter ? (
-    <div className="flex flex-wrap items-end gap-3">
-      <MultiSelectDropdown
-        label={
-          activeFilters.types.length === 0
-            ? t('levelRecommendations.filters.allTypes')
-            : t('levelRecommendations.filters.typesCount', {
-                count: activeFilters.types.length,
-              })
-        }
-        options={typeOptions}
-        value={activeFilters.types}
-        onChange={(types) =>
-          setFilters({
-            ...activeFilters,
-            types: types as ILevelRecommendationItem['type'][],
-          })
-        }
-        selectAllLabel={t('levelRecommendations.filters.selectAll')}
-        selectNoneLabel={t('levelRecommendations.filters.selectNone')}
-      />
-      <MultiSelectDropdown
-        label={
-          activeFilters.genres.length === 0
-            ? t('levelRecommendations.filters.allGenres')
-            : t('levelRecommendations.filters.genresCount', {
-                count: activeFilters.genres.length,
-              })
-        }
-        options={genreOptions}
-        value={activeFilters.genres}
-        onChange={(genres) =>
-          setFilters({ ...activeFilters, genres: genres.slice(0, 5) })
-        }
-        selectAllLabel={t('levelRecommendations.filters.selectAll')}
-        selectNoneLabel={t('levelRecommendations.filters.selectNone')}
-      />
-      <label className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-base-content/65">
-        <span className="flex justify-between">
-          <span>{t('levelRecommendations.filters.easier')}</span>
-          <span className="font-medium text-base-content">
-            {activeFilters.shift === 0
-              ? t('levelRecommendations.filters.yourLevel')
-              : `${activeFilters.shift > 0 ? '+' : ''}${activeFilters.shift.toFixed(2)} Jiten`}
-          </span>
-          <span>{t('levelRecommendations.filters.harder')}</span>
-        </span>
-        <input
-          type="range"
-          className="range range-primary range-xs"
-          min={-1}
-          max={1}
-          step={0.25}
-          value={activeFilters.shift}
-          aria-label={t('levelRecommendations.filters.difficulty')}
-          onChange={(event) =>
-            setFilters({ ...activeFilters, shift: Number(event.target.value) })
+  const filterBar = compact ? null : (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <MultiSelectDropdown
+          label={
+            activeFilters.types.length === 0
+              ? t('levelRecommendations.filters.allTypes')
+              : t('levelRecommendations.filters.typesCount', {
+                  count: activeFilters.types.length,
+                })
           }
+          options={typeOptions}
+          value={activeFilters.types}
+          onChange={(types) =>
+            setFilters({
+              ...activeFilters,
+              types: types as ILevelRecommendationItem['type'][],
+            })
+          }
+          selectAllLabel={t('levelRecommendations.filters.selectAll')}
+          selectNoneLabel={t('levelRecommendations.filters.selectNone')}
         />
-      </label>
-      {hasActiveFilters && (
-        <Button size="sm" appearance="ghost" onClick={() => setFilters(EMPTY_FILTERS)}>
-          {t('levelRecommendations.filters.reset')}
-        </Button>
+        {canFilter && (
+          <>
+            {genreOptions.length > 0 && (
+              <MultiSelectDropdown
+                label={
+                  activeFilters.genres.length === 0
+                    ? t('levelRecommendations.filters.allGenres')
+                    : t('levelRecommendations.filters.genresCount', {
+                        count: activeFilters.genres.length,
+                      })
+                }
+                options={genreOptions}
+                value={activeFilters.genres}
+                onChange={(genres) =>
+                  setFilters({ ...activeFilters, genres: genres.slice(0, 5) })
+                }
+                selectAllLabel={t('levelRecommendations.filters.selectAll')}
+                selectNoneLabel={t('levelRecommendations.filters.selectNone')}
+              />
+            )}
+            <div className="flex flex-col gap-1 text-xs text-base-content/70">
+              <span>{t('levelRecommendations.filters.sort')}</span>
+              <DropdownSelect
+                className="w-44"
+                aria-label={t('levelRecommendations.filters.sort')}
+                value={activeFilters.sort}
+                onChange={(event) =>
+                  setFilters({
+                    ...activeFilters,
+                    sort: event.target.value as LevelRecommendationSort,
+                  })
+                }
+              >
+                {SORTS.map((sort) => (
+                  <option key={sort} value={sort}>
+                    {t(`levelRecommendations.sorts.${sort}`)}
+                  </option>
+                ))}
+              </DropdownSelect>
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-base-content/70">
+              <span>{t('levelRecommendations.filters.bonus')}</span>
+              <div className="flex items-center gap-2">
+                <DropdownSelect
+                  className="w-24"
+                  aria-label={t('levelRecommendations.filters.bonusMin')}
+                  value={activeFilters.bonusMin}
+                  onChange={(event) =>
+                    setFilters({
+                      ...activeFilters,
+                      bonusMin: Number(event.target.value),
+                    })
+                  }
+                >
+                  {BONUS_STEPS.filter(
+                    (step) => step <= activeFilters.bonusMax
+                  ).map((step) => (
+                    <option key={step} value={step}>
+                      {step}%
+                    </option>
+                  ))}
+                </DropdownSelect>
+                <span>{t('levelRecommendations.filters.bonusTo')}</span>
+                <DropdownSelect
+                  className="w-24"
+                  aria-label={t('levelRecommendations.filters.bonusMax')}
+                  value={activeFilters.bonusMax}
+                  onChange={(event) =>
+                    setFilters({
+                      ...activeFilters,
+                      bonusMax: Number(event.target.value),
+                    })
+                  }
+                >
+                  {BONUS_STEPS.filter(
+                    (step) => step >= activeFilters.bonusMin
+                  ).map((step) => (
+                    <option key={step} value={step}>
+                      {step}%
+                    </option>
+                  ))}
+                </DropdownSelect>
+              </div>
+            </div>
+            <label className="flex w-full flex-col gap-1 text-xs text-base-content/70 sm:w-72">
+              <span className="flex justify-between gap-2">
+                <span>{t('levelRecommendations.filters.easier')}</span>
+                <span className="font-medium text-base-content">
+                  {activeFilters.shift === 0
+                    ? t('levelRecommendations.filters.yourLevel')
+                    : `${activeFilters.shift > 0 ? '+' : ''}${activeFilters.shift.toFixed(2)} Jiten`}
+                </span>
+                <span>{t('levelRecommendations.filters.harder')}</span>
+              </span>
+              <input
+                type="range"
+                className="range range-primary range-xs w-full"
+                min={-1}
+                max={1}
+                step={0.25}
+                value={activeFilters.shift}
+                aria-label={t('levelRecommendations.filters.difficulty')}
+                onChange={(event) =>
+                  setFilters({
+                    ...activeFilters,
+                    shift: Number(event.target.value),
+                  })
+                }
+              />
+            </label>
+          </>
+        )}
+        {hasActiveFilters && (
+          <Button
+            size="sm"
+            appearance="ghost"
+            onClick={() => setFilters(EMPTY_FILTERS)}
+          >
+            {t('levelRecommendations.filters.reset')}
+          </Button>
+        )}
+      </div>
+      {data && !canFilter && (
+        <div className="surface-muted flex flex-wrap items-center justify-between gap-3 p-3">
+          <p className="flex items-center gap-2 text-sm text-base-content/75">
+            <Lock className="h-4 w-4 shrink-0" />
+            {t('levelRecommendations.locked')}
+          </p>
+          <Link to="/support" className={BTN.actionPrimary}>
+            {t('levelRecommendations.lockedCta')}
+          </Link>
+        </div>
       )}
     </div>
-  ) : data ? (
-    <div className="surface-muted flex flex-wrap items-center justify-between gap-3 p-3">
-      <p className="flex items-center gap-2 text-sm text-base-content/75">
-        <Lock className="h-4 w-4 shrink-0" />
-        {t('levelRecommendations.locked')}
-      </p>
-      <Link to="/support" className={BTN.actionPrimary}>
-        {t('levelRecommendations.lockedCta')}
-      </Link>
-    </div>
-  ) : null;
+  );
 
   const content = query.isLoading ? (
     <div className={gridClass} aria-busy="true">
@@ -264,7 +373,10 @@ function LevelRecommendations({
         const shouldBlur = blurAdult && (item.isAdultImage || item.isAdult);
         const path = `/${encodeURIComponent(item.type)}/${encodeURIComponent(item.contentId)}`;
         return (
-          <div key={`${item.type}:${item.contentId}`} className="group relative min-w-0">
+          <div
+            key={`${item.type}:${item.contentId}`}
+            className="group relative min-w-0"
+          >
             <Link to={path} className="block">
               <div className="relative aspect-[2/3] overflow-hidden rounded-field bg-base-300">
                 {image ? (
@@ -291,11 +403,22 @@ function LevelRecommendations({
                   <span className={FIT_CLASS[item.fit]}>
                     {t(`levelRecommendations.fit.${item.fit}`)}
                   </span>
-                  <span>{tCommon(`mediaTypes.${mediaTypeKey(item.type)}`)}</span>
+                  {item.bonusPercent > 0 && (
+                    <span className="font-medium text-warning">
+                      {t('levelRecommendations.bonusBadge', {
+                        percent: item.bonusPercent,
+                      })}
+                    </span>
+                  )}
+                  <span>
+                    {tCommon(`mediaTypes.${mediaTypeKey(item.type)}`)}
+                  </span>
                   {item.readers > 0 && (
                     <span className="inline-flex items-center gap-1">
                       <Users className="h-3 w-3" />
-                      {t('levelRecommendations.readers', { count: item.readers })}
+                      {t('levelRecommendations.readers', {
+                        count: item.readers,
+                      })}
                     </span>
                   )}
                 </div>
@@ -331,7 +454,7 @@ function LevelRecommendations({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="card-title text-xl font-semibold leading-snug">
-              <Sparkles className="h-5 w-5 text-primary" />
+              <Target className="h-5 w-5 text-primary" />
               {t('levelRecommendations.title')}
             </h2>
             <p className="text-sm text-base-content/65">
@@ -339,8 +462,6 @@ function LevelRecommendations({
                 ? data.hasHistory
                   ? t('levelRecommendations.subtitle', {
                       comfort: data.comfortJiten.toFixed(2),
-                      min: data.minJiten.toFixed(2),
-                      max: data.maxJiten.toFixed(2),
                     })
                   : t('levelRecommendations.subtitleNoHistory')
                 : t('levelRecommendations.subtitleLoading')}

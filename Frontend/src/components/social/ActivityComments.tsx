@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import {
   type MouseEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useMemo,
@@ -113,6 +114,8 @@ interface CommentFormattingToolbarProps {
   maxLength: number;
   /** false hides the inline image tool. Posts attach images separately. */
   allowImages?: boolean;
+  /** Extra buttons after the formatting tools. */
+  extraTools?: ReactNode;
 }
 
 export function CommentFormattingToolbar({
@@ -121,6 +124,7 @@ export function CommentFormattingToolbar({
   textareaRef,
   maxLength,
   allowImages = true,
+  extraTools,
 }: CommentFormattingToolbarProps) {
   const { t } = useTranslation('settings');
 
@@ -252,6 +256,7 @@ export function CommentFormattingToolbar({
           <Icon className="h-4 w-4" />
         </button>
       ))}
+      {extraTools}
       <MentionButton
         value={value}
         onChange={onChange}

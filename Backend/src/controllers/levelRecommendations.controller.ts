@@ -8,10 +8,12 @@ import {
   LEVEL_DISMISSAL_LIMIT,
   LEVEL_RECOMMENDATION_MEDIA_TYPES,
   getLevelRecommendations,
+  parseLevelRecommendationBonus,
   parseLevelRecommendationCategory,
   parseLevelRecommendationGenres,
   parseLevelRecommendationLimit,
   parseLevelRecommendationShift,
+  parseLevelRecommendationSort,
   parseLevelRecommendationTypes,
 } from '../services/levelRecommendations.service.js';
 
@@ -56,16 +58,31 @@ export async function getLevelRecommendationsHandler(
     const types = parseLevelRecommendationTypes(req.query.types, category);
     const genres = parseLevelRecommendationGenres(req.query.genres);
     const shiftJiten = parseLevelRecommendationShift(req.query.shift);
+    const bonus = parseLevelRecommendationBonus(
+      req.query.bonusMin,
+      req.query.bonusMax
+    );
+    const sort = parseLevelRecommendationSort(req.query.sort);
     const canFilter = hasLevelRecommendationFilters(user);
+    // The type filter is free. The other filters need a paid tier.
+    const hasFilters =
+      genres || bonus || shiftJiten !== 0 || sort !== 'recommended';
 
-    if ((types || genres || shiftJiten !== 0) && !canFilter) {
+    if (hasFilters && !canFilter) {
       requireFilterAccess(user);
     }
 
     const result = await getLevelRecommendations(user, {
       category,
       limit: parseLevelRecommendationLimit(req.query.limit),
-      filters: { types, genres, shiftJiten, includeGenres: canFilter },
+      filters: {
+        types,
+        genres,
+        shiftJiten,
+        bonus,
+        sort,
+        includeGenres: canFilter,
+      },
     });
     return res.status(200).json({ ...result, canFilter });
   } catch (error) {
