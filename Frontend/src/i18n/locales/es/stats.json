@@ -310,7 +310,6 @@
       "byDifficulty": "Por dificultad Jiten",
       "noDifficulty": "Vincula tus registros a obras con dificultad Jiten para ver este gráfico.",
       "empty": "Registra sesiones de lectura con caracteres y tiempo para ver tu velocidad.",
-      "note": "La velocidad es el total de caracteres dividido entre el tiempo total de los registros que tienen ambos valores. Se ignoran los valores inverosímiles.",
       "noData": "sin datos suficientes"
     },
     "comfort": {

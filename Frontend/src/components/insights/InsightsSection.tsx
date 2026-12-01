@@ -494,9 +494,6 @@ function ReadingSpeedCard({
             {t("insights.speed.empty")}
           </p>
         )}
-        <p className="text-xs text-base-content/70">
-          {t("insights.speed.note")}
-        </p>
       </div>
     </section>
   );
