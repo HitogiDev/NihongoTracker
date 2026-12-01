@@ -510,6 +510,12 @@ export interface IImmersionListStatsData {
     /** Days of logs used, or null when all logs were needed. */
     windowDays: number | null;
   };
+  /** Average daily reading and watching over `days` recent days. */
+  pace: {
+    charsPerDay: number;
+    watchMinutesPerDay: number;
+    days: number;
+  };
   /** Jiten character counts keyed by `type:contentId`. */
   characterCounts: Record<string, number>;
 }

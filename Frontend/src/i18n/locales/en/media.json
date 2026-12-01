@@ -230,7 +230,10 @@
       "charsLeft": "{{value}} chars left",
       "episodesLeft": "{{value}} ep. left",
       "unknownLength": "Unknown length",
-      "showMore": "Show more ({{count}})"
+      "showMore": "Show more ({{count}})",
+      "paceUser": "Your pace",
+      "paceUserDetail": "Your average in the last {{days}} days: {{chars}} characters and {{time}} of watching per day. Reading and watching advance at the same time.",
+      "paceNoRate": "No recent activity of this kind"
     }
   },
   "lists": {
