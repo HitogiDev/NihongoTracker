@@ -503,6 +503,24 @@ export async function getImmersionListFn(
   return data;
 }
 
+export interface IImmersionListStatsData {
+  readingSpeed: {
+    charsPerHour: number | null;
+    hours: number;
+    /** Days of logs used, or null when all logs were needed. */
+    windowDays: number | null;
+  };
+  /** Jiten character counts keyed by `type:contentId`. */
+  characterCounts: Record<string, number>;
+}
+
+export async function getImmersionListStatsFn(username: string) {
+  const { data } = await api.get<IImmersionListStatsData>(
+    `users/${username}/immersionlist/stats`
+  );
+  return data;
+}
+
 export async function getCurrentMediaFn(username: string) {
   const { data } = await api.get<ICurrentMediaItem[]>(
     `users/${username}/current-media`

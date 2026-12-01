@@ -259,7 +259,8 @@
     "overview": "Resumen",
     "ranking": "Ranking",
     "timeline": "Cronología",
-    "insights": "Insights"
+    "insights": "Insights",
+    "list": "Lista de inmersión"
   },
   "typeDescriptor": {
     "all": "todos los tipos",
