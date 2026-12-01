@@ -49,7 +49,8 @@ export async function getCommunity(
     const relation =
       requestedRelation === 'followers' ||
       requestedRelation === 'friends' ||
-      requestedRelation === 'following'
+      requestedRelation === 'following' ||
+      requestedRelation === 'global'
         ? (requestedRelation as MediaCommunityRelation)
         : undefined;
     const viewerId = res.locals.user?._id as Types.ObjectId | undefined;

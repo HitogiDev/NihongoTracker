@@ -405,7 +405,15 @@
     "searchingUsers": "Searching users...",
     "noUsersFound": "No users found.",
     "compareSelf": "That's you! Enter a different username",
-    "you": "You"
+    "you": "You",
+    "global": "Global",
+    "globalWithProgress": "Everyone with progress",
+    "peopleProgressGlobal": "Who else is immersing with this",
+    "noPeopleGlobal": "No one else has visible progress for this title yet.",
+    "follow": "Follow",
+    "followUser": "Follow {{username}}",
+    "followingUser": "Following",
+    "lastLogged": "Last logged {{when}}"
   },
   "levelRecommendations": {
     "categories": {
