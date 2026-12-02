@@ -370,6 +370,7 @@
     "invalidVote": "Voto no válido",
     "exists": "Esta ruta ya existe",
     "tooMany": "Esta novela visual ya tiene {{max}} rutas",
-    "deleteForbidden": "No puedes borrar esta ruta"
+    "deleteForbidden": "No puedes borrar esta ruta",
+    "invalidForLog": "Esta ruta no pertenece a la novela visual del registro"
   }
 }

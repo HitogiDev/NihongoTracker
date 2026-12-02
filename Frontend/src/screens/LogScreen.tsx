@@ -23,6 +23,14 @@ import {
 import { toast } from 'react-toastify';
 import { AxiosError } from 'axios';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import VnRoutePicker from '../components/vn/VnRoutePicker';
+import {
+  NO_VN_ROUTE,
+  isVndbMediaId,
+  resolveVnRouteChoice,
+  type VnRouteChoice,
+} from '../utils/vnRoutes';
+import { getApiErrorMessage } from '../utils/apiError';
 import useSearch from '../hooks/useSearch';
 import { useUserDataStore } from '../store/userData';
 import { validateLogData } from '../utils/validation';
@@ -224,6 +232,11 @@ function LogScreen() {
   const { t: tCommon } = useTranslation('common');
   const vt = useValidationText();
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  // Keep the route choice with its VN, so a change of media clears it.
+  const [vnRouteState, setVnRouteState] = useState<{
+    mediaId: string;
+    choice: VnRouteChoice;
+  }>({ mediaId: '', choice: NO_VN_ROUTE });
   const [logData, setLogData] = useState<logDataType>(() =>
     createInitialLogState()
   );
@@ -740,6 +753,8 @@ function LogScreen() {
           ),
       });
       void queryClient.invalidateQueries({ queryKey: ['dailyGoals'] });
+      void queryClient.invalidateQueries({ queryKey: ['vnRoutes'] });
+      setVnRouteState({ mediaId: '', choice: NO_VN_ROUTE });
       invalidateLogScreenQueries(queryClient, currentType, user?.username);
 
       await refreshStoredUser();
@@ -996,9 +1011,22 @@ function LogScreen() {
           : undefined,
     };
 
+    let vnRoute: string | null = null;
+    if (logData.type === 'vn' && isVndbMediaId(logData.mediaId)) {
+      const choice =
+        vnRouteState.mediaId === logData.mediaId ? vnRouteState.choice : NO_VN_ROUTE;
+      try {
+        vnRoute = await resolveVnRouteChoice(logData.mediaId, choice);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+        return;
+      }
+    }
+
     createLog({
       type: logData.type,
       mediaId: logData.mediaId,
+      vnRoute,
       description: logData.description || (logData.mediaId ? '' : logData.mediaName),
       mediaTitle: logData.mediaId ? undefined : logData.mediaName.trim(),
       mediaData,
@@ -1693,6 +1721,20 @@ function LogScreen() {
                               </label>
                             )}
                           </Field>
+                        )}
+
+                        {logData.type === 'vn' && isVndbMediaId(logData.mediaId) && (
+                          <VnRoutePicker
+                            mediaId={logData.mediaId}
+                            value={
+                              vnRouteState.mediaId === logData.mediaId
+                                ? vnRouteState.choice
+                                : NO_VN_ROUTE
+                            }
+                            onChange={(choice) =>
+                              setVnRouteState({ mediaId: logData.mediaId, choice })
+                            }
+                          />
                         )}
 
                         {(logData.type === 'manga' ||

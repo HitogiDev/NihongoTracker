@@ -4,6 +4,7 @@ import { Check, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import Button from '../ui/Button';
 import DropdownSelect from '../ui/DropdownSelect';
 import { confirmDialog } from '../../utils/confirmDialog';
+import { vnRouteLabel } from '../../utils/vnRoutes';
 import {
   VN_ROUTE_BADGE,
   VN_ROUTE_TYPES,
@@ -24,7 +25,7 @@ export default function VnRouteControls({
   actions,
   loggedIn,
 }: VnRouteControlsProps) {
-  const { t } = useTranslation('media');
+  const { t, i18n } = useTranslation('media');
   const [editing, setEditing] = useState(false);
   const [type, setType] = useState<VnRouteType>(route.myVote?.type ?? route.type);
   const [spoiler, setSpoiler] = useState(route.myVote?.spoiler ?? route.spoiler);
@@ -32,7 +33,7 @@ export default function VnRouteControls({
   const busy = actions.vote.isPending || actions.toggleCompletion.isPending;
 
   const removeRoute = async () => {
-    const confirmed = await confirmDialog(t('routes.deleteConfirm', { name: route.name }), {
+    const confirmed = await confirmDialog(t('routes.deleteConfirm', { name: vnRouteLabel(route, t) }), {
       destructive: true,
       confirmLabel: t('routes.delete'),
     });
@@ -49,6 +50,14 @@ export default function VnRouteControls({
         <span className="text-xs text-base-content/70">
           {t('routes.completedBy', { count: route.completedCount })}
         </span>
+        {route.charStats && (
+          <span className="text-xs text-base-content/70">
+            {t('routes.charStats', {
+              chars: route.charStats.median.toLocaleString(i18n.language),
+              count: route.charStats.readers,
+            })}
+          </span>
+        )}
       </div>
 
       {loggedIn && (

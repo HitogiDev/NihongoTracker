@@ -56,6 +56,8 @@ const LogSchema = new Schema<ILog>(
       type: String,
       default: null,
     },
+    // Optional VN route the user read in this log. Used to estimate route length.
+    vnRoute: { type: Schema.Types.ObjectId, ref: 'VnRoute', default: null },
     matchDismissed: { type: Boolean, default: false },
     manabeId: { type: String },
     // Dedupe key for the AniList integration: one log per list activity, so a
@@ -165,6 +167,10 @@ if (process.env.NODE_ENV === 'development') {
   LogSchema.index({ user: 1, private: 1, date: -1 }); // For filtering private logs
   LogSchema.index({ date: -1 }); // For recent logs across all users
   LogSchema.index({ user: 1, mediaId: 1, type: 1, date: -1 }); // Critical compound index
+  LogSchema.index(
+    { vnRoute: 1, user: 1 },
+    { partialFilterExpression: { vnRoute: { $type: 'objectId' } } }
+  );
   LogSchema.index({ manabeId: 1 }, { sparse: true }); // For checking duplicate Manabe logs
   // One log per synced AniList activity. Partial (not sparse): a compound
   // sparse index still covers docs that only have `user`, so every unsynced

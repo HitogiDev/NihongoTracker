@@ -5,6 +5,7 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import DropdownSelect from '../ui/DropdownSelect';
 import VnRouteControls from './VnRouteControls';
+import { vnRouteLabel } from '../../utils/vnRoutes';
 import { VN_ROUTE_TYPES, type VnRouteActions } from '../../hooks/useVnRoutes';
 import type { IVnCharacter, IVnRoute, VnRouteType } from '../../types';
 
@@ -107,7 +108,7 @@ export default function VnCharacterModal({
             <h4 className="font-semibold">{t('routes.title')}</h4>
             {routes.map((route) => (
               <div key={route._id} className="flex flex-col gap-1">
-                {routes.length > 1 && <p className="text-sm font-medium">{route.name}</p>}
+                {routes.length > 1 && <p className="text-sm font-medium">{vnRouteLabel(route, t)}</p>}
                 <VnRouteControls route={route} actions={actions} loggedIn={loggedIn} />
               </div>
             ))}

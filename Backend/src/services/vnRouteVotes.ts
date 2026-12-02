@@ -1,4 +1,7 @@
-export const VN_ROUTE_TYPES = ['main', 'true', 'side', 'bonus', 'other'] as const;
+export const VN_ROUTE_TYPES = ['common', 'main', 'true', 'side', 'bonus', 'other'] as const;
+
+/** Name of the common route when the user does not give one. */
+export const VN_COMMON_ROUTE_NAME = 'Common route';
 export type VnRouteType = (typeof VN_ROUTE_TYPES)[number];
 
 export const VN_ROUTE_NAME_MAX_LENGTH = 80;

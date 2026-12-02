@@ -370,6 +370,7 @@
     "invalidVote": "Invalid vote",
     "exists": "This route already exists",
     "tooMany": "This visual novel already has {{max}} routes",
-    "deleteForbidden": "You cannot delete this route"
+    "deleteForbidden": "You cannot delete this route",
+    "invalidForLog": "This route does not belong to the logged visual novel"
   }
 }

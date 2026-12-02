@@ -1,6 +1,7 @@
 import api from './axiosConfig';
 import type {
   ICreateVnRoutePayload,
+  IVnRouteCreateResponse,
   IVnRoutesResponse,
   VnRouteType,
 } from '../types';
@@ -13,8 +14,8 @@ export async function getVnRoutesFn(mediaId: string): Promise<IVnRoutesResponse>
 export async function createVnRouteFn(
   mediaId: string,
   payload: ICreateVnRoutePayload
-): Promise<IVnRoutesResponse> {
-  const { data } = await api.post<IVnRoutesResponse>(
+): Promise<IVnRouteCreateResponse> {
+  const { data } = await api.post<IVnRouteCreateResponse>(
     `/vn-routes/media/${mediaId}`,
     payload
   );

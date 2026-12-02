@@ -6,6 +6,7 @@ import { useUserDataStore } from '../store/userData';
 import { useVnRoutes, VN_ROUTE_BADGE, VN_ROUTE_TYPES, VN_SPOILER_LEVELS } from '../hooks/useVnRoutes';
 import VnCharacterModal from '../components/vn/VnCharacterModal';
 import VnRouteControls from '../components/vn/VnRouteControls';
+import { vnRouteLabel } from '../utils/vnRoutes';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import Modal from '../components/ui/Modal';
@@ -205,7 +206,7 @@ export default function MediaCharacters() {
             <ul className="flex flex-col divide-y divide-base-300">
               {otherRoutes.map((route) => (
                 <li key={route._id} className="flex flex-col gap-2 py-3">
-                  <p className="font-medium">{route.name}</p>
+                  <p className="font-medium">{vnRouteLabel(route, t)}</p>
                   <VnRouteControls route={route} actions={actions} loggedIn={loggedIn} />
                 </li>
               ))}

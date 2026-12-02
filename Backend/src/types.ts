@@ -1018,6 +1018,8 @@ export interface ILog extends Document {
     | 'game'
     | 'book';
   mediaId?: string;
+  /** VN only: the route the user read in this log */
+  vnRoute?: Types.ObjectId | null;
   matchDismissed?: boolean;
   manabeId?: string;
   /** AniList ListActivity this log was synced from: the dedupe key. */

@@ -11,10 +11,11 @@ import {
 import { getApiErrorMessage } from '../utils/apiError';
 import type { ICreateVnRoutePayload, IVnRoute, VnRouteType } from '../types';
 
-export const VN_ROUTE_TYPES: VnRouteType[] = ['main', 'true', 'side', 'bonus', 'other'];
+export const VN_ROUTE_TYPES: VnRouteType[] = ['common', 'main', 'true', 'side', 'bonus', 'other'];
 export const VN_SPOILER_LEVELS = [0, 1, 2] as const;
 
 export const VN_ROUTE_BADGE: Record<VnRouteType, string> = {
+  common: 'badge badge-neutral badge-sm',
   main: 'badge badge-primary badge-sm',
   true: 'badge badge-secondary badge-sm',
   side: 'badge badge-accent badge-sm',

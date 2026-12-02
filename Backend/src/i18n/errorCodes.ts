@@ -214,6 +214,7 @@ export const ERROR_CODES = [
   'vnRoute.exists',
   'vnRoute.tooMany',
   'vnRoute.deleteForbidden',
+  'vnRoute.invalidForLog',
   'duel.notFound',
   'duel.invalidId',
   'duel.self',

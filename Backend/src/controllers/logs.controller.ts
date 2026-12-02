@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ParamsDictionary } from 'express-serve-static-core';
 import { ObjectId, PipelineStage, Types } from 'mongoose';
 import axios from 'axios';
+import { resolveLogVnRoute } from '../services/vnRoutes.service.js';
 import { MediaBase, Anime, Manga, Reading } from '../models/media.model.js';
 import UserMediaStatus from '../models/userMediaStatus.model.js';
 import {
@@ -304,6 +305,7 @@ export async function getRecentLogs(
           episodes: 1,
           volume: 1,
           mediaId: 1,
+          vnRoute: 1,
           manabeId: 1,
           media: 1,
           xp: 1,
@@ -1077,6 +1079,7 @@ export async function getUserLogs(
           _id: 1,
           type: 1,
           mediaId: 1,
+          vnRoute: 1,
           matchDismissed: 1,
           manabeId: 1,
           xp: 1,
@@ -1217,6 +1220,7 @@ export async function getLog(req: Request, res: Response, next: NextFunction) {
           date: 1,
           unknownDate: 1,
           mediaId: 1,
+          vnRoute: 1,
           manabeId: 1,
           xp: 1,
           xpBreakdown: 1,
@@ -1562,6 +1566,17 @@ export async function updateLog(
     log.pages = pages !== undefined ? pages : log.pages;
     log.chars = chars !== undefined ? chars : log.chars;
     log.type = type !== undefined ? type : log.type;
+    if (req.body.vnRoute !== undefined) {
+      log.vnRoute = await resolveLogVnRoute(req.body.vnRoute, log.type, log.mediaId);
+    } else if (log.vnRoute) {
+      // Keep the route only while it still belongs to the log's VN.
+      const stillValid = await resolveLogVnRoute(
+        String(log.vnRoute),
+        log.type,
+        log.mediaId
+      ).catch(() => null);
+      log.vnRoute = stillValid;
+    }
     log.xp = xp !== undefined ? xp : log.xp;
     log.xpBreakdown = req.body.xpBreakdown ?? log.xpBreakdown;
     log.tags = tags !== undefined ? tags : log.tags;
@@ -1743,6 +1758,7 @@ export async function createLog(
     tags,
     unknownDate,
     private: privateLog,
+    vnRoute,
   } = req.body;
 
   try {
@@ -1871,11 +1887,15 @@ export async function createLog(
       });
     }
 
+    const logMediaId = logMedia ? logMedia.contentId : mediaId;
+    const logVnRoute = await resolveLogVnRoute(vnRoute, type, logMediaId);
+
     const newLog: ILog | null = new Log({
       user,
       ...(clientOperationId && { clientOperationId }),
       type,
-      mediaId: logMedia ? logMedia.contentId : mediaId,
+      mediaId: logMediaId,
+      vnRoute: logVnRoute,
       pages,
       episodes,
       volume,

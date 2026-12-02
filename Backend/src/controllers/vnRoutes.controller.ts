@@ -21,8 +21,9 @@ export async function getVnRoutes(req: Request, res: Response, next: NextFunctio
 export async function postVnRoute(req: Request, res: Response, next: NextFunction) {
   try {
     const mediaId = String(req.params.mediaId);
-    await createVnRoute(mediaId, res.locals.user, req.body ?? {});
-    return res.status(201).json(await listVnRoutes(mediaId, res.locals.user));
+    const routeId = await createVnRoute(mediaId, res.locals.user, req.body ?? {});
+    const list = await listVnRoutes(mediaId, res.locals.user);
+    return res.status(201).json({ ...list, routeId: String(routeId) });
   } catch (error) {
     return next(error as customError);
   }

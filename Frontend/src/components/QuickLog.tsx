@@ -26,6 +26,13 @@ import { MentionButton } from './mentions/MentionPicker';
 import Button from './ui/Button';
 import { Timer } from 'lucide-react';
 import { useStartSession } from '../native/useStartSession';
+import VnRoutePicker from './vn/VnRoutePicker';
+import {
+  NO_VN_ROUTE,
+  isVndbMediaId,
+  resolveVnRouteChoice,
+  type VnRouteChoice,
+} from '../utils/vnRoutes';
 
 interface QuickLogProps {
   open: boolean;
@@ -396,10 +403,18 @@ function QuickLog({
     }
   }, [open, initialValues, media?.type]);
 
+  // Keep the route choice with its VN, so a change of media clears it.
+  const [vnRouteState, setVnRouteState] = useState<{
+    mediaId: string;
+    choice: VnRouteChoice;
+  }>({ mediaId: '', choice: NO_VN_ROUTE });
+
   const { mutate, isPending } = useMutation({
     mutationFn: createLogFn,
     onSuccess: async () => {
       const loggedType = logType;
+      setVnRouteState({ mediaId: '', choice: NO_VN_ROUTE });
+      void queryClient.invalidateQueries({ queryKey: ['vnRoutes'] });
       const pendingVolume = pendingVolumeRef.current;
       if (
         pendingVolume?.mediaId &&
@@ -542,8 +557,20 @@ function QuickLog({
           : undefined,
     };
 
+    let vnRoute: string | null = null;
+    if (logType === 'vn' && isVndbMediaId(contentId)) {
+      const choice = vnRouteState.mediaId === contentId ? vnRouteState.choice : NO_VN_ROUTE;
+      try {
+        vnRoute = await resolveVnRouteChoice(contentId, choice);
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+        return;
+      }
+    }
+
     mutate({
       type: logType,
+      vnRoute,
       description: logComment.trim() || (contentId ? '' : logDescription),
       mediaTitle: contentId ? undefined : logDescription.trim(),
       episodes,
@@ -940,6 +967,20 @@ function QuickLog({
                               value={chars || ''}
                             />
                           </Field>
+                        )}
+
+                        {logType === 'vn' && isVndbMediaId(contentId) && (
+                          <VnRoutePicker
+                            mediaId={contentId}
+                            value={
+                              vnRouteState.mediaId === contentId
+                                ? vnRouteState.choice
+                                : NO_VN_ROUTE
+                            }
+                            onChange={(choice) =>
+                              setVnRouteState({ mediaId: contentId, choice })
+                            }
+                          />
                         )}
 
                         {(logType === 'manga' ||

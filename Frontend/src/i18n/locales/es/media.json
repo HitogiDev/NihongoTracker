@@ -650,6 +650,7 @@
     "type": "Tipo de ruta",
     "spoiler": "Spoiler",
     "types": {
+      "common": "Ruta común",
       "main": "Principal",
       "true": "True route",
       "side": "Secundaria",
@@ -680,7 +681,15 @@
     "showSpoilers": "Mostrar spoilers",
     "hideSpoilers": "Ocultar spoilers",
     "hiddenSpoilers_one": "{{count}} ruta está oculta porque es un spoiler.",
-    "hiddenSpoilers_other": "{{count}} rutas están ocultas porque son spoilers."
+    "hiddenSpoilers_other": "{{count}} rutas están ocultas porque son spoilers.",
+    "picker": {
+      "label": "Ruta (opcional)",
+      "none": "Sin ruta",
+      "other": "Otra…",
+      "characterRoute": "{{name}} (ruta nueva)"
+    },
+    "charStats_one": "Unos {{chars}} caracteres (según {{count}} lector)",
+    "charStats_other": "Unos {{chars}} caracteres (según {{count}} lectores)"
   },
   "characters": {
     "title": "Personajes",

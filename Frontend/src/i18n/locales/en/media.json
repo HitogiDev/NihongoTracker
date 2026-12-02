@@ -635,6 +635,7 @@
     "type": "Route type",
     "spoiler": "Spoiler",
     "types": {
+      "common": "Common route",
       "main": "Main",
       "true": "True route",
       "side": "Side",
@@ -665,7 +666,15 @@
     "showSpoilers": "Show spoilers",
     "hideSpoilers": "Hide spoilers",
     "hiddenSpoilers_one": "{{count}} route is hidden because it is a spoiler.",
-    "hiddenSpoilers_other": "{{count}} routes are hidden because they are spoilers."
+    "hiddenSpoilers_other": "{{count}} routes are hidden because they are spoilers.",
+    "picker": {
+      "label": "Route (optional)",
+      "none": "No route",
+      "other": "Other…",
+      "characterRoute": "{{name}} (new route)"
+    },
+    "charStats_one": "About {{chars}} characters (from {{count}} reader)",
+    "charStats_other": "About {{chars}} characters (from {{count}} readers)"
   },
   "characters": {
     "title": "Characters",

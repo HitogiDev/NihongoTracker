@@ -4,10 +4,12 @@ import VnRoute, { IVnRoute } from '../models/vnRoute.model.js';
 import VnRouteVote from '../models/vnRouteVote.model.js';
 import VnRouteCompletion from '../models/vnRouteCompletion.model.js';
 import VnCharacter, { IVnCharacter } from '../models/vnCharacter.model.js';
+import Log from '../models/log.model.js';
 import { apiError } from '../i18n/errorCodes.js';
 import { IUser, userRoles } from '../types.js';
 import { VN_CHARACTER_ROLES, compareVndbImageIds } from './vndbFilterPolicy.js';
 import {
+  VN_COMMON_ROUTE_NAME,
   VN_ROUTE_NAME_MAX_LENGTH,
   VnRouteType,
   isVnRouteType,
@@ -30,6 +32,8 @@ export interface IVnRouteView {
   myVote: { vote: 1 | -1; type: VnRouteType | null; spoiler: number } | null;
   completedByMe: boolean;
   canDelete: boolean;
+  /** Median characters of the users who logged and finished the route */
+  charStats: { median: number; readers: number } | null;
 }
 
 export type IVnCharacterView = Omit<IVnCharacter, 'mediaId' | 'syncedAt'>;
@@ -37,6 +41,13 @@ export type IVnCharacterView = Omit<IVnCharacter, 'mediaId' | 'syncedAt'>;
 export interface IVnRoutesResponse {
   characters: IVnCharacterView[];
   routes: IVnRouteView[];
+  /** Route of the viewer's most recent log of this VN, to preselect it */
+  myLastRouteId: string | null;
+}
+
+export interface IVnRouteCreateResult extends IVnRoutesResponse {
+  /** The new route, or the existing one when `reuseExisting` matched it */
+  routeId: string;
 }
 
 interface IVnRouteVoteBody {
@@ -121,6 +132,46 @@ export async function refreshVnRouteStats(routeId: Types.ObjectId) {
   );
 }
 
+export function median(values: number[]): number {
+  const sorted = [...values].sort((x, y) => x - y);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+}
+
+/**
+ * Estimate the length of each route from the characters that users logged for it.
+ * Count only users who also marked the route as finished, so partial reads do not lower the value.
+ * Private logs are left out, because a small sample could show the value of one user.
+ */
+async function getRouteCharStats(
+  routeIds: Types.ObjectId[]
+): Promise<Map<string, { median: number; readers: number }>> {
+  const stats = new Map<string, { median: number; readers: number }>();
+  if (routeIds.length === 0) return stats;
+
+  const [totals, completions] = await Promise.all([
+    Log.aggregate<{ _id: { route: Types.ObjectId; user: Types.ObjectId }; chars: number }>([
+      { $match: { vnRoute: { $in: routeIds }, private: { $ne: true }, chars: { $gt: 0 } } },
+      { $group: { _id: { route: '$vnRoute', user: '$user' }, chars: { $sum: '$chars' } } },
+    ]),
+    VnRouteCompletion.find({ route: { $in: routeIds } }).select('route user').lean(),
+  ]);
+
+  const finished = new Set(completions.map((entry) => `${entry.route}:${entry.user}`));
+  const valuesByRoute = new Map<string, number[]>();
+  for (const total of totals) {
+    if (!finished.has(`${total._id.route}:${total._id.user}`)) continue;
+    const key = String(total._id.route);
+    valuesByRoute.set(key, [...(valuesByRoute.get(key) ?? []), total.chars]);
+  }
+  for (const [key, values] of valuesByRoute) {
+    stats.set(key, { median: median(values), readers: values.length });
+  }
+  return stats;
+}
+
 export async function listVnRoutes(
   mediaId: string,
   viewer?: IUser
@@ -134,15 +185,26 @@ export async function listVnRoutes(
   ]);
 
   const routeIds = routes.map((route) => route._id);
-  const [myVotes, myCompletions] = viewer
-    ? await Promise.all([
-        VnRouteVote.find({ user: viewer._id, route: { $in: routeIds } }).lean(),
-        VnRouteCompletion.find({
+  const [myVotes, myCompletions, lastLog, charStats] = await Promise.all([
+    viewer
+      ? VnRouteVote.find({ user: viewer._id, route: { $in: routeIds } }).lean()
+      : [],
+    viewer
+      ? VnRouteCompletion.find({ user: viewer._id, route: { $in: routeIds } }).lean()
+      : [],
+    viewer
+      ? Log.findOne({
           user: viewer._id,
-          route: { $in: routeIds },
-        }).lean(),
-      ])
-    : [[], []];
+          mediaId,
+          type: 'vn',
+          vnRoute: { $type: 'objectId' },
+        })
+          .sort({ date: -1, createdAt: -1 })
+          .select('vnRoute')
+          .lean()
+      : null,
+    getRouteCharStats(routeIds),
+  ]);
 
   const voteByRoute = new Map(myVotes.map((vote) => [String(vote.route), vote]));
   const completed = new Set(myCompletions.map((entry) => String(entry.route)));
@@ -167,26 +229,39 @@ export async function listVnRoutes(
       // The creator can remove a mistake while no other user has voted.
       canDelete:
         moderator || (isCreator && route.voteCount <= 1 && route.completedCount === 0),
+      charStats: charStats.get(String(route._id)) ?? null,
     };
   });
 
-  return { characters, routes: views };
+  const lastRouteId = lastLog?.vnRoute ? String(lastLog.vnRoute) : null;
+  return {
+    characters,
+    routes: views,
+    myLastRouteId: views.some((route) => route._id === lastRouteId) ? lastRouteId : null,
+  };
 }
 
 export async function createVnRoute(
   mediaId: string,
   user: IUser,
-  body: { name?: unknown; characterId?: unknown; type?: unknown; spoiler?: unknown }
-): Promise<void> {
+  body: {
+    name?: unknown;
+    characterId?: unknown;
+    type?: unknown;
+    spoiler?: unknown;
+    reuseExisting?: unknown;
+  }
+): Promise<Types.ObjectId> {
   await assertVnExists(mediaId);
 
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const type = parseType(body.type);
+  let name = typeof body.name === 'string' ? body.name.trim() : '';
+  if (!name && type === 'common') name = VN_COMMON_ROUTE_NAME;
   if (!name || name.length > VN_ROUTE_NAME_MAX_LENGTH) {
     throw apiError('vnRoute.invalidName', 400, 'Enter a route name', {
       max: VN_ROUTE_NAME_MAX_LENGTH,
     });
   }
-  const type = parseType(body.type);
   const spoiler = parseSpoiler(body.spoiler);
 
   let characterId: string | null = null;
@@ -205,6 +280,8 @@ export async function createVnRoute(
     VnRoute.exists({ mediaId, normalizedName }),
     VnRoute.countDocuments({ mediaId }),
   ]);
+  // The log form sends `reuseExisting`, so a name that already exists links to that route.
+  if (existing && body.reuseExisting === true) return existing._id;
   if (existing) {
     throw apiError('vnRoute.exists', 409, 'This route already exists');
   }
@@ -229,6 +306,8 @@ export async function createVnRoute(
     ).toObject();
   } catch (error) {
     if ((error as { code?: number }).code === 11000) {
+      const raced = await VnRoute.exists({ mediaId, normalizedName });
+      if (raced && body.reuseExisting === true) return raced._id;
       throw apiError('vnRoute.exists', 409, 'This route already exists');
     }
     throw error;
@@ -244,6 +323,32 @@ export async function createVnRoute(
     spoiler,
   });
   await refreshVnRouteStats(route._id);
+  return route._id;
+}
+
+/**
+ * Check the route of a log. Only VN logs can have one, and the route must belong to the log's VN.
+ * Empty values clear the route.
+ */
+export async function resolveLogVnRoute(
+  value: unknown,
+  logType: string | undefined,
+  mediaId: string | null | undefined
+): Promise<Types.ObjectId | null> {
+  if (value === undefined || value === null || value === '') return null;
+  if (
+    logType !== 'vn' ||
+    !mediaId ||
+    typeof value !== 'string' ||
+    !Types.ObjectId.isValid(value)
+  ) {
+    throw apiError('vnRoute.invalidForLog', 400, 'This route does not belong to the logged visual novel');
+  }
+  const route = await VnRoute.exists({ _id: value, mediaId });
+  if (!route) {
+    throw apiError('vnRoute.invalidForLog', 400, 'This route does not belong to the logged visual novel');
+  }
+  return route._id;
 }
 
 export async function voteVnRoute(
@@ -318,6 +423,7 @@ export async function deleteVnRoute(
     VnRoute.deleteOne({ _id: routeId }),
     VnRouteVote.deleteMany({ route: routeId }),
     VnRouteCompletion.deleteMany({ route: routeId }),
+    Log.updateMany({ vnRoute: routeId }, { $set: { vnRoute: null } }),
   ]);
 }
 
@@ -339,10 +445,20 @@ export async function deleteVnRouteDataForUser(userId: Types.ObjectId) {
   for (const id of touched.values()) {
     await refreshVnRouteStats(id);
   }
-  // A route that no user supports any more has no value. Remove it.
-  await VnRoute.deleteMany({
+  // A route that no other user supports or logs has no value. Remove it.
+  const unsupported = await VnRoute.find({
     _id: { $in: [...touched.values()] },
     voteCount: 0,
     completedCount: 0,
-  });
+  }).distinct('_id');
+  const stillLogged = await Log.find({
+    vnRoute: { $in: unsupported },
+    user: { $ne: userId },
+  }).distinct('vnRoute');
+  const logged = new Set(stillLogged.map(String));
+  const removable = unsupported.filter((id) => !logged.has(String(id)));
+  await Promise.all([
+    VnRoute.deleteMany({ _id: { $in: removable } }),
+    Log.updateMany({ vnRoute: { $in: removable } }, { $set: { vnRoute: null } }),
+  ]);
 }

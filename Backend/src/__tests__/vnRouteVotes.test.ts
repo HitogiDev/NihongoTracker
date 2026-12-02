@@ -104,3 +104,11 @@ describe('VN character helpers', () => {
     expect(cleanVndbDescription(null)).toBeNull();
   });
 });
+
+describe('median', () => {
+  it('returns the middle value or the rounded mean of the two middle values', async () => {
+    const { median } = await import('../services/vnRoutes.service.js');
+    expect(median([30, 10, 20])).toBe(20);
+    expect(median([10, 21])).toBe(16);
+  });
+});

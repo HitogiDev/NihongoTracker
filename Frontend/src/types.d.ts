@@ -752,6 +752,8 @@ export interface IUpdateLogRequest {
   chars?: number;
   mediaId?: string;
   tags?: string[];
+  /** VN only: the route of the log, or null to clear it. */
+  vnRoute?: string | null;
 }
 
 export interface IContentMedia {
@@ -901,6 +903,8 @@ export interface ILog {
   xp: number;
   xpBreakdown?: IXpBreakdown | null;
   mediaId?: string;
+  /** VN only: the route read in this log. */
+  vnRoute?: string | null;
   matchDismissed?: boolean;
   manabeId?: string;
   media?: Pick<
@@ -1195,7 +1199,7 @@ interface IMediaDescription {
   language: 'eng' | 'jpn' | 'spa';
 }
 
-export type VnRouteType = 'main' | 'true' | 'side' | 'bonus' | 'other';
+export type VnRouteType = 'common' | 'main' | 'true' | 'side' | 'bonus' | 'other';
 
 export type VnCharacterRole = 'main' | 'primary' | 'side' | 'appears';
 
@@ -1229,15 +1233,26 @@ export interface IVnRoute {
   myVote: { vote: 1 | -1; type: VnRouteType | null; spoiler: number } | null;
   completedByMe: boolean;
   canDelete: boolean;
+  /** Median characters of the users who logged and finished the route. */
+  charStats: { median: number; readers: number } | null;
 }
 
 export interface IVnRoutesResponse {
   characters: IVnCharacter[];
   routes: IVnRoute[];
+  /** Route of the viewer's most recent log of this VN. */
+  myLastRouteId: string | null;
+}
+
+export interface IVnRouteCreateResponse extends IVnRoutesResponse {
+  routeId: string;
 }
 
 export interface ICreateVnRoutePayload {
-  name: string;
+  /** Optional for the common route, which gets a default name. */
+  name?: string;
+  /** Link to the existing route with the same name instead of failing. */
+  reuseExisting?: boolean;
   characterId?: string | null;
   type: VnRouteType;
   spoiler: number;

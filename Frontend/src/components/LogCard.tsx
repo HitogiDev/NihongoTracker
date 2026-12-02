@@ -58,6 +58,13 @@ import type { ValidationKey } from '../utils/validation';
 import { useValidationText } from '../hooks/useValidationText';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorMessage } from '../utils/apiError';
+import VnRoutePicker from './vn/VnRoutePicker';
+import {
+  NO_VN_ROUTE,
+  isVndbMediaId,
+  resolveVnRouteChoice,
+  type VnRouteChoice,
+} from '../utils/vnRoutes';
 import { MEDIA_TYPE_CLASSES } from '../constants/mediaColors';
 
 /**
@@ -234,6 +241,9 @@ function LogCard({
   });
 
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const [editRoute, setEditRoute] = useState<VnRouteChoice>(() =>
+    log.vnRoute ? { kind: 'route', routeId: log.vnRoute } : NO_VN_ROUTE
+  );
   const [editData, setEditData] = useState<EditLogFormState>(() =>
     buildEditState()
   );
@@ -311,6 +321,7 @@ function LogCard({
     setNativeEditDirty(false);
     setEditErrors({});
     setEditData(buildEditState());
+    setEditRoute(log.vnRoute ? { kind: 'route', routeId: log.vnRoute } : NO_VN_ROUTE);
     editModalRef.current?.showModal();
   }
 
@@ -318,7 +329,7 @@ function LogCard({
     detailsModalRef.current?.showModal();
   }
 
-  function handleEditSubmit(e: React.SubmitEvent<HTMLFormElement>) {
+  async function handleEditSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
 
     const editedTitle = editData.mediaTitle.trim();
@@ -372,6 +383,16 @@ function LogCard({
       chars: editData.chars || undefined,
       tags: editData.tags,
     };
+
+    if (editData.type === 'vn' && isVndbMediaId(log.mediaId)) {
+      try {
+        const routeId = await resolveVnRouteChoice(log.mediaId, editRoute);
+        if (routeId !== (log.vnRoute ?? null)) updateData.vnRoute = routeId;
+      } catch (error) {
+        toast.error(getApiErrorMessage(error));
+        return;
+      }
+    }
 
     // Remove undefined values
     Object.keys(updateData).forEach((key) => {
@@ -1596,6 +1617,15 @@ function LogCard({
                           placeholder={t('edit.charsPlaceholder')}
                         />
                       </Field>
+                    )}
+
+                    {editData.type === 'vn' && isVndbMediaId(log.mediaId) && (
+                      <VnRoutePicker
+                        mediaId={log.mediaId}
+                        value={editRoute}
+                        onChange={setEditRoute}
+                        preselectLast={false}
+                      />
                     )}
 
                     {(editData.type === 'manga' ||

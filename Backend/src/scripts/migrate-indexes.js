@@ -432,6 +432,12 @@ const MIGRATIONS = [
         sparse: true,
       },
       {
+        key: { vnRoute: 1, user: 1 },
+        name: 'vnRoute_1_user_1',
+        description: 'Logs of a VN route, to estimate route length',
+        partialFilterExpression: { vnRoute: { $type: 'objectId' } },
+      },
+      {
         key: { user: 1, anilistActivityId: 1 },
         name: 'user_1_anilistActivityId_1',
         description:
