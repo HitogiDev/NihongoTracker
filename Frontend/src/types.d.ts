@@ -1197,21 +1197,30 @@ interface IMediaDescription {
 
 export type VnRouteType = 'main' | 'true' | 'side' | 'bonus' | 'other';
 
+export type VnCharacterRole = 'main' | 'primary' | 'side' | 'appears';
+
 export interface IVnCharacter {
-  id: string;
+  characterId: string;
   name: string;
   original: string | null;
   image: string | null;
   isAdultImage: boolean;
+  role: VnCharacterRole;
   /** VNDB spoiler level: 0 none, 1 minor, 2 major. */
   spoiler: number;
+  /** Plain text that can contain `[spoiler]` tags. */
+  description: string | null;
+  age: number | null;
+  height: number | null;
+  birthMonth: number | null;
+  birthDay: number | null;
+  bloodType: string | null;
 }
 
 export interface IVnRoute {
   _id: string;
   name: string;
   characterId: string | null;
-  character: IVnCharacter | null;
   type: VnRouteType;
   spoiler: number;
   score: number;
@@ -1223,8 +1232,8 @@ export interface IVnRoute {
 }
 
 export interface IVnRoutesResponse {
+  characters: IVnCharacter[];
   routes: IVnRoute[];
-  suggestions: IVnCharacter[];
 }
 
 export interface ICreateVnRoutePayload {

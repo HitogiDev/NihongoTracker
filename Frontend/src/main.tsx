@@ -110,6 +110,7 @@ const StatsScreen = lazy(() => import('./screens/StatsScreen.tsx'));
 const WrappedScreen = lazy(() => import('./screens/WrappedScreen.tsx'));
 const TextHooker = lazy(() => import('./screens/HookerScreen.tsx'));
 const MediaSocial = lazy(() => import('./screens/MediaSocial.tsx'));
+const MediaCharacters = lazy(() => import('./screens/MediaCharacters.tsx'));
 const MediaReviews = lazy(() => import('./screens/MediaReviews.tsx'));
 const MediaWriteReview = lazy(() => import('./screens/MediaWriteReview.tsx'));
 const ReviewDetailScreen = lazy(
@@ -262,6 +263,7 @@ const router = createBrowserRouter(
           <Route path="reviews" element={<MediaReviews />} />
           <Route path="reviews/write" element={<MediaWriteReview />} />
           <Route path="social" element={<MediaSocial />} />
+          <Route path="characters" element={<MediaCharacters />} />
         </Route>
         <Route path="404" element={<NotFound />} />
         <Route path="*" element={<NotFound />} />

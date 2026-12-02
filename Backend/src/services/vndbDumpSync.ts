@@ -24,12 +24,15 @@ import {
   pickVnBannerScreenshot,
   IVnScreenshot,
   IVndbScreenshotInfo,
-  IVnCharacter,
-  IVnCharacterRef,
-  buildVnCharacters,
-  mergeVnCharacterRef,
+  IVnCharacterLink,
+  cleanVndbDescription,
+  isVnCharacterRole,
+  mergeVnCharacterLink,
+  parseVndbBirthday,
+  parseVndbPositiveInt,
   parseVndbSpoiler,
 } from './vndbFilterPolicy.js';
+import VnCharacter from '../models/vnCharacter.model.js';
 import { addDocuments, deleteDocuments } from './meilisearch/meiliSearch.js';
 
 export type VndbSyncTrigger = 'manual' | 'scheduled';
@@ -71,8 +74,6 @@ interface INormalizedVnMedia {
   /** Banner: the first safe screenshot, hotlinked from the VNDB CDN */
   coverImage: string | null;
   screenshots: IVnScreenshot[];
-  /** Main characters, used to suggest routes */
-  vndbCharacters: IVnCharacter[];
   description: Array<{ description: string; language: 'eng' | 'jpn' | 'spa' }>;
   synonyms: string[];
   genres: string[];
@@ -372,23 +373,33 @@ async function buildScreenshotIdMap(
   return map;
 }
 
+/** Character fields from the `chars` table, kept until the character sync phase. */
+interface IVnCharacterDetails {
+  image: string | null;
+  description: string | null;
+  age: number | null;
+  height: number | null;
+  birthMonth: number | null;
+  birthDay: number | null;
+  bloodType: string | null;
+}
+
 interface IVnCharacterMaps {
-  refsByVn: Map<string, IVnCharacterRef[]>;
-  imageByChar: Map<string, string | null>;
+  linksByChar: Map<string, IVnCharacterLink[]>;
+  detailsByChar: Map<string, IVnCharacterDetails>;
   namesByChar: Map<string, { name: string; original: string | null }>;
 }
 
 /**
- * Collect the main characters ("primary" role) of each Japanese VN.
- * The protagonist ("main" role) is skipped because the protagonist rarely has a route.
+ * Collect the characters of each Japanese VN, with their names and details.
  * A dump without the character tables gives empty maps, so the sync continues.
  */
 async function buildCharacterMaps(
   dbDir: string,
   japaneseVnIds: Set<string>
 ): Promise<IVnCharacterMaps> {
-  const refsByVn = new Map<string, IVnCharacterRef[]>();
-  const imageByChar = new Map<string, string | null>();
+  const linksByChar = new Map<string, IVnCharacterLink[]>();
+  const detailsByChar = new Map<string, IVnCharacterDetails>();
   const namesByChar = new Map<string, { name: string; original: string | null }>();
 
   let headers: string[];
@@ -396,31 +407,43 @@ async function buildCharacterMaps(
     headers = await readHeaderFile(path.join(dbDir, 'chars_vns.header'));
   } catch {
     console.warn('⚠️  VNDB: chars_vns table not found in dump, skipping characters');
-    return { refsByVn, imageByChar, namesByChar };
+    return { linksByChar, detailsByChar, namesByChar };
   }
 
-  const wantedChars = new Set<string>();
   for await (const row of streamTsvRows(path.join(dbDir, 'chars_vns'), headers)) {
     const charId = row.id;
     const vnId = row.vid;
-    if (!charId || !vnId || row.role !== 'primary') continue;
+    const { role } = row;
+    if (!charId || !vnId || !isVnCharacterRole(role)) continue;
     if (!japaneseVnIds.has(vnId)) continue;
 
-    const refs = refsByVn.get(vnId) ?? [];
-    if (refs.length === 0) refsByVn.set(vnId, refs);
-    mergeVnCharacterRef(refs, { id: charId, spoiler: parseVndbSpoiler(row.spoil) });
-    wantedChars.add(charId);
+    const links = linksByChar.get(charId) ?? [];
+    if (links.length === 0) linksByChar.set(charId, links);
+    mergeVnCharacterLink(links, { vnId, role, spoiler: parseVndbSpoiler(row.spoil) });
   }
 
   const charHeaders = await readHeaderFile(path.join(dbDir, 'chars.header'));
   for await (const row of streamTsvRows(path.join(dbDir, 'chars'), charHeaders)) {
-    if (row.id && wantedChars.has(row.id)) imageByChar.set(row.id, row.image);
+    if (!row.id || !linksByChar.has(row.id)) continue;
+    const birthday = parseVndbBirthday(row.birthday);
+    const bloodType = row.bloodt && ['a', 'b', 'ab', 'o'].includes(row.bloodt)
+      ? row.bloodt.toUpperCase()
+      : null;
+    detailsByChar.set(row.id, {
+      image: row.image,
+      description: cleanVndbDescription(row.description),
+      age: parseVndbPositiveInt(row.age),
+      height: parseVndbPositiveInt(row.height),
+      birthMonth: birthday?.month ?? null,
+      birthDay: birthday?.day ?? null,
+      bloodType,
+    });
   }
 
   const nameHeaders = await readHeaderFile(path.join(dbDir, 'chars_names.header'));
   for await (const row of streamTsvRows(path.join(dbDir, 'chars_names'), nameHeaders)) {
     const charId = row.id;
-    if (!charId || !wantedChars.has(charId) || !row.name) continue;
+    if (!charId || !linksByChar.has(charId) || !row.name) continue;
 
     // Prefer the Japanese name. Show its romanization when VNDB has one.
     const known = namesByChar.get(charId);
@@ -431,8 +454,82 @@ async function buildCharacterMaps(
     });
   }
 
-  console.log(`✅ VNDB: found main characters for ${refsByVn.size} VN(s)`);
-  return { refsByVn, imageByChar, namesByChar };
+  console.log(`✅ VNDB: found ${linksByChar.size} character(s) of Japanese VNs`);
+  return { linksByChar, detailsByChar, namesByChar };
+}
+
+/**
+ * Write the characters of the imported VNs to the `vncharacters` collection.
+ * Each document gets the start time of this run, so older documents are stale and removed.
+ */
+async function syncVnCharacters(
+  maps: IVnCharacterMaps,
+  allowedVnIds: Set<string>,
+  imageInfo: Map<string, IVndbScreenshotInfo>,
+  runStartedAt: Date
+): Promise<number> {
+  // Each upsert scans the whole collection without this index, so the sync would take hours.
+  // Create it here too, in case the sync runs before `migrate:indexes:prod`. The call is idempotent.
+  await VnCharacter.collection.createIndex(
+    { mediaId: 1, characterId: 1 },
+    { unique: true, name: 'mediaId_1_characterId_1' }
+  );
+
+  const batchSize = 1000;
+  let operations: Parameters<typeof VnCharacter.bulkWrite>[0] = [];
+  let written = 0;
+
+  const flush = async () => {
+    if (operations.length === 0) return;
+    await VnCharacter.bulkWrite(operations, { ordered: false });
+    written += operations.length;
+    operations = [];
+  };
+
+  for (const [characterId, links] of maps.linksByChar) {
+    const names = maps.namesByChar.get(characterId);
+    const details = maps.detailsByChar.get(characterId);
+    if (!names || !details) continue;
+
+    const info = details.image ? imageInfo.get(details.image) : undefined;
+    // An image without a rating counts as adult, as VNDB does.
+    const isAdultImage = Boolean(details.image) && (info?.sexualAvg ?? 200) >= 100;
+
+    for (const link of links) {
+      if (!allowedVnIds.has(link.vnId)) continue;
+      operations.push({
+        updateOne: {
+          filter: { mediaId: link.vnId, characterId },
+          update: {
+            $set: {
+              name: names.name,
+              original: names.original,
+              image: buildVndbImageUrl(details.image),
+              isAdultImage,
+              role: link.role,
+              spoiler: link.spoiler,
+              description: details.description,
+              age: details.age,
+              height: details.height,
+              birthMonth: details.birthMonth,
+              birthDay: details.birthDay,
+              bloodType: details.bloodType,
+              syncedAt: runStartedAt,
+            },
+          },
+          upsert: true,
+        },
+      });
+      if (operations.length >= batchSize) await flush();
+    }
+  }
+  await flush();
+
+  const stale = await VnCharacter.deleteMany({ syncedAt: { $lt: runStartedAt } });
+  console.log(
+    `✅ VNDB: wrote ${written} VN character link(s), removed ${stale.deletedCount} stale`
+  );
+  return written;
 }
 
 /**
@@ -619,7 +716,6 @@ function normalizeVnRow(
   imageRatingMap: Map<string, boolean>,
   screenshotIdMap: Map<string, string[]>,
   screenshotInfoMap: Map<string, IVndbScreenshotInfo>,
-  characterMaps: IVnCharacterMaps,
   titleMap: Map<string, Map<string, { title: string | null; latin: string | null }>>,
   vnReleaseYears: Map<string, number>
 ): INormalizedVnMedia | null {
@@ -675,12 +771,6 @@ function normalizeVnRow(
     contentImage,
     coverImage: pickVnBannerScreenshot(screenshots),
     screenshots,
-    vndbCharacters: buildVnCharacters(
-      characterMaps.refsByVn.get(id) ?? [],
-      characterMaps.imageByChar,
-      characterMaps.namesByChar,
-      screenshotInfoMap
-    ),
     description: descriptionEntries,
     synonyms,
     genres: [],
@@ -793,6 +883,7 @@ async function runSyncProcess(
   trigger: VndbSyncTrigger,
   options: IStartVndbDumpSyncOptions
 ): Promise<void> {
+  const runStartedAt = new Date();
   const counters: IVndbDumpSyncCounters = {
     scanned: 0,
     upserted: 0,
@@ -907,8 +998,8 @@ async function runSyncProcess(
     for (const ids of screenshotIdMap.values()) {
       for (const imageId of ids) wantedImageIds.add(imageId);
     }
-    for (const imageId of characterMaps.imageByChar.values()) {
-      if (imageId) wantedImageIds.add(imageId);
+    for (const details of characterMaps.detailsByChar.values()) {
+      if (details.image) wantedImageIds.add(details.image);
     }
 
     const { coverRatingMap: imageRatingMap, screenshotInfoMap } =
@@ -938,7 +1029,6 @@ async function runSyncProcess(
         imageRatingMap,
         screenshotIdMap,
         screenshotInfoMap,
-        characterMaps,
         titleMap,
         vnReleaseYears
       );
@@ -979,7 +1069,18 @@ async function runSyncProcess(
     await cleanupOutOfScopeVns(allowedVnContentIds);
 
     // ------------------------------------------------------------------
-    // 8. Finalize
+    // 8. Sync characters of the imported VNs
+    // ------------------------------------------------------------------
+    await touchLockAndProgress('characters', 'Syncing VN characters', counters);
+    await syncVnCharacters(
+      characterMaps,
+      allowedVnContentIds,
+      screenshotInfoMap,
+      runStartedAt
+    );
+
+    // ------------------------------------------------------------------
+    // 9. Finalize
     // ------------------------------------------------------------------
     await finalizeRunSuccess('VNDB dump sync completed', counters, {
       lastDumpFileName: dumpFileName,

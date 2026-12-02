@@ -198,7 +198,9 @@ export default function MediaHeader() {
       ? 'Reviews'
       : pathname.endsWith('/social')
         ? 'Social'
-        : 'Overview';
+        : pathname.endsWith('/characters')
+          ? 'Characters'
+          : 'Overview';
 
     document.title = `${mediaTitle} • ${section} • NihongoTracker`;
   }, [

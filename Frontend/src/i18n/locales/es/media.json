@@ -365,7 +365,8 @@
   "navbar": {
     "overview": "Resumen",
     "reviews": "Reseñas",
-    "social": "Social"
+    "social": "Social",
+    "characters": "Personajes"
   },
   "progress": {
     "loading": "Cargando tu progreso...",
@@ -643,11 +644,9 @@
     "title": "Rutas",
     "add": "Añadir ruta",
     "addTitle": "Añadir una ruta",
-    "added": "Ruta añadida",
     "cancel": "Cancelar",
     "name": "Nombre de la ruta",
     "nameRequired": "Escribe el nombre de la ruta",
-    "character": "Personaje (de VNDB)",
     "type": "Tipo de ruta",
     "spoiler": "Spoiler",
     "types": {
@@ -662,25 +661,48 @@
       "1": "Spoiler menor",
       "2": "Spoiler grave"
     },
-    "empty": "Nadie ha añadido rutas todavía.",
-    "suggestions": "Personajes principales en VNDB. Añade los que tienen ruta:",
-    "progress": "Tus rutas",
+    "none": "No hay ninguna ruta registrada para este personaje.",
+    "hasRoute": "Este personaje tiene ruta",
+    "otherRoutes": "Otras rutas",
+    "otherRoutesEmpty": "Aquí van las rutas que no son de un personaje, como un after story.",
+    "finishedSummary": "Terminaste {{finished}} de {{total}} rutas",
     "completedBy_one": "{{count}} usuario la terminó",
     "completedBy_other": "{{count}} usuarios la terminaron",
+    "disputed": "En disputa",
+    "finished": "Terminada",
     "markDone": "Marcar como terminada",
-    "markNotDone": "Marcar como no terminada",
     "voteUp": "Esta ruta existe",
     "voteDown": "Esta ruta no existe",
-    "score": "Puntuación",
-    "editVote": "Votar tipo y spoiler",
-    "voteTitle": "Tu voto para {{name}}",
+    "editVote": "Votar tipo",
     "saveVote": "Guardar voto",
     "delete": "Borrar ruta",
     "deleteConfirm": "¿Borrar la ruta {{name}}?",
-    "spoilerHidden": "Spoiler. Mostrarlo",
     "showSpoilers": "Mostrar spoilers",
     "hideSpoilers": "Ocultar spoilers",
-    "showDisputed": "Ver {{count}} rutas en disputa",
-    "hideDisputed": "Ocultar rutas en disputa"
+    "hiddenSpoilers_one": "{{count}} ruta está oculta porque es un spoiler.",
+    "hiddenSpoilers_other": "{{count}} rutas están ocultas porque son spoilers."
+  },
+  "characters": {
+    "title": "Personajes",
+    "empty": "VNDB no tiene personajes para esta novela visual.",
+    "groups": {
+      "main": "Protagonista",
+      "primary": "Personajes principales",
+      "side": "Personajes secundarios",
+      "appears": "También aparecen"
+    },
+    "roles": {
+      "main": "Protagonista",
+      "primary": "Personaje principal",
+      "side": "Personaje secundario",
+      "appears": "Aparece"
+    },
+    "age": "Edad",
+    "height": "Altura",
+    "birthday": "Cumpleaños",
+    "bloodType": "Grupo sanguíneo",
+    "hiddenSpoilers_one": "{{count}} personaje está oculto porque es un spoiler.",
+    "hiddenSpoilers_other": "{{count}} personajes están ocultos porque son spoilers.",
+    "source": "Datos de personajes de VNDB."
   }
 }

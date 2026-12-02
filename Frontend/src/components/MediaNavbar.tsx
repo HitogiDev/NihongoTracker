@@ -16,7 +16,7 @@ function MediaNavbar({
   const clubId = searchParams.get('clubId');
   const clubMediaId = searchParams.get('clubMediaId');
 
-  const buildPath = (section?: 'reviews' | 'social') => {
+  const buildPath = (section?: 'reviews' | 'social' | 'characters') => {
     const pathname = username
       ? `/${mediaType}/${mediaId}/${username}${section ? `/${section}` : ''}`
       : `/${mediaType}/${mediaId}${section ? `/${section}` : ''}`;
@@ -64,6 +64,16 @@ function MediaNavbar({
               {t('navbar.social')}
             </NavLink>
           </li>
+          {mediaType === 'vn' && (
+            <li>
+              <NavLink
+                to={buildPath('characters')}
+                className={({ isActive }) => (isActive ? activeTabClass : '')}
+              >
+                {t('navbar.characters')}
+              </NavLink>
+            </li>
+          )}
         </ul>
       </div>
     </div>

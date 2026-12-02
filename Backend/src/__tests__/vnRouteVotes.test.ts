@@ -4,10 +4,12 @@ import {
   summarizeVnRouteVotes,
 } from '../services/vnRouteVotes.js';
 import {
-  buildVnCharacters,
-  mergeVnCharacterRef,
+  cleanVndbDescription,
+  mergeVnCharacterLink,
+  parseVndbBirthday,
+  parseVndbPositiveInt,
   parseVndbSpoiler,
-  IVnCharacterRef,
+  IVnCharacterLink,
 } from '../services/vndbFilterPolicy.js';
 
 describe('summarizeVnRouteVotes', () => {
@@ -61,11 +63,16 @@ describe('normalizeVnRouteName', () => {
 });
 
 describe('VN character helpers', () => {
-  it('keeps the lowest spoiler level of a repeated character', () => {
-    const refs: IVnCharacterRef[] = [];
-    mergeVnCharacterRef(refs, { id: 'c1', spoiler: 2 });
-    mergeVnCharacterRef(refs, { id: 'c1', spoiler: 0 });
-    expect(refs).toEqual([{ id: 'c1', spoiler: 0 }]);
+  it('keeps one link per VN with the main role and lowest spoiler', () => {
+    const links: IVnCharacterLink[] = [];
+    mergeVnCharacterLink(links, { vnId: 'v4', role: 'side', spoiler: 2 });
+    mergeVnCharacterLink(links, { vnId: 'v4', role: 'primary', spoiler: 0 });
+    mergeVnCharacterLink(links, { vnId: 'v4', role: 'appears', spoiler: 1 });
+    mergeVnCharacterLink(links, { vnId: 'v5', role: 'appears', spoiler: 1 });
+    expect(links).toEqual([
+      { vnId: 'v4', role: 'primary', spoiler: 0 },
+      { vnId: 'v5', role: 'appears', spoiler: 1 },
+    ]);
   });
 
   it('treats unknown spoiler values as major spoilers', () => {
@@ -74,30 +81,26 @@ describe('VN character helpers', () => {
     expect(parseVndbSpoiler('x')).toBe(2);
   });
 
-  it('builds entries sorted by spoiler and skips characters without a name', () => {
-    const characters = buildVnCharacters(
-      [
-        { id: 'c20', spoiler: 2 },
-        { id: 'c3', spoiler: 0 },
-        { id: 'c9', spoiler: 0 },
-      ],
-      new Map([
-        ['c20', 'ch5'],
-        ['c3', 'ch7'],
-        ['c9', null],
-      ]),
-      new Map([
-        ['c20', { name: 'Ushio', original: '汐' }],
-        ['c3', { name: 'Nagisa', original: '渚' }],
-      ]),
-      new Map([['ch7', { width: 256, height: 300, sexualAvg: 0, violenceAvg: 0 }]])
-    );
+  it('reads MMDD birthdays and ignores unknown values', () => {
+    expect(parseVndbBirthday('1224')).toEqual({ month: 12, day: 24 });
+    expect(parseVndbBirthday('513')).toEqual({ month: 5, day: 13 });
+    expect(parseVndbBirthday('0')).toBeNull();
+    expect(parseVndbBirthday('1340')).toBeNull();
+  });
 
-    expect(characters.map((entry) => entry.id)).toEqual(['c3', 'c20']);
-    expect(characters[0]).toMatchObject({
-      image: 'https://t.vndb.org/ch/07/7.jpg',
-      isAdultImage: false,
-    });
-    expect(characters[1].isAdultImage).toBe(true);
+  it('treats 0 and empty numbers as unknown', () => {
+    expect(parseVndbPositiveInt('155')).toBe(155);
+    expect(parseVndbPositiveInt('0')).toBeNull();
+    expect(parseVndbPositiveInt(null)).toBeNull();
+  });
+
+  it('removes links and formatting but keeps spoiler tags', () => {
+    expect(
+      cleanVndbDescription(
+        'She is [b]kind[/b].\n\n\n\n[spoiler]She dies.[/spoiler]\n[Taken from [url=https://example.com]a wiki[/url].]'
+      )
+    ).toBe('She is kind.\n\n[spoiler]She dies.[/spoiler]\n[Taken from a wiki.]');
+    expect(cleanVndbDescription('   ')).toBeNull();
+    expect(cleanVndbDescription(null)).toBeNull();
   });
 });

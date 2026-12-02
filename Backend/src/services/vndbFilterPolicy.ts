@@ -148,34 +148,42 @@ export function pickVnBannerScreenshot(
   return (wide ?? safe[0])?.url ?? null;
 }
 
-/** A main character of a VN, kept to suggest routes. */
-export interface IVnCharacter {
-  /** VNDB character ID, like "c123" */
-  id: string;
-  name: string;
-  original: string | null;
-  image: string | null;
-  isAdultImage: boolean;
+export const VN_CHARACTER_ROLES = ['main', 'primary', 'side', 'appears'] as const;
+export type VnCharacterRole = (typeof VN_CHARACTER_ROLES)[number];
+
+/** The link between a character and one VN, from the `chars_vns` table. */
+export interface IVnCharacterLink {
+  vnId: string;
+  role: VnCharacterRole;
   /** VNDB spoiler level of the character in this VN: 0 none, 1 minor, 2 major */
   spoiler: number;
 }
 
-export interface IVnCharacterRef {
-  id: string;
-  spoiler: number;
+export function isVnCharacterRole(value: unknown): value is VnCharacterRole {
+  return (
+    typeof value === 'string' &&
+    (VN_CHARACTER_ROLES as readonly string[]).includes(value)
+  );
 }
 
-/** Store at most this many main characters for each VN. */
-export const MAX_VN_CHARACTERS = 30;
-
-/** Keep one entry per character with its lowest spoiler level. */
-export function mergeVnCharacterRef(
-  refs: IVnCharacterRef[],
-  ref: IVnCharacterRef
+/**
+ * Add a link to the list of one character.
+ * VNDB repeats a link for each release. Keep one link for each VN,
+ * with its most important role and its lowest spoiler level.
+ */
+export function mergeVnCharacterLink(
+  links: IVnCharacterLink[],
+  link: IVnCharacterLink
 ): void {
-  const existing = refs.find((entry) => entry.id === ref.id);
-  if (!existing) refs.push(ref);
-  else existing.spoiler = Math.min(existing.spoiler, ref.spoiler);
+  const existing = links.find((entry) => entry.vnId === link.vnId);
+  if (!existing) {
+    links.push({ ...link });
+    return;
+  }
+  if (VN_CHARACTER_ROLES.indexOf(link.role) < VN_CHARACTER_ROLES.indexOf(existing.role)) {
+    existing.role = link.role;
+  }
+  existing.spoiler = Math.min(existing.spoiler, link.spoiler);
 }
 
 /** Parse a VNDB spoiler column. Unknown values count as a major spoiler. */
@@ -186,39 +194,38 @@ export function parseVndbSpoiler(raw: string | null): number {
   return Math.min(value, 2);
 }
 
+/** Parse a VNDB birthday (an MMDD integer, 0 when unknown). */
+export function parseVndbBirthday(
+  raw: string | null
+): { month: number; day: number } | null {
+  const value = Number(raw);
+  if (!raw || !Number.isInteger(value) || value <= 0) return null;
+  const month = Math.floor(value / 100);
+  const day = value % 100;
+  if (month < 1 || month > 12 || day < 0 || day > 31) return null;
+  return { month, day };
+}
+
+/** Parse a positive VNDB number column. 0 and empty values mean unknown. */
+export function parseVndbPositiveInt(raw: string | null): number | null {
+  const value = Number(raw);
+  if (!raw || !Number.isInteger(value) || value <= 0) return null;
+  return value;
+}
+
+export const MAX_VN_CHARACTER_DESCRIPTION = 5000;
+
 /**
- * Convert the main character references of one VN into stored entries.
- * Characters without a name are skipped. Unrated images count as adult.
+ * Convert a VNDB description to plain text.
+ * Links keep only their text, and formatting tags are removed.
+ * `[spoiler]` tags stay, so the client can hide those parts.
  */
-export function buildVnCharacters(
-  refs: IVnCharacterRef[],
-  imageByChar: Map<string, string | null>,
-  namesByChar: Map<string, { name: string; original: string | null }>,
-  imageInfo: Map<string, IVndbScreenshotInfo>
-): IVnCharacter[] {
-  const result: IVnCharacter[] = [];
-  const sorted = [...refs].sort(
-    (a, b) => a.spoiler - b.spoiler || compareVndbImageIds(a.id, b.id)
-  );
-
-  for (const ref of sorted) {
-    if (result.length >= MAX_VN_CHARACTERS) break;
-    const names = namesByChar.get(ref.id);
-    if (!names) continue;
-
-    const imageId = imageByChar.get(ref.id) ?? null;
-    const info = imageId ? imageInfo.get(imageId) : undefined;
-    // An image without a rating counts as adult, as VNDB does.
-    const isAdultImage = Boolean(imageId) && (info?.sexualAvg ?? 200) >= 100;
-    result.push({
-      id: ref.id,
-      name: names.name,
-      original: names.original,
-      image: buildVndbImageUrl(imageId),
-      isAdultImage,
-      spoiler: ref.spoiler,
-    });
-  }
-
-  return result;
+export function cleanVndbDescription(raw: string | null): string | null {
+  if (!raw) return null;
+  const text = raw
+    .replace(/\[url=[^\]]*\]([\s\S]*?)\[\/url\]/gi, '$1')
+    .replace(/\[\/?(?:b|i|u|s|quote|raw|code|url)\]/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text ? text.slice(0, MAX_VN_CHARACTER_DESCRIPTION) : null;
 }

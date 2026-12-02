@@ -234,6 +234,17 @@ const MIGRATIONS = [
     ],
   },
   {
+    collection: 'vncharacters',
+    indexes: [
+      {
+        key: { mediaId: 1, characterId: 1 },
+        name: 'mediaId_1_characterId_1',
+        description: 'One character entry per visual novel',
+        unique: true,
+      },
+    ],
+  },
+  {
     collection: 'vnroutes',
     indexes: [
       {

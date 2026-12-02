@@ -133,23 +133,6 @@ const VnSchema = new Schema({
     ],
     default: [],
   },
-  // Main characters from the VNDB dump, used to suggest routes.
-  vndbCharacters: {
-    type: [
-      new Schema(
-        {
-          id: { type: String, required: true },
-          name: { type: String, required: true },
-          original: { type: String, default: null },
-          image: { type: String, default: null },
-          isAdultImage: { type: Boolean, default: false },
-          spoiler: { type: Number, default: 0 },
-        },
-        { _id: false }
-      ),
-    ],
-    default: [],
-  },
 });
 
 const Vn = MediaBase.discriminator('vn', VnSchema);

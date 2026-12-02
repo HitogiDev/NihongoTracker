@@ -3,8 +3,10 @@ import { MediaBase } from '../models/media.model.js';
 import VnRoute, { IVnRoute } from '../models/vnRoute.model.js';
 import VnRouteVote from '../models/vnRouteVote.model.js';
 import VnRouteCompletion from '../models/vnRouteCompletion.model.js';
+import VnCharacter, { IVnCharacter } from '../models/vnCharacter.model.js';
 import { apiError } from '../i18n/errorCodes.js';
-import { IUser, IVnCharacterSummary, userRoles } from '../types.js';
+import { IUser, userRoles } from '../types.js';
+import { VN_CHARACTER_ROLES, compareVndbImageIds } from './vndbFilterPolicy.js';
 import {
   VN_ROUTE_NAME_MAX_LENGTH,
   VnRouteType,
@@ -20,7 +22,6 @@ export interface IVnRouteView {
   _id: string;
   name: string;
   characterId: string | null;
-  character: IVnCharacterSummary | null;
   type: VnRouteType;
   spoiler: number;
   score: number;
@@ -31,9 +32,11 @@ export interface IVnRouteView {
   canDelete: boolean;
 }
 
+export type IVnCharacterView = Omit<IVnCharacter, 'mediaId' | 'syncedAt'>;
+
 export interface IVnRoutesResponse {
+  characters: IVnCharacterView[];
   routes: IVnRouteView[];
-  suggestions: IVnCharacterSummary[];
 }
 
 interface IVnRouteVoteBody {
@@ -71,17 +74,29 @@ export function parseVnRouteId(value: unknown): Types.ObjectId {
   return new Types.ObjectId(value);
 }
 
-async function getVnCharacters(mediaId: string): Promise<IVnCharacterSummary[]> {
-  if (!/^v\d+$/.test(mediaId)) {
+async function assertVnExists(mediaId: string): Promise<void> {
+  const exists =
+    /^v\d+$/.test(mediaId) &&
+    (await MediaBase.exists({ contentId: mediaId, type: 'vn' }));
+  if (!exists) {
     throw apiError('vnRoute.mediaNotFound', 404, 'Visual novel not found');
   }
-  const media = await MediaBase.findOne({ contentId: mediaId, type: 'vn' })
-    .select('vndbCharacters')
-    .lean<{ vndbCharacters?: IVnCharacterSummary[] }>();
-  if (!media) {
-    throw apiError('vnRoute.mediaNotFound', 404, 'Visual novel not found');
-  }
-  return media.vndbCharacters ?? [];
+}
+
+/** Sort by role importance, then by spoiler level, then by VNDB ID. */
+function compareCharacters(a: IVnCharacterView, b: IVnCharacterView): number {
+  return (
+    VN_CHARACTER_ROLES.indexOf(a.role) - VN_CHARACTER_ROLES.indexOf(b.role) ||
+    a.spoiler - b.spoiler ||
+    compareVndbImageIds(a.characterId, b.characterId)
+  );
+}
+
+async function getVnCharacters(mediaId: string): Promise<IVnCharacterView[]> {
+  const characters = await VnCharacter.find({ mediaId })
+    .select('-_id -mediaId -syncedAt')
+    .lean<IVnCharacterView[]>();
+  return characters.sort(compareCharacters);
 }
 
 async function findRoute(routeId: Types.ObjectId): Promise<IVnRoute> {
@@ -110,10 +125,13 @@ export async function listVnRoutes(
   mediaId: string,
   viewer?: IUser
 ): Promise<IVnRoutesResponse> {
-  const characters = await getVnCharacters(mediaId);
-  const routes = await VnRoute.find({ mediaId })
-    .sort({ score: -1, createdAt: 1 })
-    .lean<IVnRoute[]>();
+  await assertVnExists(mediaId);
+  const [characters, routes] = await Promise.all([
+    getVnCharacters(mediaId),
+    VnRoute.find({ mediaId })
+      .sort({ score: -1, createdAt: 1 })
+      .lean<IVnRoute[]>(),
+  ]);
 
   const routeIds = routes.map((route) => route._id);
   const [myVotes, myCompletions] = viewer
@@ -128,7 +146,6 @@ export async function listVnRoutes(
 
   const voteByRoute = new Map(myVotes.map((vote) => [String(vote.route), vote]));
   const completed = new Set(myCompletions.map((entry) => String(entry.route)));
-  const characterById = new Map(characters.map((entry) => [entry.id, entry]));
   const moderator = isModerator(viewer);
 
   const views: IVnRouteView[] = routes.map((route) => {
@@ -138,9 +155,6 @@ export async function listVnRoutes(
       _id: String(route._id),
       name: route.name,
       characterId: route.characterId,
-      character: route.characterId
-        ? (characterById.get(route.characterId) ?? null)
-        : null,
       type: route.type,
       spoiler: route.spoiler,
       score: route.score,
@@ -156,11 +170,7 @@ export async function listVnRoutes(
     };
   });
 
-  const linked = new Set(routes.map((route) => route.characterId).filter(Boolean));
-  return {
-    routes: views,
-    suggestions: characters.filter((entry) => !linked.has(entry.id)),
-  };
+  return { characters, routes: views };
 }
 
 export async function createVnRoute(
@@ -168,7 +178,7 @@ export async function createVnRoute(
   user: IUser,
   body: { name?: unknown; characterId?: unknown; type?: unknown; spoiler?: unknown }
 ): Promise<void> {
-  const characters = await getVnCharacters(mediaId);
+  await assertVnExists(mediaId);
 
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   if (!name || name.length > VN_ROUTE_NAME_MAX_LENGTH) {
@@ -183,7 +193,7 @@ export async function createVnRoute(
   if (body.characterId !== undefined && body.characterId !== null && body.characterId !== '') {
     if (
       typeof body.characterId !== 'string' ||
-      !characters.some((entry) => entry.id === body.characterId)
+      !(await VnCharacter.exists({ mediaId, characterId: body.characterId }))
     ) {
       throw apiError('vnRoute.invalidCharacter', 400, 'Invalid character');
     }
