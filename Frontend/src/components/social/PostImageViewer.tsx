@@ -16,6 +16,30 @@ interface PostImageViewerProps {
 }
 
 const SWIPE_DISTANCE = 50;
+const MIN_ZOOM = 2;
+const MAX_ZOOM = 8;
+
+interface ZoomState {
+  scale: number;
+  originX: number;
+  originY: number;
+}
+
+const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
+
+/**
+ * Converts a pointer position to a transform origin in percent of the image.
+ * Offset values ignore the CSS transform, so the result stays stable while zoomed.
+ */
+function originFromPoint(img: HTMLImageElement, x: number, y: number) {
+  const parent = img.offsetParent?.getBoundingClientRect();
+  const left = (parent?.left ?? 0) + img.offsetLeft;
+  const top = (parent?.top ?? 0) + img.offsetTop;
+  return {
+    originX: clampPercent(((x - left) / img.offsetWidth) * 100),
+    originY: clampPercent(((y - top) / img.offsetHeight) * 100),
+  };
+}
 
 export default function PostImageViewer({
   images,
@@ -26,7 +50,9 @@ export default function PostImageViewer({
   const { t: tCommon } = useTranslation('common');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const touchStartX = useRef<number | null>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
+  const [zoom, setZoom] = useState<ZoomState | null>(null);
   const open = index !== null && images.length > 0;
   const current = open ? Math.min(index, images.length - 1) : 0;
   const multiple = images.length > 1;
@@ -35,6 +61,31 @@ export default function PostImageViewer({
   const step = (delta: number) => {
     if (!open || !multiple) return;
     onIndexChange((current + delta + images.length) % images.length);
+  };
+
+  useEffect(() => {
+    setZoom(null);
+  }, [current, open]);
+
+  const toggleZoom = (x: number, y: number) => {
+    const img = imageRef.current;
+    if (!img) return;
+    if (zoom) {
+      setZoom(null);
+      return;
+    }
+    // Zoom to the natural resolution, but always enlarge at least MIN_ZOOM times.
+    const natural =
+      img.offsetWidth > 0 ? img.naturalWidth / img.offsetWidth : MIN_ZOOM;
+    const scale = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, natural));
+    setZoom({ scale, ...originFromPoint(img, x, y) });
+  };
+
+  const pan = (x: number, y: number) => {
+    const img = imageRef.current;
+    if (!img || !zoom) return;
+    const { originX, originY } = originFromPoint(img, x, y);
+    setZoom((state) => (state ? { ...state, originX, originY } : state));
   };
 
   useEffect(() => {
@@ -75,14 +126,23 @@ export default function PostImageViewer({
     >
       {open && image && (
         <div
-          className="relative flex h-full w-full items-center justify-center p-4 sm:p-12"
+          className="relative flex h-dvh w-full items-center justify-center overflow-hidden p-4 sm:p-12"
           onClick={(event) => {
             if (event.target === event.currentTarget) close();
           }}
+          onMouseMove={(event) => pan(event.clientX, event.clientY)}
           onTouchStart={(event) => {
             touchStartX.current = event.touches[0]?.clientX ?? null;
           }}
+          onTouchMove={(event) => {
+            const touch = event.touches[0];
+            if (zoom && touch) pan(touch.clientX, touch.clientY);
+          }}
           onTouchEnd={(event) => {
+            if (zoom) {
+              touchStartX.current = null;
+              return;
+            }
             const start = touchStartX.current;
             const end = event.changedTouches[0]?.clientX;
             touchStartX.current = null;
@@ -97,17 +157,32 @@ export default function PostImageViewer({
             </p>
           ) : (
             <img
+              ref={imageRef}
               key={image.src}
               src={image.src}
               alt={image.alt}
-              className="max-h-full max-w-full rounded-box object-contain shadow-lg"
+              draggable={false}
+              className={
+                zoom
+                  ? 'max-h-full max-w-full cursor-zoom-out select-none rounded-box object-contain shadow-lg transition-transform duration-200 motion-reduce:transition-none'
+                  : 'max-h-full max-w-full cursor-zoom-in select-none rounded-box object-contain shadow-lg transition-transform duration-200 motion-reduce:transition-none'
+              }
+              style={
+                zoom
+                  ? {
+                      transform: `scale(${zoom.scale})`,
+                      transformOrigin: `${zoom.originX}% ${zoom.originY}%`,
+                    }
+                  : undefined
+              }
+              onClick={(event) => toggleZoom(event.clientX, event.clientY)}
               onError={() =>
                 setFailed((state) => ({ ...state, [current]: true }))
               }
             />
           )}
 
-          <div className="absolute right-3 top-3 flex gap-2">
+          <div className="absolute right-3 top-3 z-10 flex gap-2">
             <a
               href={image.src}
               target="_blank"
@@ -133,7 +208,7 @@ export default function PostImageViewer({
             <>
               <button
                 type="button"
-                className="btn btn-circle absolute left-3 top-1/2 -translate-y-1/2"
+                className="btn btn-circle absolute left-3 top-1/2 z-10 -translate-y-1/2"
                 aria-label={t('posts.previousImage')}
                 title={t('posts.previousImage')}
                 onClick={() => step(-1)}
@@ -142,14 +217,14 @@ export default function PostImageViewer({
               </button>
               <button
                 type="button"
-                className="btn btn-circle absolute right-3 top-1/2 -translate-y-1/2"
+                className="btn btn-circle absolute right-3 top-1/2 z-10 -translate-y-1/2"
                 aria-label={t('posts.nextImage')}
                 title={t('posts.nextImage')}
                 onClick={() => step(1)}
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
-              <span className="badge badge-neutral absolute bottom-4 left-1/2 -translate-x-1/2">
+              <span className="badge badge-neutral absolute bottom-4 left-1/2 z-10 -translate-x-1/2">
                 {current + 1} / {images.length}
               </span>
             </>
