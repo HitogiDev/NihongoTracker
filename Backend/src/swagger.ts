@@ -35,6 +35,10 @@ const swaggerDocument = {
     { name: 'Goals', description: 'Daily and custom period goals' },
     { name: 'Clubs', description: 'Club management & media votings' },
     { name: 'Duels', description: 'Immersion duels between two users' },
+    {
+      name: 'VN Routes',
+      description: 'Characters of visual novels and community routes, voted like VNDB tags',
+    },
     { name: 'Tags', description: 'User tag management' },
     { name: 'Changelogs', description: 'Application changelogs' },
     { name: 'Notifications', description: 'User notifications' },
@@ -71,6 +75,99 @@ const swaggerDocument = {
       },
     },
     schemas: {
+      VnRouteType: {
+        type: 'string',
+        enum: ['common', 'main', 'true', 'side', 'bonus', 'other'],
+        description: '`common` is the shared prologue.',
+      },
+      VnCharacter: {
+        type: 'object',
+        description: 'A character of one VN, copied from the VNDB dump.',
+        properties: {
+          characterId: { type: 'string', example: 'c478' },
+          name: { type: 'string', example: 'Furukawa Nagisa' },
+          original: { type: 'string', nullable: true, example: '古河 渚' },
+          image: { type: 'string', nullable: true, description: 'VNDB CDN URL' },
+          isAdultImage: { type: 'boolean' },
+          role: { type: 'string', enum: ['main', 'primary', 'side', 'appears'] },
+          spoiler: {
+            type: 'integer',
+            minimum: 0,
+            maximum: 2,
+            description: '0 none, 1 minor, 2 major',
+          },
+          description: {
+            type: 'string',
+            nullable: true,
+            description: 'Plain text. Can contain `[spoiler]...[/spoiler]` tags.',
+          },
+          age: { type: 'integer', nullable: true },
+          height: { type: 'integer', nullable: true, description: 'Centimeters' },
+          birthMonth: { type: 'integer', nullable: true },
+          birthDay: { type: 'integer', nullable: true },
+          bloodType: { type: 'string', nullable: true, enum: ['A', 'B', 'AB', 'O', null] },
+        },
+      },
+      VnRoute: {
+        type: 'object',
+        properties: {
+          _id: { type: 'string' },
+          name: { type: 'string' },
+          characterId: { type: 'string', nullable: true },
+          type: {
+            allOf: [{ $ref: '#/components/schemas/VnRouteType' }],
+            description: 'Most voted type from positive votes',
+          },
+          spoiler: {
+            type: 'integer',
+            minimum: 0,
+            maximum: 2,
+            description: 'Rounded average of positive votes',
+          },
+          score: {
+            type: 'integer',
+            description: 'Sum of the votes. A score of 0 or less means disputed.',
+          },
+          voteCount: { type: 'integer' },
+          completedCount: { type: 'integer' },
+          myVote: {
+            type: 'object',
+            nullable: true,
+            properties: {
+              vote: { type: 'integer', enum: [1, -1] },
+              type: { $ref: '#/components/schemas/VnRouteType' },
+              spoiler: { type: 'integer' },
+            },
+          },
+          completedByMe: { type: 'boolean' },
+          canDelete: { type: 'boolean' },
+          charStats: {
+            type: 'object',
+            nullable: true,
+            description:
+              'Median characters per user, from public logs of users who marked the route finished',
+            properties: {
+              median: { type: 'integer' },
+              readers: { type: 'integer' },
+            },
+          },
+        },
+      },
+      VnRoutesResponse: {
+        type: 'object',
+        properties: {
+          characters: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/VnCharacter' },
+          },
+          routes: { type: 'array', items: { $ref: '#/components/schemas/VnRoute' } },
+          myLastRouteId: {
+            type: 'string',
+            nullable: true,
+            description: "Route of the viewer's most recent log of this VN",
+          },
+        },
+      },
       Error: {
         type: 'object',
         properties: {
@@ -246,6 +343,12 @@ const swaggerDocument = {
         properties: {
           _id: { type: 'string' },
           user: { type: 'string' },
+          vnRoute: {
+            type: 'string',
+            nullable: true,
+            description:
+              'VN logs only: ID of the route read in this log.',
+          },
           type: {
             type: 'string',
             enum: [
@@ -319,6 +422,12 @@ const swaggerDocument = {
             description:
               'For video logs, set this to the YouTube channelId. The backend will resolve channel metadata and create the channel media if needed.',
           },
+          vnRoute: {
+            type: 'string',
+            nullable: true,
+            description:
+              'VN logs only: ID of the route read in this log. The route must belong to the same VN.',
+          },
           mediaData: {
             type: 'object',
             description:
@@ -362,6 +471,12 @@ const swaggerDocument = {
         properties: {
           description: { type: 'string' },
           mediaId: { type: 'string' },
+          vnRoute: {
+            type: 'string',
+            nullable: true,
+            description:
+              'VN logs only: route ID, or null to clear it. A log that changes its VN or type loses its route.',
+          },
           type: { type: 'string' },
           episodes: { type: 'number' },
           volume: { type: 'number' },
@@ -752,7 +867,7 @@ const swaggerDocument = {
                       episodes: { type: 'number', minimum: 0 },
                     },
                   },
-                  targetXp: { type: 'number', exclusiveMinimum: 0 },
+                  targetXp: { type: 'number', minimum: 0, exclusiveMinimum: true },
                   unit: { type: 'string', enum: ['time', 'chars', 'pages', 'episodes'] },
                   simulation: {
                     type: 'object',
@@ -3064,6 +3179,160 @@ const swaggerDocument = {
     },
 
     // ──────────────── Duels ────────────────
+    '/vn-routes/media/{mediaId}': {
+      get: {
+        tags: ['VN Routes'],
+        summary: 'Characters and routes of a visual novel',
+        description:
+          'Authentication is optional. Signed-in users also get their votes, finished routes, and last logged route.',
+        parameters: [
+          { name: 'mediaId', in: 'path', required: true, schema: { type: 'string', example: 'v4' } },
+        ],
+        responses: {
+          200: {
+            description: 'Characters sorted by role, and routes sorted by score',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/VnRoutesResponse' } },
+            },
+          },
+          404: { description: 'Visual novel not found' },
+        },
+      },
+      post: {
+        tags: ['VN Routes'],
+        summary: 'Add a route to a visual novel',
+        description:
+          "Creating a route counts as the creator's positive vote. Names are unique per VN without case, width, or spacing differences.",
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [
+          { name: 'mediaId', in: 'path', required: true, schema: { type: 'string', example: 'v4' } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['type'],
+                properties: {
+                  name: {
+                    type: 'string',
+                    maxLength: 80,
+                    description: 'Required, except for the `common` type, which gets a default name',
+                  },
+                  characterId: {
+                    type: 'string',
+                    nullable: true,
+                    description: 'A character of this VN',
+                  },
+                  type: { $ref: '#/components/schemas/VnRouteType' },
+                  spoiler: { type: 'integer', minimum: 0, maximum: 2, default: 0 },
+                  reuseExisting: {
+                    type: 'boolean',
+                    description: 'Return the existing route with the same name instead of 409',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'The updated list and the ID of the new or reused route',
+            content: {
+              'application/json': {
+                schema: {
+                  allOf: [
+                    { $ref: '#/components/schemas/VnRoutesResponse' },
+                    { type: 'object', properties: { routeId: { type: 'string' } } },
+                  ],
+                },
+              },
+            },
+          },
+          400: { description: 'Invalid name, type, spoiler, or character, or too many routes' },
+          404: { description: 'Visual novel not found' },
+          409: { description: 'The route already exists' },
+        },
+      },
+    },
+    '/vn-routes/{routeId}/vote': {
+      put: {
+        tags: ['VN Routes'],
+        summary: 'Vote whether a route exists, and its type and spoiler level',
+        description: 'Type and spoiler apply only to positive votes. They default to the current route values.',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [{ name: 'routeId', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['vote'],
+                properties: {
+                  vote: { type: 'integer', enum: [1, -1] },
+                  type: { $ref: '#/components/schemas/VnRouteType' },
+                  spoiler: { type: 'integer', minimum: 0, maximum: 2 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: 'Vote saved' },
+          400: { description: 'Invalid vote, type, or spoiler' },
+          404: { description: 'Route not found' },
+        },
+      },
+      delete: {
+        tags: ['VN Routes'],
+        summary: 'Remove your vote',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [{ name: 'routeId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          204: { description: 'Vote removed' },
+          404: { description: 'Route not found' },
+        },
+      },
+    },
+    '/vn-routes/{routeId}/completion': {
+      put: {
+        tags: ['VN Routes'],
+        summary: 'Mark a route as finished',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [{ name: 'routeId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          204: { description: 'Route marked as finished' },
+          404: { description: 'Route not found' },
+        },
+      },
+      delete: {
+        tags: ['VN Routes'],
+        summary: 'Mark a route as not finished',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [{ name: 'routeId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          204: { description: 'Route marked as not finished' },
+          404: { description: 'Route not found' },
+        },
+      },
+    },
+    '/vn-routes/{routeId}': {
+      delete: {
+        tags: ['VN Routes'],
+        summary: 'Delete a route',
+        description:
+          'The creator can delete a route while no other user voted on it or finished it. Admins and mods can always delete. Logs keep their data but lose the route.',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [{ name: 'routeId', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          204: { description: 'Route deleted' },
+          403: { description: 'You cannot delete this route' },
+          404: { description: 'Route not found' },
+        },
+      },
+    },
     '/duels': {
       get: {
         tags: ['Duels'],
