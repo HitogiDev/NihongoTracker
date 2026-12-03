@@ -112,7 +112,7 @@ async function userMeta(
 ): Promise<string | null> {
   const user = await User.findOne({ username })
     .collation({ locale: 'en', strength: 2 })
-    .select('username stats avatar updatedAt');
+    .select('username displayName stats avatar updatedAt');
   if (!user) return null;
 
   const v = user.updatedAt ? (user.updatedAt as Date).getTime() : Date.now();
@@ -314,7 +314,7 @@ async function sharedLogMeta(
     .select('type mediaTitle xp episodes pages chars time user date')
     .populate<{
       user: { username: string; avatar: string };
-    }>('user', 'username avatar');
+    }>('user', 'username displayName avatar');
   if (!log || log.private) return null;
 
   const username = log.user?.username ?? 'Someone';

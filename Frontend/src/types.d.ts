@@ -107,6 +107,8 @@ export interface IAnilistSyncResult {
 
 export interface IUser {
   _id: string;
+  /** Free text shown instead of the username. It is not unique. */
+  displayName?: string | null;
   avatar?: string;
   banner?: string;
   about?: string;
@@ -317,7 +319,14 @@ export interface IPostActivityMetadata {
 
 export interface ISocialActivity {
   _id: string;
-  actor: { _id: string; username: string; avatar?: string };
+  /** `deleted` is true when the author no longer exists. */
+  actor: {
+    _id: string;
+    username: string;
+    displayName?: string | null;
+    avatar?: string;
+    deleted?: boolean;
+  };
   type: ActivityType;
   targetType: string;
   targetId: string;
@@ -329,6 +338,8 @@ export interface ISocialActivity {
   currentReaction: ActivityReactionType | null;
   commentCount: number;
   canComment?: boolean;
+  /** Log activities only: the current log, so the feed shows the same card as the profile. */
+  log?: ILog | null;
   occurredAt: string;
 }
 
@@ -536,6 +547,7 @@ export type ILoginResponse = Pick<
   IUser,
   | '_id'
   | 'username'
+  | 'displayName'
   | 'email'
   | 'verified'
   | 'about'
@@ -863,8 +875,20 @@ export interface IXpCalculatorResponse {
   } | null;
 }
 
+/** The feed activity of a log, so the log card can show likes and comments. */
+export interface ILogSocial {
+  /** Null when the log has no feed activity yet. The first like, comment, or pin creates it. */
+  activityId: string | null;
+  likes: number;
+  commentCount: number;
+  currentReaction: ActivityReactionType | null;
+  canComment: boolean;
+}
+
 export interface ILog {
   _id: string;
+  /** Present in profile log lists. Null when the log has no visible feed activity. */
+  social?: ILogSocial | null;
   offlineStatus?: 'pending' | 'failed';
   user: {
     _id: string;
@@ -2235,9 +2259,10 @@ export interface IPendingAchievement {
 
 export type UnifiedFeedItem =
   | { kind: 'log'; sortDate: Date; data: ILog }
-  | { kind: 'achievement'; sortDate: Date; data: IPendingAchievement };
+  | { kind: 'achievement'; sortDate: Date; data: IPendingAchievement }
+  | { kind: 'post'; sortDate: Date; data: ISocialActivity };
 
-export type UnifiedFeedFilter = 'all' | 'logs' | 'achievements';
+export type UnifiedFeedFilter = 'all' | 'logs' | 'achievements' | 'posts';
 
 // ─── Media Lists ──────────────────────────────────────────────────────────────
 

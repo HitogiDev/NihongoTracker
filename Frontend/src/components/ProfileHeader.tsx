@@ -1,4 +1,5 @@
 import ProfileNavbar from './ProfileNavbar';
+import { displayNameOf, hasDisplayName } from '../utils/displayName';
 import { useTranslation } from 'react-i18next';
 import {
   getApiErrorMessage,
@@ -192,7 +193,7 @@ export default function ProfileHeader() {
             avatar and name stay above the ambient effect. */}
         <div className="relative z-[1] flex flex-col justify-end size-full bg-linear-to-t from-shadow/[0.6] to-40% bg-cover">
           <div
-            className={`native-profile-identity flex flex-col items-center gap-2 sm:flex-row sm:items-end sm:gap-4 min-w-80 px-5 2xl:max-w-(--breakpoint-2xl) 2xl:px-24 mx-auto w-full mb-2 ${
+            className={`native-profile-identity flex flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-4 min-w-80 px-5 2xl:max-w-(--breakpoint-2xl) 2xl:px-24 mx-auto w-full mb-2 ${
               currentUser && user && !isOwnProfile
                 ? 'native-profile-identity-other'
                 : ''
@@ -213,14 +214,27 @@ export default function ProfileHeader() {
                 />
               )}
             </div>
-            <div className="native-profile-info py-2 sm:py-22px px-25px w-full sm:w-auto text-center sm:text-left">
+            <div className="native-profile-info py-2 sm:py-0 px-25px w-full sm:w-auto text-center sm:text-left">
               <div className="native-profile-name-row flex flex-col items-center gap-2 flex-wrap sm:flex-row sm:items-center sm:gap-3">
-                <h1
-                  className={`text-xl font-bold inline-block text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)] ${nameEffect.className}`}
-                  style={nameEffect.style}
+                {/* The tooltip wraps the heading, because name effects use the heading pseudo-elements. */}
+                <span
+                  className={
+                    hasDisplayName(user)
+                      ? 'native-profile-name tooltip tooltip-bottom'
+                      : 'native-profile-name inline-block'
+                  }
+                  data-tip={hasDisplayName(user) ? `@${user?.username}` : undefined}
                 >
-                  {user?.username}
-                </h1>
+                  <h1
+                    className={`text-xl font-bold inline-block text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)] ${nameEffect.className}`}
+                    style={nameEffect.style}
+                  >
+                    {displayNameOf(user)}
+                    {hasDisplayName(user) && (
+                      <span className="sr-only"> @{user?.username}</span>
+                    )}
+                  </h1>
+                </span>
                 {equippedTitle && (
                   <span className="badge badge-outline badge-sm border-white/40 bg-black/30 text-white backdrop-blur-sm">
                     {equippedTitle}
@@ -281,7 +295,7 @@ export default function ProfileHeader() {
                 </div>
               )}
             </div>
-            <div className="native-profile-actions flex items-center gap-2 sm:ml-auto sm:mb-2">
+            <div className="native-profile-actions flex items-center gap-2 sm:ml-auto">
               {currentUser && isOwnProfile && (
                 <Link
                   to="/duels"

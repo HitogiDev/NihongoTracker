@@ -3,16 +3,22 @@ import Activity from '../models/activity.model.js';
 import ActivityComment from '../models/activityComment.model.js';
 import ActivityCommentLike from '../models/activityCommentLike.model.js';
 import ActivityReaction from '../models/activityReaction.model.js';
+import Follow from '../models/follow.model.js';
 import Log from '../models/log.model.js';
 import { MediaBase } from '../models/media.model.js';
+import User from '../models/user.model.js';
 import { apiError } from '../i18n/errorCodes.js';
+import { hasEnthusiastAccess } from './premiumAccess.js';
+import { deletedActor } from './deletedUser.js';
 import {
   ACTIVITY_REACTIONS,
+  ACTIVITY_TYPES,
   ActivityReactionType,
   ActivityType,
   CommentPermission,
   IActivity,
   IClub,
+  IUser,
   SocialVisibility,
 } from '../types.js';
 import {
@@ -21,6 +27,7 @@ import {
   canViewActivity,
   getFollowerUserIds,
   getFollowedUserIds,
+  isVisibilityAllowed,
 } from './socialVisibility.service.js';
 
 const REACTION_SET = new Set<string>(ACTIVITY_REACTIONS);
@@ -31,6 +38,8 @@ interface ActivityActor {
   _id: Types.ObjectId;
   username: string;
   avatar?: string;
+  /** The author no longer exists. */
+  deleted?: boolean;
   settings?: {
     socialPrivacy?: {
       commenting?: CommentPermission;
@@ -217,6 +226,22 @@ function parseBefore(
   };
 }
 
+/** Read an optional comma-separated list of activity types. Unknown types are rejected. */
+export function parseActivityTypes(value: unknown): ActivityType[] | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string') {
+    throw apiError('activity.invalidType', 400, 'Invalid activity type');
+  }
+  const types = [...new Set(value.split(',').map((type) => type.trim()))];
+  if (
+    types.length === 0 ||
+    !types.every((type) => (ACTIVITY_TYPES as readonly string[]).includes(type))
+  ) {
+    throw apiError('activity.invalidType', 400, 'Invalid activity type');
+  }
+  return types as ActivityType[];
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -280,6 +305,10 @@ export async function getActivityFeed(input: {
   /** Extra activities without a club that belong in the club feed. */
   clubGlobalActivities?: (FilterQuery<IActivity> | null)[];
   targetUserId?: Types.ObjectId;
+  /** Limit the feed to these activity types. */
+  types?: ActivityType[];
+  /** Leave these activity types out of the feed. */
+  excludeTypes?: ActivityType[];
   before?: unknown;
   limit?: unknown;
 }) {
@@ -295,6 +324,9 @@ export async function getActivityFeed(input: {
     followerUserIds
   );
   const clauses: FilterQuery<IActivity>[] = [{ type: { $ne: 'club_joined' } }];
+  if (input.types) clauses.push({ type: { $in: input.types } });
+  if (input.excludeTypes) clauses.push({ type: { $nin: input.excludeTypes } });
+  let pinnedActivityId: Types.ObjectId | null = null;
 
   if (input.scope === 'global') {
     clauses.push({ visibility: 'public' });
@@ -335,6 +367,12 @@ export async function getActivityFeed(input: {
     }
     clauses.push({ actor: input.targetUserId });
     clauses.push(visibility);
+    const owner = await User.findById(input.targetUserId)
+      .select('pinnedActivity')
+      .lean();
+    pinnedActivityId = owner?.pinnedActivity ?? null;
+    // The pinned activity shows above the feed, so it is not repeated in its place.
+    if (pinnedActivityId) clauses.push({ _id: { $ne: pinnedActivityId } });
   }
 
   if (before) {
@@ -353,18 +391,295 @@ export async function getActivityFeed(input: {
   const activities = (await Activity.find({ $and: clauses })
     .populate(
       'actor',
-      'username avatar settings.socialPrivacy.commenting'
+      'username displayName avatar settings.socialPrivacy.commenting'
     )
     .sort({ occurredAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean()) as unknown as ActivityFeedDocument[];
   const hasMore = activities.length > limit;
   const pageItems = hasMore ? activities.slice(0, limit) : activities;
-  const enrichedPageItems = await enrichActivityMedia(pageItems);
-  const activityIds = enrichedPageItems.map((activity) => activity._id);
+  const followedIdSet = new Set(followedUserIds.map((id) => id.toString()));
+  const followerIdSet = new Set(followerUserIds.map((id) => id.toString()));
+
+  // Send the pinned activity only with the first page of the feed.
+  const pinnedActivity =
+    pinnedActivityId && !before
+      ? await findVisiblePinnedActivity({
+          ownerId: input.targetUserId!,
+          activityId: pinnedActivityId,
+          viewerId: input.viewerId,
+          followedIdSet,
+          followerIdSet,
+        })
+      : null;
+  const decorated = await decorateFeedActivities(
+    pinnedActivity ? [pinnedActivity, ...pageItems] : pageItems,
+    input.viewerId,
+    followedIdSet,
+    followerIdSet
+  );
+
+  return {
+    pinned: pinnedActivity ? (decorated[0] ?? null) : null,
+    activities: pinnedActivity ? decorated.slice(1) : decorated,
+    nextCursor: hasMore
+      ? `${pageItems[pageItems.length - 1]?.occurredAt.toISOString()}|${pageItems[pageItems.length - 1]?._id.toString()}`
+      : null,
+  };
+}
+
+export interface LogSocialSummary {
+  /** Null when the log has no activity yet. The first like, comment, or pin creates it. */
+  activityId: string | null;
+  likes: number;
+  commentCount: number;
+  currentReaction: ActivityReactionType | null;
+  canComment: boolean;
+}
+
+export interface LogSocialSource {
+  _id: Types.ObjectId | string;
+  private?: boolean;
+  unknownDate?: boolean;
+}
+
+/**
+ * Find the feed activity of each log, so log cards can show likes and comments.
+ * A log without an activity gets a summary with a null activityId when it could have one.
+ * Logs with an unknown date cannot have an activity, so they are left out.
+ * The result includes only activities that the viewer can see.
+ */
+export async function getLogSocialSummaries(
+  ownerId: Types.ObjectId,
+  logs: LogSocialSource[],
+  viewerId?: Types.ObjectId
+): Promise<Map<string, LogSocialSummary>> {
+  const summaries = new Map<string, LogSocialSummary>();
+  if (logs.length === 0) return summaries;
+  const logIds = logs.map((log) => String(log._id));
+  const isOwner = Boolean(viewerId?.equals(ownerId));
+  const [activities, owner, viewerFollowsOwner, ownerFollowsViewer] =
+    await Promise.all([
+      Activity.find({
+        dedupeKey: { $in: logIds.map((id) => `log:${id}`) },
+      })
+        .select('_id targetId visibility reactionCounts commentCount')
+        .lean(),
+      User.findById(ownerId).select('settings.socialPrivacy').lean(),
+      viewerId && !isOwner
+        ? Follow.exists({ follower: viewerId, following: ownerId })
+        : null,
+      viewerId && !isOwner
+        ? Follow.exists({ follower: ownerId, following: viewerId })
+        : null,
+    ]);
+  const visible = activities.filter((activity) =>
+    isVisibilityAllowed(
+      ownerId,
+      activity.visibility,
+      viewerId,
+      Boolean(viewerFollowsOwner),
+      Boolean(ownerFollowsViewer)
+    )
+  );
+  const reactions = viewerId && visible.length > 0
+    ? await ActivityReaction.find({
+        activity: { $in: visible.map((activity) => activity._id) },
+        user: viewerId,
+      })
+        .select('activity type')
+        .lean()
+    : [];
+  const reactionByActivity = new Map(
+    reactions.map((reaction) => [reaction.activity.toString(), reaction.type])
+  );
+  const permission = owner?.settings?.socialPrivacy?.commenting ?? 'everyone';
+  const canComment =
+    Boolean(viewerId) &&
+    (permission === 'everyone' ||
+      (permission === 'followers' && Boolean(viewerFollowsOwner)) ||
+      (permission === 'following' && Boolean(ownerFollowsViewer)));
+  for (const activity of visible) {
+    summaries.set(activity.targetId.toString(), {
+      activityId: activity._id.toString(),
+      likes: activity.reactionCounts?.like ?? 0,
+      commentCount: activity.commentCount ?? 0,
+      currentReaction: reactionByActivity.get(activity._id.toString()) ?? null,
+      canComment,
+    });
+  }
+  // Older logs and imports have no activity. Offer one when the viewer could see it.
+  const withActivity = new Set(activities.map((activity) => activity.targetId.toString()));
+  const defaultVisibility = owner?.settings?.socialPrivacy?.immersionActivity ?? 'public';
+  for (const log of logs) {
+    const logId = String(log._id);
+    if (log.unknownDate || withActivity.has(logId)) continue;
+    const visibility = log.private ? 'private' : defaultVisibility;
+    if (
+      !isVisibilityAllowed(
+        ownerId,
+        visibility,
+        viewerId,
+        Boolean(viewerFollowsOwner),
+        Boolean(ownerFollowsViewer)
+      )
+    ) {
+      continue;
+    }
+    summaries.set(logId, {
+      activityId: null,
+      likes: 0,
+      commentCount: 0,
+      currentReaction: null,
+      canComment,
+    });
+  }
+  return summaries;
+}
+
+/** Activity types that show a log card. */
+export const LOG_ACTIVITY_TYPES: ActivityType[] = [
+  'immersion_log',
+  'notable_immersion_session',
+];
+
+/**
+ * Pin one of the user's own activities, such as a post or a log, to the top of their profile.
+ * A new pin replaces the previous one.
+ * A pin stays after a downgrade, but only Enthusiast, Consumer, and admin users can set a new one.
+ */
+export async function pinActivity(
+  activityId: Types.ObjectId,
+  user: Pick<IUser, 'roles' | 'patreon'> & { _id: Types.ObjectId }
+) {
+  if (!hasEnthusiastAccess(user)) {
+    throw apiError(
+      'activity.pinTierRequired',
+      403,
+      'Pinning to your profile requires an Enthusiast or Consumer membership'
+    );
+  }
+  const activity = await Activity.findOne({ _id: activityId, actor: user._id })
+    .select('_id')
+    .lean();
+  if (!activity) {
+    throw apiError('activity.notFound', 404, 'Activity not found');
+  }
+  await User.updateOne({ _id: user._id }, { $set: { pinnedActivity: activityId } });
+}
+
+/** Remove the pin. Users can always unpin, also after a downgrade. */
+export async function unpinActivity(userId: Types.ObjectId): Promise<void> {
+  await User.updateOne({ _id: userId }, { $set: { pinnedActivity: null } });
+}
+
+interface FeedLogMedia {
+  contentId: string;
+  type: string;
+  title?: {
+    contentTitleNative?: string;
+    contentTitleRomaji?: string;
+    contentTitleEnglish?: string;
+  };
+  contentImage?: string;
+  isAdult?: boolean;
+  isAdultImage?: boolean;
+}
+
+/**
+ * Load the current logs of log activities in the shape of the profile log list.
+ * The activity metadata is a snapshot from creation, so log cards read the log itself.
+ */
+async function loadFeedLogs(logIds: Types.ObjectId[]) {
+  if (logIds.length === 0) return new Map<string, Record<string, unknown>>();
+  const logs = await Log.find({ _id: { $in: logIds } })
+    .select(
+      'type mediaId xp xpBreakdown description mediaTitle playlistBatchId episodes volume pages chars time date unknownDate tags private'
+    )
+    .populate('tags', 'name color')
+    .lean();
+  const mediaIds = [
+    ...new Set(logs.map((log) => log.mediaId).filter((id): id is string => Boolean(id))),
+  ];
+  const media = mediaIds.length
+    ? ((await MediaBase.find({ contentId: { $in: mediaIds } })
+        .select('contentId title contentImage type isAdult isAdultImage')
+        .lean()) as unknown as FeedLogMedia[])
+    : [];
+  const byLog = new Map<string, Record<string, unknown>>();
+  for (const log of logs) {
+    const candidates = media.filter((item) => item.contentId === log.mediaId);
+    const match =
+      candidates.find((item) => item.type === log.type) ?? candidates[0] ?? null;
+    const mediaTitle =
+      match?.title?.contentTitleNative ||
+      match?.title?.contentTitleRomaji ||
+      match?.title?.contentTitleEnglish ||
+      log.mediaTitle?.trim() ||
+      '';
+    byLog.set(String(log._id), {
+      ...log,
+      description: log.description?.trim() ? log.description : mediaTitle,
+      media: match
+        ? {
+            contentId: match.contentId,
+            type: match.type,
+            title: match.title,
+            contentImage: match.contentImage,
+            isAdult: match.isAdult,
+            isAdultImage: match.isAdultImage,
+          }
+        : undefined,
+    });
+  }
+  return byLog;
+}
+
+async function findVisiblePinnedActivity(input: {
+  ownerId: Types.ObjectId;
+  activityId: Types.ObjectId;
+  viewerId: Types.ObjectId;
+  followedIdSet: Set<string>;
+  followerIdSet: Set<string>;
+}): Promise<ActivityFeedDocument | null> {
+  const activity = (await Activity.findOne({
+    _id: input.activityId,
+    actor: input.ownerId,
+  })
+    .populate('actor', 'username displayName avatar settings.socialPrivacy.commenting')
+    .lean()) as unknown as ActivityFeedDocument | null;
+  if (!activity) return null;
+  const ownerId = input.ownerId.toString();
+  const allowed = isVisibilityAllowed(
+    input.ownerId,
+    activity.visibility,
+    input.viewerId,
+    input.followedIdSet.has(ownerId),
+    input.followerIdSet.has(ownerId)
+  );
+  return allowed ? activity : null;
+}
+
+/** Add media details, the viewer's reaction, and the comment permission to feed items. */
+async function decorateFeedActivities(
+  items: ActivityFeedDocument[],
+  viewerId: Types.ObjectId,
+  followedIdSet: Set<string>,
+  followerIdSet: Set<string>
+) {
+  // Activities can outlive their author. Show them as written by a deleted user.
+  const withActors = items.map((activity) =>
+    activity.actor ? activity : { ...activity, actor: deletedActor() }
+  );
+  const enriched = await enrichActivityMedia(withActors);
+  const logsById = await loadFeedLogs(
+    enriched
+      .filter((activity) => LOG_ACTIVITY_TYPES.includes(activity.type))
+      .map((activity) => activity.targetId)
+  );
   const viewerReactions = await ActivityReaction.find({
-    activity: { $in: activityIds },
-    user: input.viewerId,
+    activity: { $in: enriched.map((activity) => activity._id) },
+    user: viewerId,
   })
     .select('activity type')
     .lean();
@@ -374,23 +689,16 @@ export async function getActivityFeed(input: {
       reaction.type,
     ])
   );
-  const followedIdSet = new Set(followedUserIds.map((id) => id.toString()));
-  const followerIdSet = new Set(followerUserIds.map((id) => id.toString()));
-
-  return {
-    activities: enrichedPageItems.map((activity) => ({
-      ...activity,
-      currentReaction: reactionByActivity.get(activity._id.toString()) ?? null,
-      canComment: canCommentForActivityActor(
-        activity.actor,
-        followedIdSet,
-        followerIdSet
-      ),
-    })),
-    nextCursor: hasMore
-      ? `${pageItems[pageItems.length - 1]?.occurredAt.toISOString()}|${pageItems[pageItems.length - 1]?._id.toString()}`
-      : null,
-  };
+  return enriched.map((activity) => ({
+    ...activity,
+    log: logsById.get(activity.targetId.toString()) ?? null,
+    currentReaction: reactionByActivity.get(activity._id.toString()) ?? null,
+    canComment: canCommentForActivityActor(
+      activity.actor,
+      followedIdSet,
+      followerIdSet
+    ),
+  }));
 }
 
 function canCommentForActivityActor(
@@ -398,6 +706,7 @@ function canCommentForActivityActor(
   followedIds: Set<string>,
   followerIds: Set<string>
 ): boolean {
+  if (actor.deleted) return false;
   const permission = actor.settings?.socialPrivacy?.commenting ?? 'everyone';
   if (permission === 'nobody' || permission === 'everyone') {
     return permission === 'everyone';
@@ -526,7 +835,7 @@ export async function listActivityComments(
   const activity = await requireVisibleActivity(activityId, viewerId);
   const [comments, total] = await Promise.all([
     ActivityComment.find({ activity: activityId })
-      .populate('user', 'username avatar')
+      .populate('user', 'username displayName avatar')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -539,7 +848,7 @@ export async function listActivityComments(
     .filter((commentId): commentId is Types.ObjectId => Boolean(commentId));
   const parentComments = parentCommentIds.length
     ? await ActivityComment.find({ _id: { $in: parentCommentIds } })
-        .populate('user', 'username avatar')
+        .populate('user', 'username displayName avatar')
         .select('user content')
         .lean()
     : [];
@@ -605,7 +914,7 @@ export async function createActivityComment(
     { _id: activityId },
     { $inc: { commentCount: 1 } }
   );
-  await comment.populate('user', 'username avatar');
+  await comment.populate('user', 'username displayName avatar');
   return { activity, comment, parentComment };
 }
 
@@ -629,7 +938,7 @@ export async function editActivityComment(
   comment.content = content;
   comment.editedAt = new Date();
   await comment.save();
-  await comment.populate('user', 'username avatar');
+  await comment.populate('user', 'username displayName avatar');
   const activity = await Activity.findById(comment.activity).select(
     'actor visibility'
   );
@@ -772,6 +1081,10 @@ export async function deleteActivitiesBySource(
     ActivityCommentLike.deleteMany({ comment: { $in: commentIds } }),
     ActivityComment.deleteMany({ activity: { $in: activityIds } }),
     Activity.deleteMany({ _id: { $in: activityIds } }),
+    User.updateMany(
+      { pinnedActivity: { $in: activityIds } },
+      { $set: { pinnedActivity: null } }
+    ),
   ]);
 }
 

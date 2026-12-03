@@ -93,6 +93,12 @@
     "published": "Publicación creada",
     "saved": "Publicación guardada",
     "edited": "Editado",
+    "pin": "Fijar en el perfil",
+    "unpin": "Quitar del perfil",
+    "pinned": "Fijado",
+    "pinnedToast": "Fijado en tu perfil",
+    "unpinnedToast": "Quitado de tu perfil",
+    "pinLocked": "Fijar en tu perfil está disponible para los supporters Enthusiast y Consumer",
     "visibility": "Quién puede verla",
     "visibilityOptions": {
       "public": "Todos",

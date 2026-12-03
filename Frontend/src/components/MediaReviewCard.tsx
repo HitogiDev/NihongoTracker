@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import LikeButton from './LikeButton';
 import { IMediaReview } from '../types';
 import UserAvatar from './UserAvatar';
+import { displayNameOf } from '../utils/displayName';
 
 interface MediaReviewCardProps {
   review: IMediaReview;
@@ -88,7 +89,7 @@ function MediaReviewCard({
                 to={`/user/${encodeURIComponent(review.user.username)}`}
                 className="link link-hover"
               >
-                <h4 className="font-semibold">{review.user.username}</h4>
+                <h4 className="font-semibold">{displayNameOf(review.user)}</h4>
               </Link>
               <p className="text-xs text-base-content/70">
                 {new Date(review.createdAt!).toLocaleDateString()}

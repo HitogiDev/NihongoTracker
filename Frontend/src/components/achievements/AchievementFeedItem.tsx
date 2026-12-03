@@ -8,6 +8,7 @@ import { AchievementDetailModal } from './AchievementCard';
 import { useDateFormatting } from '../../hooks/useDateFormatting';
 import { getAchievementName } from '../../utils/achievementText';
 import { getAchievementIconSlug } from '../../utils/achievementIcon';
+import { displayNameOf } from '../../utils/displayName';
 
 interface AchievementFeedItemProps {
   item: IPendingAchievement;
@@ -94,7 +95,7 @@ export default function AchievementFeedItem({
               onClick={(e) => e.stopPropagation()}
               className="font-semibold hover:underline"
             >
-              {user.username}
+              {displayNameOf(user)}
             </Link>
           ) : null}
           <span className="text-base-content/70 text-xs">

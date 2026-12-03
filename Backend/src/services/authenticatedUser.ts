@@ -4,6 +4,7 @@ export function serializeAuthenticatedUser(user: IUser) {
   return {
     _id: user._id,
     username: user.username,
+    displayName: user.displayName ?? null,
     email: user.email,
     verified: user.verified,
     about: user.about,

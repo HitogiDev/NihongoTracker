@@ -104,7 +104,7 @@ export async function createMediaRecommendation(input: {
   const [recipient, media] = await Promise.all([
     User.findOne({ username: input.recipientUsername })
       .collation({ locale: 'en', strength: 2 })
-      .select('_id username avatar')
+      .select('_id username displayName avatar')
       .lean(),
     MediaBase.findOne({ contentId: input.mediaId, type: input.mediaType })
       .select('contentId type title contentImage coverImage')
@@ -185,8 +185,8 @@ export async function listMediaRecommendations(input: {
       : { sender: input.userId };
   const [recommendations, total] = await Promise.all([
     MediaRecommendation.find(filter)
-      .populate('sender', 'username avatar')
-      .populate('recipient', 'username avatar')
+      .populate('sender', 'username displayName avatar')
+      .populate('recipient', 'username displayName avatar')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

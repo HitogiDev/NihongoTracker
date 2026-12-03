@@ -25,7 +25,7 @@ router.get(
 
       const user = await User.findOne({ username })
         .collation({ locale: 'en', strength: 2 })
-        .select('username stats avatar banner');
+        .select('username displayName stats avatar banner');
 
       if (!user) {
         return next(apiError('user.notFound', 404, 'User not found'));
@@ -64,7 +64,7 @@ router.post(
 
       const user = await User.findOne({ username })
         .collation({ locale: 'en', strength: 2 })
-        .select('username avatar banner');
+        .select('username displayName avatar banner');
 
       if (!user) {
         return next(apiError('user.notFound', 404, 'User not found'));

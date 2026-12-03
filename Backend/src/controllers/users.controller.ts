@@ -92,6 +92,8 @@ import {
   checkAchievements,
   dismissAchievementNotifications,
 } from '../services/achievements/achievementEngine.js';
+import { isReservedUsername } from '../services/deletedUser.js';
+import { normalizeDisplayName } from '../services/displayName.js';
 
 type ImmersionMediaType =
   | 'anime'
@@ -197,6 +199,7 @@ export async function updateUser(
 ) {
   const {
     username,
+    displayName,
     email,
     newPassword,
     newPasswordConfirm,
@@ -283,7 +286,7 @@ export async function updateUser(
           'Username must be between 1 and 20 characters'
         );
       }
-      if (await User.findOne({ username })) {
+      if (isReservedUsername(username) || (await User.findOne({ username }))) {
         throw apiError('user.usernameTaken', 400, 'Username already taken');
       }
       if (!password) {
@@ -588,6 +591,10 @@ export async function updateUser(
       user.settings = updatedSettings;
     }
 
+    if (displayName !== undefined) {
+      user.displayName = normalizeDisplayName(displayName);
+    }
+
     if (about !== undefined) {
       const aboutText = typeof about === 'string' ? about : '';
       if (aboutText.length > 2000) {
@@ -656,6 +663,7 @@ export async function updateUser(
     return res.status(200).json({
       _id: updatedUser._id,
       username: updatedUser.username,
+      displayName: updatedUser.displayName ?? null,
       email: updatedUser.email,
       verified: updatedUser.verified,
       discordId: updatedUser.discordId ?? '',
@@ -1555,6 +1563,7 @@ export async function getUser(req: Request, res: Response, next: NextFunction) {
     _id: userFound._id,
     id: userFound._id,
     username: userFound.username,
+    displayName: userFound.displayName ?? null,
     ...(canViewStatistics
       ? {
           stats: {
@@ -1641,7 +1650,7 @@ export async function getRanking(
     if (filter === 'currentStreak') {
       const streakUsers = await User.find(rankingUserMatch)
         .select(
-          'username avatar stats.userLevel stats.currentStreak stats.lastStreakDate settings.timezone settings.dayStartHour patreon customization'
+          'username displayName avatar stats.userLevel stats.currentStreak stats.lastStreakDate settings.timezone settings.dayStartHour patreon customization'
         )
         .lean();
 
@@ -1877,6 +1886,7 @@ export async function getRanking(
           $project: {
             _id: 0,
             username: 1,
+            displayName: 1,
             avatar: 1,
             patreon: {
               isActive: '$patreon.isActive',
@@ -2140,6 +2150,7 @@ export async function getRanking(
             _id: 0,
             avatar: 1,
             username: 1,
+            displayName: 1,
             stats: 1,
             patreon: {
               isActive: '$patreon.isActive',
@@ -2327,6 +2338,7 @@ export async function getRankingSummary(
       {
         $project: {
           username: '$user.username',
+          displayName: '$user.displayName',
           xp: 1,
         },
       },
@@ -2431,6 +2443,7 @@ export async function getRankingSummary(
             {
               $project: {
                 username: '$user.username',
+                displayName: '$user.displayName',
                 xp: 1,
               },
             },
@@ -2682,6 +2695,7 @@ export async function getMediumRanking(
         $project: {
           _id: 0,
           username: 1,
+          displayName: 1,
           avatar: 1,
           patreon: {
             isActive: '$patreon.isActive',
@@ -2743,7 +2757,7 @@ export async function searchUsers(
       .map((hit) => String(hit.id))
       .filter((id) => Types.ObjectId.isValid(id));
     const profiles = await User.find({ _id: { $in: ids } })
-      .select('username avatar banner stats.userXp')
+      .select('username displayName avatar banner stats.userXp')
       .lean();
     const profilesById = new Map(
       profiles.map((profile) => [String(profile._id), profile])
@@ -2756,6 +2770,7 @@ export async function searchUsers(
         {
           _id: id,
           username: profile.username,
+          displayName: profile.displayName ?? null,
           avatar: profile.avatar || null,
           banner: profile.banner || null,
           stats: { xp: profile.stats?.userXp ?? 0 },
@@ -2881,6 +2896,7 @@ export async function clearUserData(
       user: {
         _id: updatedUser._id,
         username: updatedUser.username,
+        displayName: updatedUser.displayName ?? null,
         discordId: updatedUser.discordId ?? '',
         stats: updatedUser.stats,
         avatar: updatedUser.avatar,

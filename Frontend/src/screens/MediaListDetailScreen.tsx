@@ -47,6 +47,7 @@ import MediaListFormModal, {
   MediaListFormValues,
 } from '../components/MediaListFormModal';
 import Loader from '../components/Loader';
+import { displayNameOf } from '../utils/displayName';
 
 interface EntryRowProps {
   entry: IMediaListEntry;
@@ -334,7 +335,7 @@ function MediaListDetailScreen() {
               to={`/user/${list.user?.username}`}
               className="font-medium hover:underline"
             >
-              {list.user?.username}
+              {displayNameOf(list.user)}
             </Link>
             <span className="text-sm text-base-content/70">
               · {t('lists.entries', { count: list.entryCount })}

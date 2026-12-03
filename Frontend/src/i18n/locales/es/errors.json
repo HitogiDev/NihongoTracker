@@ -272,6 +272,9 @@
     "invalidClubId": "El ID del club no es válido",
     "invalidCursor": "El cursor del feed no es válido",
     "invalidScope": "El ámbito del feed no es válido",
+    "invalidType": "El tipo de actividad no es válido",
+    "pinTierRequired": "Fijar en tu perfil requiere la membresía Enthusiast o Consumer",
+    "unavailable": "Este log no puede aparecer en el feed",
     "invalidReaction": "Elige una reacción compatible",
     "notFound": "Actividad no encontrada",
     "clubMembershipRequired": "Debes ser miembro para ver el feed de este club",
@@ -336,7 +339,9 @@
     "usernameInvalid": "El nombre de usuario solo puede contener letras, números y guiones bajos",
     "usernameLength": "Tu nombre de usuario debe tener entre 1 y 20 caracteres",
     "usernameRequired": "El nombre de usuario es obligatorio",
-    "usernameTaken": "Ese nombre de usuario ya está en uso"
+    "usernameTaken": "Ese nombre de usuario ya está en uso",
+    "displayNameInvalid": "Nombre visible no válido",
+    "displayNameTooLong": "El nombre visible debe tener 32 caracteres o menos"
   },
   "post": {
     "disabled": "Las publicaciones aún no están disponibles",

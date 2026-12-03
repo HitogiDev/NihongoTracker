@@ -93,6 +93,12 @@
     "published": "Post published",
     "saved": "Post saved",
     "edited": "Edited",
+    "pin": "Pin to profile",
+    "unpin": "Unpin from profile",
+    "pinned": "Pinned",
+    "pinnedToast": "Pinned to your profile",
+    "unpinnedToast": "Unpinned from your profile",
+    "pinLocked": "Pinning to your profile is available for Enthusiast and Consumer supporters",
     "visibility": "Who can see this",
     "visibilityOptions": {
       "public": "Everyone",

@@ -519,7 +519,10 @@ export interface IUser extends Document {
   avatar?: string;
   banner?: string;
   about?: string;
+  pinnedActivity?: Types.ObjectId | null;
   username: string;
+  /** Free text shown instead of the username, for example in kanji. It is not unique. */
+  displayName?: string | null;
   email?: string;
   verified?: boolean;
   verificationToken?: string;
@@ -1101,6 +1104,8 @@ export interface ICreateLog extends ILog {
 
 export interface IUpdateRequest {
   username?: string;
+  /** An empty string or null removes the display name. */
+  displayName?: string | null;
   email?: string;
   password?: string;
   newPassword?: string;

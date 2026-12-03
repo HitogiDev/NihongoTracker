@@ -112,7 +112,6 @@ const CLUB_SECTION_TITLE_KEYS: Record<string, TitleKey> = {
 };
 
 const USER_SECTION_TITLE_KEYS: Record<string, TitleKey> = {
-  activity: 'titles.sections.activity',
   stats: 'titles.sections.stats',
   wrapped: 'titles.sections.wrapped',
   list: 'titles.sections.immersionList',

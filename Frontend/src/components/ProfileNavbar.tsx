@@ -52,7 +52,7 @@ function ProfileNavbar({
   if (isMobileApp()) return <>
     <nav className="flex items-center bg-base-100 px-2" aria-label={nt('native.profile')}>
       <div className="tabs tabs-border min-w-0 flex-1 flex-nowrap">
-        {(['overview', 'activity', ...(canViewStatistics ? ['stats'] : [])] as const).map((tab) => {
+        {(['overview', ...(canViewStatistics ? ['stats'] : [])] as const).map((tab) => {
           const path = `/user/${username}/${tab === 'overview' ? '' : tab}`;
           return <Link key={tab} to={path} className={isActive(path) ? 'tab tab-active flex-1 px-2' : 'tab flex-1 px-2'}>{t(`tabs.${tab}` as 'tabs.overview')}</Link>;
         })}
@@ -77,14 +77,6 @@ function ProfileNavbar({
               className={tabClass(`/user/${username}/`)}
             >
               {t('tabs.overview')}
-            </Link>
-          </li>
-          <li>
-            <Link
-              to={`/user/${username}/activity`}
-              className={tabClass(`/user/${username}/activity`)}
-            >
-              {t('tabs.activity')}
             </Link>
           </li>
           {canViewStatistics && (

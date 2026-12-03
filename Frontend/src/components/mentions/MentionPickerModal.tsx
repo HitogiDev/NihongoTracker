@@ -16,6 +16,7 @@ import Modal from '../ui/Modal';
 import RowButton from '../ui/RowButton';
 import Spinner from '../ui/Spinner';
 import UserAvatar from '../UserAvatar';
+import { displayNameOf, hasDisplayName } from '../../utils/displayName';
 
 export type MentionTab = 'users' | 'media';
 
@@ -158,6 +159,11 @@ export default function MentionPickerModal({
                 />
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   @{user.username}
+                  {hasDisplayName(user) && (
+                    <span className="ml-2 text-xs font-normal text-base-content/70">
+                      {displayNameOf(user)}
+                    </span>
+                  )}
                 </span>
               </RowButton>
             ))}

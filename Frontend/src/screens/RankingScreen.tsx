@@ -45,6 +45,7 @@ import InfiniteScrollSentinel from '../components/ui/InfiniteScrollSentinel';
 import Field from '../components/ui/Field';
 import DropdownSelect from '../components/ui/DropdownSelect';
 import DatePickerInput from '../components/ui/DatePickerInput';
+import { displayNameOf } from '../utils/displayName';
 
 type RankedUser = {
   username: string;
@@ -853,7 +854,7 @@ function RankingScreen() {
           {rank === 1 && <Crown className="absolute -top-6 h-7 w-7 fill-warning text-warning" aria-hidden="true" />}
           <span className={getRankColor(rank)}><Trophy className="h-4 w-4 inline" /> {rank}</span>
           <span className="shrink-0"><UserAvatar username={person.username} avatar={person.avatar} frame={person.customization?.avatarFrame} customization={person.customization} containerClassName="h-12 w-12 rounded-full" /></span>
-          <span className="w-full truncate text-center text-sm font-semibold">{person.username}</span>
+          <span className="w-full truncate text-center text-sm font-semibold">{displayNameOf(person)}</span>
           <span className="w-full break-words text-center text-xs text-base-content/70">{value(person)}</span>
         </Link>;
       })}</div>}
@@ -862,7 +863,7 @@ function RankingScreen() {
         return <Link key={person.username} to={`/user/${encodeURIComponent(person.username)}`} className="flex min-h-20 items-center gap-3 px-3 py-4">
           <span className="w-6 shrink-0 text-center text-sm text-base-content/70">{i + (podium ? 4 : 1)}</span>
           {/* A fixed slot leaves room for decorative frames and keeps the names aligned. */}<span className="flex w-14 shrink-0 justify-center"><UserAvatar username={person.username} avatar={person.avatar} frame={person.customization?.avatarFrame} customization={person.customization} containerClassName="h-10 w-10 rounded-full" /></span>
-          <span className={`min-w-0 flex-1 truncate font-medium ${effect.className}`} style={effect.style}>{person.username}</span>
+          <span className={`min-w-0 flex-1 truncate font-medium ${effect.className}`} style={effect.style}>{displayNameOf(person)}</span>
           <span className="shrink-0 text-sm tabular-nums">{value(person)}</span>
         </Link>;
       })}</div>
@@ -1412,7 +1413,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {secondGlobalUser?.username}
+                              {displayNameOf(secondGlobalUser)}
                             </span>
                             {secondGlobalBadge && (
                               <div
@@ -1489,7 +1490,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-base flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {firstGlobalUser?.username}
+                              {displayNameOf(firstGlobalUser)}
                             </span>
                             {firstGlobalBadge && (
                               <div
@@ -1555,7 +1556,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {thirdGlobalUser?.username}
+                              {displayNameOf(thirdGlobalUser)}
                             </span>
                             {thirdGlobalBadge && (
                               <div
@@ -1630,7 +1631,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {secondMediumUser?.username}
+                              {displayNameOf(secondMediumUser)}
                             </span>
                             {secondMediumBadge && (
                               <div
@@ -1707,7 +1708,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-base flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {firstMediumUser?.username}
+                              {displayNameOf(firstMediumUser)}
                             </span>
                             {firstMediumBadge && (
                               <div
@@ -1773,7 +1774,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {thirdMediumUser?.username}
+                              {displayNameOf(thirdMediumUser)}
                             </span>
                             {thirdMediumBadge && (
                               <div
@@ -1932,13 +1933,13 @@ function RankingScreen() {
                                       className={`hidden md:inline ${nameEffect.className}`}
                                       style={nameEffect.style}
                                     >
-                                      {user.username}
+                                      {displayNameOf(user)}
                                     </span>
                                     <span
                                       className={`inline md:hidden truncate max-w-[6rem] sm:max-w-[8rem] ${nameEffect.className}`}
                                       style={nameEffect.style}
                                     >
-                                      {user.username}
+                                      {displayNameOf(user)}
                                     </span>
                                     {patreonBadge && (
                                       <div

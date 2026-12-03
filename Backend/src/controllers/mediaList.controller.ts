@@ -248,7 +248,7 @@ export async function getMediaLists(
 
     const populated = await MediaList.populate(lists, {
       path: 'user',
-      select: 'username avatar',
+      select: 'username displayName avatar',
     });
     const withPreviews = await attachPreviews(populated as IMediaList[]);
 
@@ -285,7 +285,7 @@ export async function getUserMediaLists(
     if (!viewerIsOwner) filter.isPublic = true;
 
     const lists = await MediaList.find(filter)
-      .populate('user', 'username avatar')
+      .populate('user', 'username displayName avatar')
       .sort({ updatedAt: -1 });
 
     const withPreviews = await attachPreviews(lists);
@@ -346,7 +346,7 @@ export async function getMediaListById(
     }
 
     const list = await MediaList.findById(listId)
-      .populate('user', 'username avatar')
+      .populate('user', 'username displayName avatar')
       .populate('clonedFrom', 'title user');
 
     if (!list) {
@@ -709,7 +709,7 @@ export async function getMediaListComments(
     }
 
     const comments = await MediaListComment.find({ list: listId })
-      .populate('user', 'username avatar')
+      .populate('user', 'username displayName avatar')
       .sort({ createdAt: -1 });
 
     return res.status(200).json({ comments });
@@ -758,7 +758,7 @@ export async function addMediaListComment(
     list.commentCount += 1;
     await list.save();
 
-    await comment.populate('user', 'username avatar');
+    await comment.populate('user', 'username displayName avatar');
 
     return res.status(201).json({ message: 'Comment added', comment });
   } catch (error) {

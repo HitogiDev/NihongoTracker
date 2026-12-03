@@ -89,6 +89,7 @@ export async function computeMonthlyOvertakes(
             $project: {
               _id: 0,
               username: '$user.username',
+              displayName: '$user.displayName',
               avatar: '$user.avatar',
               xp: 1,
             },

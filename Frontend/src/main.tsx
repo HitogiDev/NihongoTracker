@@ -9,6 +9,7 @@ import ReactDOM from 'react-dom/client';
 import {
   createBrowserRouter,
   createRoutesFromElements,
+  Navigate,
   Route,
   RouterProvider,
 } from 'react-router-dom';
@@ -98,9 +99,6 @@ const NotificationsScreen = lazy(
 );
 const ProfileHeader = lazy(() => import('./components/ProfileHeader.tsx'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen.tsx'));
-const ProfileActivityScreen = lazy(
-  () => import('./screens/ProfileActivityScreen.tsx'),
-);
 const ProtectedRoutes = lazy(() => import('./contexts/protectedRoute.tsx'));
 const RankingScreen = lazy(() => import('./screens/RankingScreen.tsx'));
 const RegisterScreen = lazy(() => import('./screens/RegisterScreen.tsx'));
@@ -223,7 +221,8 @@ const router = createBrowserRouter(
         <Route path="/shared-log/:logId" element={<SharedLogScreen />} />
         <Route path="user/:username" element={<ProfileHeader />}>
           <Route index element={<ProfileScreen />} />
-          <Route path="activity" element={<ProfileActivityScreen />} />
+          {/* The Overview shows all activity. Keep old links working. */}
+          <Route path="activity" element={<Navigate to=".." replace />} />
           <Route path="stats" element={<StatsScreen />} />
           <Route path="wrapped" element={<WrappedScreen />} />
           <Route path="list" element={<ListScreen />} />

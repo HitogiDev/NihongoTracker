@@ -13,6 +13,7 @@ import {
 } from './socialVisibility.service.js';
 import Follow from '../models/follow.model.js';
 import { enrichActivityMedia } from './activity.service.js';
+import { deletedActor } from './deletedUser.js';
 
 interface MediaStatusRow {
   user: Types.ObjectId;
@@ -41,6 +42,7 @@ interface CommunityUser {
   _id: Types.ObjectId;
   username: string;
   avatar?: string;
+  deleted?: boolean;
 }
 
 interface CommunityActivityRow {
@@ -192,7 +194,7 @@ async function getMediaCommunityPeople(input: {
     .collection<CommunityUser>('users')
     .find(
       { _id: { $in: visibleOwnerIds } },
-      { projection: { username: 1, avatar: 1 } }
+      { projection: { username: 1, displayName: 1, avatar: 1 } }
     )
     .toArray();
   const userById = new Map(users.map((user) => [user._id.toString(), user]));
@@ -325,7 +327,7 @@ export async function getMediaCommunity(input: {
     .collection<CommunityUser>('users')
     .find(
       { _id: { $in: friendUserIds } },
-      { projection: { username: 1, avatar: 1 } }
+      { projection: { username: 1, displayName: 1, avatar: 1 } }
     )
     .toArray();
   const userById = new Map(
@@ -416,7 +418,7 @@ export async function getMediaCommunityActivities(input: {
       },
     ],
   })
-    .populate('actor', 'username avatar')
+    .populate('actor', 'username displayName avatar')
     .sort({ occurredAt: -1, _id: -1 })
     .limit(limit)
     .lean()) as unknown as CommunityActivityRow[];
@@ -437,6 +439,8 @@ export async function getMediaCommunityActivities(input: {
 
   return enrichedActivities.map((activity) => ({
     ...activity,
+    // Activities can outlive their author. Show them as written by a deleted user.
+    actor: activity.actor ?? deletedActor(),
     currentReaction: reactionByActivity.get(activity._id.toString()) ?? null,
   }));
 }

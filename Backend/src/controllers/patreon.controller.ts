@@ -224,6 +224,7 @@ export async function updateCustomBadgeText(
       user: {
         _id: user._id,
         username: user.username,
+        displayName: user.displayName ?? null,
         discordId: user.discordId,
         about: user.about,
         stats: user.stats,
@@ -310,6 +311,7 @@ export async function updateBadgeColors(
       user: {
         _id: user._id,
         username: user.username,
+        displayName: user.displayName ?? null,
         discordId: user.discordId,
         about: user.about,
         stats: user.stats,

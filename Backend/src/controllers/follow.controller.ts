@@ -36,6 +36,7 @@ export async function followProfile(
         groupKey: `follow:${actor._id.toString()}`,
         meta: {
           username: actor.username,
+          displayName: actor.displayName ?? null,
           avatar: actor.avatar ?? "",
         },
       });

@@ -16,13 +16,6 @@
   "activity": {
     "title": "Actividad de inmersión"
   },
-  "socialActivity": {
-    "title": "Actividad de {{username}}",
-    "empty": "Todavía no hay actividad.",
-    "loadError": "No se pudo cargar esta actividad.",
-    "retry": "Reintentar",
-    "loadMore": "Cargar más"
-  },
   "social": {
     "follow": "Seguir",
     "unfollow": "Dejar de seguir",
@@ -97,6 +90,9 @@
     "all": "Toda la actividad",
     "logs": "Logs",
     "achievements": "Logros",
+    "posts": "Publicaciones",
+    "noPosts": "Todavía no hay publicaciones",
+    "noPostsMatch": "Ninguna publicación coincide con tu búsqueda",
     "noLogs": "No hay logs disponibles",
     "noLogsMatch": "Ningún log coincide con tu búsqueda",
     "noActivity": "Todavía no hay actividad",
@@ -184,7 +180,6 @@
   },
   "tabs": {
     "overview": "Resumen",
-    "activity": "Actividad",
     "stats": "Estadísticas",
     "immersionList": "Lista de inmersión",
     "lists": "Listas",

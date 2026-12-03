@@ -253,7 +253,7 @@ export async function getClubs(
           localField: 'members.user',
           foreignField: '_id',
           as: 'memberDetails',
-          pipeline: [{ $project: { username: 1, avatar: 1 } }],
+          pipeline: [{ $project: { username: 1, displayName: 1, avatar: 1 } }],
         },
       },
     ]);
@@ -304,7 +304,7 @@ export async function getClub(
     }
 
     const club = await Club.findById(clubId)
-      .populate('members.user', 'username avatar level totalXp')
+      .populate('members.user', 'username displayName avatar level totalXp')
       .populate('currentMedia.addedBy', 'username');
 
     if (!club) {
@@ -316,7 +316,7 @@ export async function getClub(
 
     // Refresh club data after potential status updates
     const updatedClub = await Club.findById(clubId)
-      .populate('members.user', 'username avatar level totalXp')
+      .populate('members.user', 'username displayName avatar level totalXp')
       .populate('currentMedia.addedBy', 'username');
 
     if (!updatedClub) {
@@ -868,7 +868,7 @@ export async function updateClub(
     }
 
     const updatedClub = await Club.findById(clubId)
-      .populate('members.user', 'username avatar level totalXp')
+      .populate('members.user', 'username displayName avatar level totalXp')
       .populate('currentMedia.addedBy', 'username');
 
     return res.status(200).json(updatedClub || club);
@@ -1119,7 +1119,7 @@ export async function getPendingJoinRequests(
 
     const club = await Club.findById(clubId).populate(
       'members.user',
-      'username avatar'
+      'username displayName avatar'
     );
     if (!club) {
       return res.status(404).json({ message: 'Club not found' });
@@ -1387,8 +1387,8 @@ export async function getClubMedia(
     }
 
     const club = await Club.findById(clubId)
-      .populate('currentMedia.addedBy', 'username avatar')
-      .populate('currentMedia.votes.user', 'username avatar');
+      .populate('currentMedia.addedBy', 'username displayName avatar')
+      .populate('currentMedia.votes.user', 'username displayName avatar');
 
     if (!club) {
       return res.status(404).json({ message: 'Club not found' });
@@ -2163,8 +2163,8 @@ export async function getMediaVotings(
     }
 
     const votings = await ClubMediaVoting.find(filter)
-      .populate('createdBy', 'username avatar')
-      .populate('candidates.addedBy', 'username avatar')
+      .populate('createdBy', 'username displayName avatar')
+      .populate('candidates.addedBy', 'username displayName avatar')
       .sort({ votingStartDate: 1 });
 
     return res.status(200).json({ votings });
@@ -2314,6 +2314,7 @@ export async function getClubRecentActivity(
           user: {
             _id: '$userInfo._id',
             username: '$userInfo.username',
+            displayName: '$userInfo.displayName',
             avatar: '$userInfo.avatar',
           },
           description: 1,
@@ -2435,7 +2436,7 @@ export async function getClubMediaLogs(
       type: media.mediaType,
       createdAt: { $gte: new Date(media.startDate) },
     })
-      .populate('user', 'username avatar')
+      .populate('user', 'username displayName avatar')
       .populate(
         'mediaId',
         'title contentTitleEnglish contentTitleRomaji contentTitleNative'
@@ -2478,7 +2479,7 @@ export async function getClubMediaRankings(
 
     const club = await Club.findById(clubId).populate(
       'members.user',
-      'username avatar'
+      'username displayName avatar'
     );
     if (!club) {
       return res.status(404).json({ message: 'Club not found' });
@@ -2570,6 +2571,7 @@ export async function getClubMediaRankings(
           user: {
             _id: '$user._id',
             username: '$user.username',
+            displayName: '$user.displayName',
             avatar: '$user.avatar',
           },
           totalLogs: 1,
@@ -2607,6 +2609,7 @@ export async function getClubMediaRankings(
         user: {
           _id: member.user._id,
           username: member.user.username,
+          displayName: member.user.displayName ?? null,
           avatar: member.user.avatar,
         },
         totalLogs: 0,
@@ -2944,7 +2947,7 @@ export async function getClubMemberRankings(
 
     const club = await Club.findById(clubId).populate(
       'members.user',
-      'username avatar stats'
+      'username displayName avatar stats'
     );
     if (!club) {
       return res.status(404).json({ message: 'Club not found' });

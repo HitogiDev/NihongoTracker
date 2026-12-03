@@ -13,6 +13,7 @@ const USERS_INDEX = 'users';
 interface MeiliUserDocument {
   id: string;
   username: string;
+  displayName: string | null;
   avatar: string | null;
   banner: string | null;
   xp: number;
@@ -21,6 +22,7 @@ interface MeiliUserDocument {
 function toMeiliUserDocument(user: {
   _id: unknown;
   username: string;
+  displayName?: string | null;
   avatar?: string;
   banner?: string;
   stats?: { userXp?: number };
@@ -28,6 +30,7 @@ function toMeiliUserDocument(user: {
   return {
     id: String(user._id),
     username: user.username,
+    displayName: user.displayName ?? null,
     avatar: user.avatar || null,
     banner: user.banner || null,
     xp: user.stats?.userXp ?? 0,
@@ -37,6 +40,7 @@ function toMeiliUserDocument(user: {
 export async function indexUser(user: {
   _id: unknown;
   username: string;
+  displayName?: string | null;
   avatar?: string;
   banner?: string;
   stats?: { userXp?: number };
@@ -55,8 +59,8 @@ export async function initUsersIndex() {
       await createIndex(USERS_INDEX, 'id');
     }
     await updateIndexSettings(USERS_INDEX, {
-      searchableAttributes: ['username'],
-      displayedAttributes: ['id', 'username', 'avatar', 'banner', 'xp'],
+      searchableAttributes: ['username', 'displayName'],
+      displayedAttributes: ['id', 'username', 'displayName', 'avatar', 'banner', 'xp'],
       sortableAttributes: ['xp'],
       typoTolerance: {
         enabled: true,
@@ -88,7 +92,7 @@ export async function syncAllUsers() {
     }
 
     const users = await User.find({})
-      .select('username avatar banner stats.userXp')
+      .select('username displayName avatar banner stats.userXp')
       .lean();
 
     const documents = users.map(toMeiliUserDocument);
@@ -109,7 +113,7 @@ export async function syncAllUsers() {
 export async function forceSyncAllUsers() {
   try {
     const users = await User.find({})
-      .select('username avatar banner stats.userXp')
+      .select('username displayName avatar banner stats.userXp')
       .lean();
 
     const documents = users.map(toMeiliUserDocument);

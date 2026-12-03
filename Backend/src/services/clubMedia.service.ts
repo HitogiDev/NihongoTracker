@@ -53,7 +53,7 @@ export async function getClubMediaEngagement(input: {
     (id) => new Types.ObjectId(id)
   );
   const users = await User.find({ _id: { $in: userIds } })
-    .select('_id username avatar')
+    .select('_id username displayName avatar')
     .lean();
   const userById = new Map(users.map((user) => [user._id.toString(), user]));
   const result = new Map<string, object>();

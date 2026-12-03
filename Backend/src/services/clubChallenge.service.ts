@@ -48,7 +48,7 @@ export async function listChallenges(input: {
   };
   if (!input.clubId) filter.visibility = 'public';
   return ClubChallenge.find(filter)
-    .populate('creator', 'username avatar')
+    .populate('creator', 'username displayName avatar')
     .sort({ startDate: -1, createdAt: -1 })
     .lean();
 }
@@ -70,7 +70,7 @@ export async function getChallengeProgress(
     endDate: challenge.endDate,
   });
   const users = await User.find({ _id: { $in: visibleParticipantIds } })
-    .select('_id username avatar')
+    .select('_id username displayName avatar')
     .lean();
   const valueByUser = new Map(
     progressRows.map((row) => [row._id.toString(), row.value])

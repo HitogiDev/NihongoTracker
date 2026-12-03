@@ -74,6 +74,7 @@ import {
   getMaxClubMemberLimitForUser,
   getClubMemberLimitValidationMessage,
 } from '../utils/patreonClubLimits';
+import { displayNameOf } from '../utils/displayName';
 
 type ClubGoalDraft = {
   type: IClubGoal['type'];
@@ -1391,7 +1392,7 @@ function ClubDetailScreen() {
                               </span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span>Added by: {media.addedBy.username}</span>
+                              <span>Added by: {displayNameOf(media.addedBy)}</span>
                             </div>
                           </div>
 
@@ -1508,7 +1509,7 @@ function ClubDetailScreen() {
                                   to={`/user/${encodeURIComponent(member.user.username)}`}
                                   className="link link-hover"
                                 >
-                                  {member.user.username}
+                                  {displayNameOf(member.user)}
                                 </Link>
                               </div>
                               <div className="text-xs text-base-content/70">
@@ -1597,7 +1598,7 @@ function ClubDetailScreen() {
                                     className="link link-hover"
                                   >
                                     <span className="font-medium">
-                                      {member.user.username}
+                                      {displayNameOf(member.user)}
                                     </span>
                                   </Link>
 

@@ -754,7 +754,7 @@ export async function getAchievementFeed(
         // Never leak a secret's unlock condition into a public feed
         select: '-condition',
       })
-      .populate('user', 'username avatar')
+      .populate('user', 'username displayName avatar')
       .sort({ unlockedAt: -1 })
       .limit(limit * 3) // overfetch since populate match may filter some
       .lean();
@@ -792,7 +792,7 @@ export async function getUserAchievementActivity(
     );
 
     const user = await User.findOne({ username: req.params.username })
-      .select('_id username avatar')
+      .select('_id username displayName avatar')
       .lean();
     if (!user) throw apiError('user.notFound', 404, 'User not found');
 

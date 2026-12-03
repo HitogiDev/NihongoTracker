@@ -23,6 +23,7 @@ import { indexUser } from '../services/meilisearch/userIndex.js';
 import { getLiveCurrentStreak } from '../services/streaks.js';
 import { serializeAuthenticatedUser } from '../services/authenticatedUser.js';
 import { createMobileSession } from '../services/mobileSessions.service.js';
+import { isReservedUsername } from '../services/deletedUser.js';
 
 const isValidTimezone = (timezone?: string): boolean => {
   if (!timezone) {
@@ -80,7 +81,8 @@ export async function register(
       strength: 2,
     });
 
-    if (userExists) {
+    // Deleted authors show this name, so nobody can register it.
+    if (userExists || (typeof username === 'string' && isReservedUsername(username))) {
       throw apiError(
         'auth.userExists',
         400,
@@ -131,6 +133,7 @@ export async function register(
     return res.status(201).json({
       _id: user._id,
       username: user.username,
+      displayName: user.displayName ?? null,
       email: user.email,
       about: user.about,
       stats: user.stats,
@@ -189,6 +192,7 @@ export async function login(
       const responseUser = {
         _id: user._id,
         username: user.username,
+        displayName: user.displayName ?? null,
         email: user.email,
         about: user.about,
         discordId: user.discordId ?? '',
@@ -326,6 +330,7 @@ export async function verifyEmail(
       user: {
         _id: user._id,
         username: user.username,
+        displayName: user.displayName ?? null,
         email: user.email,
         verified: user.verified,
         about: user.about,

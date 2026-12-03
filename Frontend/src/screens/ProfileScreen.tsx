@@ -1,6 +1,9 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import LogCard from '../components/LogCard';
 import PlaylistBatchCard from '../components/PlaylistBatchCard';
+import ActivityCard from '../components/social/ActivityCard';
+import { getActivityFeedFn } from '../api/activitiesApi';
+import { useFeatureFlags } from '../hooks/useFeatureFlags';
 import { BulkLogToolbar, SelectableLogRow } from '../components/BulkLogEdit';
 import { isMobileApp } from '../utils/nativeRuntime';
 import ProgressBar from '../components/ProgressBar';
@@ -28,6 +31,7 @@ import {
   UnifiedFeedFilter,
   IPendingAchievement,
   IAchievement,
+  ISocialActivity,
   AchievementCategory,
   AchievementRarity,
   ProfileWidgetId,
@@ -52,6 +56,7 @@ import {
   LayoutList,
   Trophy,
   Star,
+  MessageCircle,
   Tag,
   X,
 } from 'lucide-react';
@@ -151,6 +156,12 @@ function ProfileScreen() {
   const canBulkEditLogs = Boolean(loggedUser?.username && username && loggedUser.username === username) ||
     Boolean(loggedUser?.roles?.includes('admin'));
   const [visibleActivityCount, setVisibleActivityCount] = useState(limit);
+  const featureFlags = useFeatureFlags();
+  // The activity API needs a session, so anonymous visitors see only logs and achievements.
+  const canSeeActivities = Boolean(loggedUser);
+  const canSeePosts =
+    canSeeActivities &&
+    (featureFlags.posts || Boolean(loggedUser?.roles?.includes('admin')));
 
   const feedKindOptions: Array<{
     label: string;
@@ -160,10 +171,17 @@ function ProfileScreen() {
     { label: t('feed.all'), value: 'all', icon: Star },
     { label: t('feed.logs'), value: 'logs', icon: LayoutList },
     { label: t('feed.achievements'), value: 'achievements', icon: Trophy },
+    ...(canSeePosts
+      ? [{ label: t('feed.posts'), value: 'posts' as const, icon: MessageCircle }]
+      : []),
   ];
+  const showsLogs = feedKind === 'all' || feedKind === 'logs';
+  const showsAchievements = feedKind === 'all' || feedKind === 'achievements';
 
   const sortFieldOptions =
-    feedKind === 'achievements'
+    feedKind === 'posts'
+      ? [{ value: 'date', label: t('sort.date') }]
+      : feedKind === 'achievements'
       ? [
           { value: 'date', label: t('sort.date') },
           { value: 'rarity', label: t('sort.rarity') },
@@ -225,7 +243,9 @@ function ProfileScreen() {
       'readingSpeed',
     ];
     const achievementOnlyFields = ['rarity', 'points'];
-    if (feedKind === 'achievements' && logOnlyFields.includes(sortBy)) {
+    if (feedKind === 'posts' && sortBy !== 'date') {
+      setSortBy('date');
+    } else if (feedKind === 'achievements' && logOnlyFields.includes(sortBy)) {
       setSortBy('date');
     } else if (feedKind === 'logs' && achievementOnlyFields.includes(sortBy)) {
       setSortBy('date');
@@ -540,11 +560,91 @@ function ProfileScreen() {
     sortDirection,
   ]);
 
+  const {
+    data: postPages,
+    fetchNextPage: fetchNextPosts,
+    hasNextPage: hasNextPosts,
+    isFetchingNextPage: isFetchingNextPosts,
+  } = useInfiniteQuery({
+    queryKey: ['profilePosts', username],
+    queryFn: ({ pageParam }) =>
+      getActivityFeedFn({
+        scope: 'user',
+        username: username as string,
+        // Logs and achievements come from their own endpoints.
+        excludeTypes: 'immersion_log,notable_immersion_session,achievement_unlocked',
+        before: pageParam,
+        limit: 20,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    enabled: Boolean(username && canSeeActivities),
+    staleTime: 60_000,
+  });
+
+  // Other activities use the same search and date filters as achievements, on the client.
+  const { pinnedActivity, filteredPosts } = useMemo(() => {
+    if (!canSeeActivities || !postPages) {
+      return { pinnedActivity: null, filteredPosts: [] as ISocialActivity[] };
+    }
+    const term = searchTerm.trim().toLowerCase();
+    const matches = (activity: ISocialActivity) => {
+      if (term) {
+        const texts = [
+          'content', 'summary', 'description', 'name', 'clubName',
+          'challengeTitle', 'goalTitle', 'mediaTitle',
+        ].map((key) => activity.metadata?.[key]);
+        if (activity.log) {
+          texts.push(
+            activity.log.description,
+            activity.log.media?.title?.contentTitleNative,
+            activity.log.media?.title?.contentTitleEnglish,
+            activity.log.media?.title?.contentTitleRomaji
+          );
+        }
+        const found = texts.some(
+          (text) => typeof text === 'string' && text.toLowerCase().includes(term)
+        );
+        if (!found) return false;
+      }
+      if (!dateRange) return true;
+      const occurredAt = new Date(activity.occurredAt);
+      return occurredAt >= dateRange.startDate && occurredAt <= dateRange.endDate;
+    };
+    const kindMatches = (activity: ISocialActivity) => {
+      if (feedKind === 'all') return true;
+      if (feedKind === 'posts') return activity.type === 'post';
+      if (feedKind === 'logs') {
+        return Boolean(
+          activity.log && (filterType === 'all' || activity.log.type === filterType)
+        );
+      }
+      return false;
+    };
+    const pinned = postPages.pages[0]?.pinned ?? null;
+    return {
+      pinnedActivity: pinned && kindMatches(pinned) && matches(pinned) ? pinned : null,
+      filteredPosts: postPages.pages
+        .flatMap((page) => page.activities)
+        .filter((activity) => feedKind !== 'posts' || activity.type === 'post')
+        .filter(matches)
+        .sort((a, b) => {
+          const diff =
+            new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime();
+          return sortDirection === 'asc' ? -diff : diff;
+        }),
+    };
+  }, [canSeeActivities, postPages, searchTerm, dateRange, sortDirection, feedKind, filterType]);
+  // A pinned log shows above the feed, so it is not repeated in its place.
+  const pinnedLogId = pinnedActivity?.log?._id ?? null;
+
   // Do not sort by a field that only one type has, such as XP or rarity.
   // The other type lacks that field and would move to the end of the list.
   // Sort both types by date to preserve chronological order.
   const unifiedFeed = useMemo<UnifiedFeedItem[]>(() => {
-    const logItems: UnifiedFeedItem[] = displayedLogs.map((log) => ({
+    const logItems: UnifiedFeedItem[] = displayedLogs
+      .filter((log) => log._id !== pinnedLogId)
+      .map((log) => ({
       kind: 'log',
       sortDate: new Date(log.date ?? 0),
       data: log,
@@ -556,6 +656,11 @@ function ProfileScreen() {
         data: a,
       })
     );
+    const postItems: UnifiedFeedItem[] = filteredPosts.map((post) => ({
+      kind: 'post',
+      sortDate: new Date(post.occurredAt),
+      data: post,
+    }));
 
     const getSortValue = (item: UnifiedFeedItem): number | null => {
       if (sortBy === 'date') return item.sortDate.getTime();
@@ -581,6 +686,8 @@ function ProfileScreen() {
         }
       }
 
+      if (item.kind === 'post') return null;
+
       switch (sortBy) {
         case 'rarity':
           return RARITY_ORDER[item.data.achievement.rarity] ?? null;
@@ -591,7 +698,7 @@ function ProfileScreen() {
       }
     };
 
-    return [...logItems, ...achievementItems].sort((a, b) => {
+    return [...logItems, ...achievementItems, ...postItems].sort((a, b) => {
       const valueA = getSortValue(a);
       const valueB = getSortValue(b);
 
@@ -604,14 +711,19 @@ function ProfileScreen() {
       const diff = valueB - valueA;
       return sortDirection === 'asc' ? -diff : diff;
     });
-  }, [displayedLogs, filteredAchievements, sortBy, sortDirection]);
+  }, [displayedLogs, filteredAchievements, filteredPosts, sortBy, sortDirection, pinnedLogId]);
 
   const visibleUnifiedFeed = unifiedFeed.slice(0, visibleActivityCount);
   const hasMoreUnifiedActivity =
-    Boolean(hasNextPage) || visibleUnifiedFeed.length < unifiedFeed.length;
+    Boolean(hasNextPage) ||
+    Boolean(hasNextPosts) ||
+    visibleUnifiedFeed.length < unifiedFeed.length;
 
   const loadMoreUnifiedActivity = async () => {
-    if (hasNextPage) await fetchNextPage();
+    await Promise.all([
+      hasNextPage ? fetchNextPage() : null,
+      hasNextPosts ? fetchNextPosts() : null,
+    ]);
     setVisibleActivityCount((count) => count + limit);
   };
 
@@ -871,7 +983,7 @@ function ProfileScreen() {
 
                   <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                     {/* Type Filter Dropdown (logs only) */}
-                    {feedKind !== 'achievements' && (
+                    {showsLogs && (
                       <div className="dropdown dropdown-end sm:dropdown-start flex-1 sm:flex-none">
                         <div
                           tabIndex={0}
@@ -957,7 +1069,7 @@ function ProfileScreen() {
                     )}
 
                     {/* Category Filter Dropdown (achievements only) */}
-                    {feedKind !== 'logs' && (
+                    {showsAchievements && (
                       <div className="dropdown dropdown-end sm:dropdown-start flex-1 sm:flex-none">
                         <div
                           tabIndex={0}
@@ -1244,8 +1356,8 @@ function ProfileScreen() {
                 )}
 
                 {(dateFilter !== 'all' ||
-                  (feedKind !== 'achievements' && filterType !== 'all') ||
-                  (feedKind !== 'logs' && achievementCategory !== 'all') ||
+                  (showsLogs && filterType !== 'all') ||
+                  (showsAchievements && achievementCategory !== 'all') ||
                   searchTerm ||
                   showUnknownDates ||
                   sortBy !== 'date' ||
@@ -1268,7 +1380,7 @@ function ProfileScreen() {
                       </div>
                     )}
 
-                    {feedKind !== 'achievements' && filterType !== 'all' && (
+                    {showsLogs && filterType !== 'all' && (
                       <div className="badge badge-secondary badge-sm gap-1">
                         Type: {filterType}
                         <button
@@ -1281,7 +1393,7 @@ function ProfileScreen() {
                       </div>
                     )}
 
-                    {feedKind !== 'logs' && achievementCategory !== 'all' && (
+                    {showsAchievements && achievementCategory !== 'all' && (
                       <div className="badge badge-secondary badge-sm gap-1">
                         {t('filters.categoryBadge')}{' '}
                         {t(
@@ -1410,6 +1522,36 @@ function ProfileScreen() {
                   ))}
                 </div>
               )
+            ) : feedKind === 'posts' ? (
+              <>
+                {!pinnedActivity && filteredPosts.length === 0 ? (
+                  <div className="card w-full surface p-4">
+                    <p className="text-center text-base-content/70">
+                      {searchTerm || dateRange
+                        ? t('feed.noPostsMatch')
+                        : t('feed.noPosts')}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {pinnedActivity && (
+                      <ActivityCard activity={pinnedActivity} surface="default" pinned />
+                    )}
+                    {filteredPosts.map((post) => (
+                      <ActivityCard key={post._id} activity={post} surface="default" />
+                    ))}
+                  </div>
+                )}
+                {hasNextPosts && (
+                  <button
+                    className="btn btn-primary w-full sm:btn-wide mt-2 self-center"
+                    onClick={() => void fetchNextPosts()}
+                    disabled={isFetchingNextPosts}
+                  >
+                    {isFetchingNextPosts ? <Spinner size="sm" /> : t('loadMore')}
+                  </button>
+                )}
+              </>
             ) : feedKind === 'logs' ? (
               // Show ONLY logs (original log card rendering)
               <>
@@ -1438,8 +1580,14 @@ function ProfileScreen() {
                       showUnknownDates, backendSortBy, backendSortDirection])}
                   />
                 )}
+                {pinnedActivity && (
+                  <ActivityCard activity={pinnedActivity} surface="default" pinned />
+                )}
                 {logs?.pages ? (
                   groupedLogs.map((entry) => {
+                    if (!entry.isPlaylistGroup && entry.logs[0]._id === pinnedLogId) {
+                      return null;
+                    }
                     const card = entry.isPlaylistGroup ? (
                       <PlaylistBatchCard
                         key={entry.key}
@@ -1494,7 +1642,10 @@ function ProfileScreen() {
             ) : (
               // Show ALL: unified chronological mix
               <>
-                {unifiedFeed.length === 0 ? (
+                {pinnedActivity && (
+                  <ActivityCard activity={pinnedActivity} surface="default" pinned />
+                )}
+                {unifiedFeed.length === 0 && !pinnedActivity ? (
                   <div className="card w-full surface p-4">
                     <p className="text-center text-base-content/70">
                       {t('feed.noActivity')}
@@ -1508,6 +1659,15 @@ function ProfileScreen() {
                           <AchievementFeedItem
                             key={`ach-${item.data.userAchievementId}`}
                             item={item.data as IPendingAchievement}
+                          />
+                        );
+                      }
+                      if (item.kind === 'post') {
+                        return (
+                          <ActivityCard
+                            key={`activity-${item.data._id}`}
+                            activity={item.data}
+                            surface="default"
                           />
                         );
                       }
@@ -1537,7 +1697,8 @@ function ProfileScreen() {
                 )}
                 {logs?.pages &&
                 displayedLogs.length === 0 &&
-                filteredAchievements.length === 0 ? (
+                filteredAchievements.length === 0 &&
+                filteredPosts.length === 0 ? (
                   <div className="card w-full surface p-4">
                     <div className="alert alert-info">
                       <span>{t('feed.noActivityMatch')}</span>

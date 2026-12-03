@@ -12,6 +12,9 @@ import {
   likeActivityComment,
   listActivityComments,
   parseActivityLimit,
+  parseActivityTypes,
+  pinActivity,
+  unpinActivity,
   parseCommentContent,
   parseReaction,
   removeActivityReaction,
@@ -24,6 +27,7 @@ import {
 } from '../services/notifications.service.js';
 import { notifyMentionedUsers } from '../services/mentions.service.js';
 import { canViewActivity } from '../services/socialVisibility.service.js';
+import { ensureLogActivity } from '../services/activityEvents.service.js';
 
 /** Notify users that a comment mentions, if they can see its activity. */
 async function notifyCommentMentions(input: {
@@ -88,10 +92,53 @@ export async function getFeed(
       scope: scope as 'global' | 'following' | 'clubs' | 'user',
       clubId,
       targetUserId: targetUser?._id,
+      types: parseActivityTypes(req.query.types),
+      excludeTypes: parseActivityTypes(req.query.excludeTypes),
       before: req.query.before,
       limit: req.query.limit,
     });
     return res.status(200).json(result);
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function pinActivityHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const activityId = parseObjectId(req.params.activityId);
+    await pinActivity(activityId, res.locals.user);
+    return res.status(200).json({ pinnedActivity: String(activityId) });
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function unpinActivityHandler(
+  _req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    await unpinActivity(res.locals.user._id);
+    return res.status(204).send();
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function ensureLogActivityHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const logId = parseObjectId(req.params.logId);
+    const activity = await ensureLogActivity(logId, res.locals.user._id);
+    return res.status(200).json({ activityId: String(activity._id) });
   } catch (error) {
     return next(error as customError);
   }
@@ -124,6 +171,7 @@ export async function reactToActivity(
         groupKey: `activity_reaction:${String(activity._id)}:${res.locals.user._id.toString()}`,
         meta: {
           username: res.locals.user.username,
+          displayName: res.locals.user.displayName ?? null,
           avatar: res.locals.user.avatar ?? '',
           reaction: reaction.type,
         },
@@ -211,6 +259,7 @@ export async function addComment(
       entityId: String(comment._id),
       meta: {
         username: res.locals.user.username,
+        displayName: res.locals.user.displayName ?? null,
         avatar: res.locals.user.avatar ?? '',
       },
     });
@@ -316,6 +365,7 @@ export async function likeComment(
         groupKey: `activity_comment_like:${String(comment._id)}:${res.locals.user._id.toString()}`,
         meta: {
           username: res.locals.user.username,
+          displayName: res.locals.user.displayName ?? null,
           avatar: res.locals.user.avatar ?? '',
         },
       });

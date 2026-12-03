@@ -45,6 +45,7 @@ import type {
   NameEffect,
   SignatureStat,
 } from '../../types';
+import { displayNameOf } from '../../utils/displayName';
 
 const DEFAULT_COLOR_1 = '#7c3aed';
 const DEFAULT_COLOR_2 = '#ec4899';
@@ -269,7 +270,7 @@ export default function CustomizationSettings() {
                       className={`text-xl font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)] ${previewEffect.className}`}
                       style={previewEffect.style}
                     >
-                      {user?.username}
+                      {displayNameOf(user)}
                     </span>
                     {equippedTitleName && (
                       <span className="badge badge-outline badge-sm border-white/40 bg-black/30 text-white backdrop-blur-sm">

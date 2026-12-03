@@ -35,6 +35,7 @@ import Modal from '../ui/Modal';
 import Spinner from '../ui/Spinner';
 import DatePickerInput from '../ui/DatePickerInput';
 import UserAvatar from '../UserAvatar';
+import { displayNameOf } from '../../utils/displayName';
 
 interface ClubObjectivesProps {
   clubId: string;
@@ -301,7 +302,7 @@ function ParticipantsModal({
                           textClassName="text-xs font-semibold"
                         />
                         <span className="font-medium">
-                          {participant.user.username}
+                          {displayNameOf(participant.user)}
                         </span>
                       </div>
                     </td>

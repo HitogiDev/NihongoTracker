@@ -62,6 +62,7 @@ describe('authentication endpoint boundaries', () => {
     expect(json).toHaveBeenCalledWith({
       _id: 'user-id',
       username: 'tanuki',
+      displayName: null,
       email: 'tanuki@example.com',
       verified: true,
       about: 'Reading every day',

@@ -509,7 +509,9 @@
     "saving": "Saving...",
     "tab": "Profile",
     "avatarTooLarge": "Avatar must be smaller than {{size}}MB",
-    "bannerTooLarge": "Banner must be smaller than {{size}}MB"
+    "bannerTooLarge": "Banner must be smaller than {{size}}MB",
+    "displayName": "Display name",
+    "displayNameTooLong": "Display name must be {{max}} characters or less"
   },
   "profileWidgets": {
     "about": {

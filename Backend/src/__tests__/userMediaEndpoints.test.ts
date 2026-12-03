@@ -75,7 +75,7 @@ describe('user media endpoints', () => {
 
     expect(mocks.reviewFind).toHaveBeenCalledWith({ user: ownerId });
     expect(mocks.reviewCount).toHaveBeenCalledWith({ user: ownerId });
-    expect(chain.populate).toHaveBeenCalledWith('user', 'username avatar');
+    expect(chain.populate).toHaveBeenCalledWith('user', 'username displayName avatar');
     expect(chain.sort).toHaveBeenCalledWith({ createdAt: -1, _id: -1 });
     expect(chain.skip).toHaveBeenCalledWith(10);
     expect(chain.limit).toHaveBeenCalledWith(10);

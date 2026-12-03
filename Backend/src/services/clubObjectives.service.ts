@@ -167,7 +167,7 @@ async function collectiveProgress(
     endDate: objective.endDate,
   });
   const users = await User.find({ _id: { $in: visibleOwnerIds } })
-    .select('_id username avatar')
+    .select('_id username displayName avatar')
     .lean();
   const valueByUser = new Map(
     rows.map((row) => [row._id.toString(), row.value])
@@ -225,7 +225,7 @@ export async function getClubObjectives(
     club: club._id,
     scope: 'club',
   })
-    .populate('creator', 'username avatar')
+    .populate('creator', 'username displayName avatar')
     .sort({ startDate: -1, createdAt: -1 });
   const views = await Promise.all(
     objectives.map((objective) => objectiveView(objective, club, viewerId))

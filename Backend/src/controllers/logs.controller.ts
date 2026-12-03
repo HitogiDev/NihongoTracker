@@ -42,6 +42,7 @@ import {
 import { isRankingAchievementKey } from '../services/achievements/rankingVisibility.js';
 import {
   deleteActivitiesBySource,
+  getLogSocialSummaries,
 } from '../services/activity.service.js';
 import { recordLogActivity } from '../services/activityEvents.service.js';
 import {
@@ -442,6 +443,7 @@ export async function getGlobalFeed(
           mediaTitle: 1,
           user: {
             username: '$user.username',
+            displayName: '$user.displayName',
             avatar: '$user.avatar',
           },
           media: {
@@ -1046,6 +1048,8 @@ export async function getUserLogs(
                 title: 1,
                 contentImage: 1,
                 type: 1,
+                isAdult: 1,
+                isAdultImage: 1,
               },
             },
           ],
@@ -1095,11 +1099,14 @@ export async function getUserLogs(
           time: 1,
           date: 1,
           unknownDate: 1,
+          private: 1,
           tags: 1,
           'media.contentId': 1,
           'media.title': 1,
           'media.contentImage': 1,
           'media.type': 1,
+          'media.isAdult': 1,
+          'media.isAdultImage': 1,
         },
       }
     );
@@ -1108,9 +1115,19 @@ export async function getUserLogs(
 
     if (!logs.length) return res.status(200).json([]);
 
+    // limit=0 loads every log for bulk edits, which do not show social counts.
+    const socialByLog =
+      limit > 0
+        ? await getLogSocialSummaries(
+            userExists._id,
+            logs,
+            viewer?._id
+          )
+        : new Map();
     const normalizedLogs = logs.map((log) => ({
       ...log,
       description: getDescriptionWithMediaFallback(log.description, log.media, log.mediaTitle),
+      social: socialByLog.get(String(log._id)) ?? null,
     }));
 
     return res.status(200).json(normalizedLogs);
@@ -4052,7 +4069,7 @@ export async function getRecentMediaLogs(
           localField: 'user',
           foreignField: '_id',
           as: 'user',
-          pipeline: [{ $project: { username: 1, avatar: 1 } }],
+          pipeline: [{ $project: { username: 1, displayName: 1, avatar: 1 } }],
         },
       },
       { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },

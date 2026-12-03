@@ -7,9 +7,10 @@ import {
   Flag,
   Gamepad2,
   Headphones,
-  Heart,
   MessageCircle,
   Pencil,
+  Pin,
+  PinOff,
   Trash2,
   Tv,
   Video,
@@ -21,13 +22,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import {
-  removeActivityReactionFn,
-  setActivityReactionFn,
-} from "../../api/activitiesApi";
 import { deletePostFn } from "../../api/postsApi";
+import { pinActivityFn, unpinActivityFn } from "../../api/activitiesApi";
+import LogCard from "../LogCard";
 import {
-  ActivityReactionType,
   IPostActivityMetadata,
   IPostDecoration,
   IPostImage,
@@ -50,19 +48,21 @@ import { getMediaTypeClasses } from "../../constants/mediaColors";
 import { getLogTypeLabelKey } from "../../utils/logTypes";
 import UserAvatar from "../UserAvatar";
 import ActivityComments from "./ActivityComments";
+import FeedCard from "./FeedCard";
+import SocialActions from "./SocialActions";
+import { invalidateSocialQueries } from "../../utils/socialQueries";
+import { hasEnthusiastAccess } from "../../utils/premiumAccess";
 import { useUserDataStore } from "../../store/userData";
 import { useDateFormatting } from "../../hooks/useDateFormatting";
+import { displayNameOf } from '../../utils/displayName';
 
 interface ActivityCardProps {
   activity: ISocialActivity;
   highlighted?: boolean;
   surface?: 'muted' | 'default';
+  /** The activity is pinned to the top of its author's profile. */
+  pinned?: boolean;
 }
-
-const ACTIVITY_SURFACE_CLASSES = {
-  muted: 'surface-muted',
-  default: 'surface',
-} as const;
 
 interface ExpandableActivityTextProps {
   text: string;
@@ -211,6 +211,7 @@ export default function ActivityCard({
   activity,
   highlighted = false,
   surface = 'muted',
+  pinned = false,
 }: ActivityCardProps) {
   const { t } = useTranslation("social");
   const { t: tCommon } = useTranslation("common");
@@ -236,7 +237,17 @@ export default function ActivityCard({
     onSuccess: async () => {
       setConfirmingDelete(false);
       toast.success(t("posts.deleted"));
-      await queryClient.invalidateQueries({ queryKey: ["socialActivities"] });
+      await invalidateSocialQueries(queryClient);
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error)),
+  });
+  const canPin = hasEnthusiastAccess(currentUser);
+  const pinMutation = useMutation({
+    mutationFn: () =>
+      pinned ? unpinActivityFn() : pinActivityFn(activity._id),
+    onSuccess: async () => {
+      toast.success(t(pinned ? "posts.unpinnedToast" : "posts.pinnedToast"));
+      await invalidateSocialQueries(queryClient);
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
   });
@@ -245,24 +256,6 @@ export default function ActivityCard({
     (expanded: boolean) => setDescriptionExpanded(expanded),
     [],
   );
-  const reactionMutation = useMutation({
-    mutationFn: async (type: ActivityReactionType) => {
-      if (activity.currentReaction === type) {
-        await removeActivityReactionFn(activity._id);
-        return;
-      }
-
-      await setActivityReactionFn(activity._id, type);
-    },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["socialActivities"] }),
-        queryClient.invalidateQueries({ queryKey: ["mediaCommunity"] }),
-      ]);
-    },
-    onError: (error) => toast.error(getApiErrorMessage(error)),
-  });
-
   const mediaTitle = metadataString(activity, "mediaTitle");
   const summary = metadataString(activity, "summary");
   const description = metadataString(activity, "description");
@@ -395,78 +388,56 @@ export default function ActivityCard({
       ? Boolean(activity.metadata?.isAdultImage)
       : Boolean(activity.metadata?.isAdult));
   const hasMediaCover = Boolean(mediaImage && linkedMediaPath && !post);
-  const expandedWithMedia = descriptionExpanded && hasMediaCover;
   const commentsId = `activity-${activity._id}-comments`;
-  const showCommentsButton = activity.commentCount > 0 || activity.canComment !== false;
 
-  const renderMediaCover = (className: string) =>
-    mediaImage && linkedMediaPath ? (
-      <Link
-        to={linkedMediaPath}
-        className={className}
-        aria-label={mediaTitle || activityCopy.subject}
-      >
-        <img
-          src={mediaImage}
-          alt={mediaTitle || activityCopy.subject}
-          loading="lazy"
-          className={`h-full w-full object-cover ${
-            shouldBlurMedia ? "blur-md" : ""
-          }`}
-        />
-      </Link>
-    ) : null;
+  // Log activities show the same card as the profile log list, built from the current log.
+  if (isImmersionActivity && activity.log) {
+    return (
+      <LogCard
+        log={activity.log}
+        user={activity.actor.deleted ? undefined : activity.actor.username}
+        actor={activity.actor}
+        social={{
+          activityId: activity._id,
+          likes: activity.reactionCounts.like ?? 0,
+          commentCount: activity.commentCount,
+          currentReaction: activity.currentReaction,
+          canComment: activity.canComment !== false,
+        }}
+        pinned={pinned}
+        domId={`activity-${activity._id}`}
+        highlighted={highlighted}
+        surface={surface}
+      />
+    );
+  }
 
   return (
     <div className="space-y-3">
-      <div
-        className={frameStyle ? "rounded-box" : "contents"}
-        style={frameStyle ?? undefined}
-      >
-      <article
+      <FeedCard
         id={`activity-${activity._id}`}
-        className={`card card-sm ${ACTIVITY_SURFACE_CLASSES[surface]} relative shadow-sm overflow-visible transition-shadow duration-300 hover:shadow-lg ${highlighted ? "ring-2 ring-primary" : ""}`}
+        surface={surface}
+        highlighted={highlighted}
+        frameStyle={frameStyle}
+        backgroundStyle={backgroundStyle}
+        expanded={descriptionExpanded}
+        cover={
+          hasMediaCover && linkedMediaPath
+            ? {
+                src: mediaImage,
+                href: linkedMediaPath,
+                alt: mediaTitle || activityCopy.subject,
+                blur: shouldBlurMedia,
+              }
+            : null
+        }
       >
-        {backgroundStyle && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-box"
-            style={backgroundStyle}
-          />
-        )}
-        <div
-          className={
-            expandedWithMedia
-              ? "relative flow-root"
-              : hasMediaCover
-                ? "relative grid min-h-36 grid-cols-[5.75rem_minmax(0,1fr)] sm:grid-cols-[6.5rem_minmax(0,1fr)]"
-                : "relative"
-          }
-        >
-          {!expandedWithMedia &&
-            renderMediaCover(
-              "relative min-h-36 overflow-hidden rounded-l-box bg-base-300",
-            )}
-
-          <div
-            className={
-              expandedWithMedia
-                ? "flow-root min-w-0 p-3 sm:p-4"
-                : "card-body min-w-0 gap-0 p-3 sm:p-4"
-            }
-          >
-            {expandedWithMedia &&
-              renderMediaCover(
-                "float-left mb-3 mr-4 h-56 w-28 overflow-hidden rounded-box bg-base-300 ring-1 ring-base-content/10 sm:h-64 sm:w-36",
-              )}
             <header className="flex min-w-0 items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
-                {!hasMediaCover && (
-                  <Link
-                    to={`/user/${encodeURIComponent(activity.actor.username)}`}
-                    className="shrink-0"
-                  >
-                    <div className="avatar">
+                {!hasMediaCover &&
+                  (activity.actor.deleted ? (
+                    <span className="shrink-0">
+                      <div className="avatar">
                       <UserAvatar
                         username={activity.actor.username}
                         avatar={activity.actor.avatar}
@@ -476,14 +447,36 @@ export default function ActivityCard({
                         textClassName="text-xs font-semibold"
                       />
                     </div>
+                    </span>
+                  ) : (
+                    <Link
+                      to={`/user/${encodeURIComponent(activity.actor.username)}`}
+                      className="shrink-0"
+                    >
+                      <div className="avatar">
+                      <UserAvatar
+                        username={activity.actor.username}
+                        avatar={activity.actor.avatar}
+                        containerClassName="h-8 w-8 overflow-hidden rounded-full"
+                        imageClassName="h-full w-full object-cover"
+                        fallbackClassName="flex h-full w-full items-center justify-center bg-base-300"
+                        textClassName="text-xs font-semibold"
+                      />
+                    </div>
+                    </Link>
+                  ))}
+                {activity.actor.deleted ? (
+                  <span className="min-w-0 truncate text-sm font-semibold text-base-content/70">
+                    {displayNameOf(activity.actor)}
+                  </span>
+                ) : (
+                  <Link
+                    to={`/user/${encodeURIComponent(activity.actor.username)}`}
+                    className="link link-hover min-w-0 truncate text-sm font-semibold text-primary"
+                  >
+                    {displayNameOf(activity.actor)}
                   </Link>
                 )}
-                <Link
-                  to={`/user/${encodeURIComponent(activity.actor.username)}`}
-                  className="link link-hover min-w-0 truncate text-sm font-semibold text-primary"
-                >
-                  {activity.actor.username}
-                </Link>
               </div>
               <div
                 className="tooltip tooltip-left md:tooltip-top shrink-0"
@@ -564,6 +557,12 @@ export default function ActivityCard({
                     {typeLabel}
                   </span>
                 )}
+                {pinned && (
+                  <span className="badge badge-soft badge-primary badge-sm gap-1">
+                    <Pin className="h-3 w-3" />
+                    {t("posts.pinned")}
+                  </span>
+                )}
                 {activity.importance === "important" && (
                   <span className="badge badge-soft badge-warning badge-sm gap-1">
                     <Star className="h-3 w-3" />
@@ -576,13 +575,48 @@ export default function ActivityCard({
                   </span>
                 )}
                 {post?.editedAt && (
-                  <span className="text-xs text-base-content/50">
+                  <span className="text-xs text-base-content/70">
                     {t("posts.edited")}
                   </span>
                 )}
               </div>
 
               <div className="card-actions ml-auto items-center gap-0">
+                {post && isOwnActivity && (pinned || canPin) && (
+                  <Button
+                    appearance="ghost"
+                    size="sm"
+                    shape="square"
+                    className="text-base-content/60"
+                    aria-label={t(pinned ? "posts.unpin" : "posts.pin")}
+                    title={t(pinned ? "posts.unpin" : "posts.pin")}
+                    disabled={pinMutation.isPending}
+                    onClick={() => pinMutation.mutate()}
+                  >
+                    {pinned ? (
+                      <PinOff className="h-4 w-4" />
+                    ) : (
+                      <Pin className="h-4 w-4" />
+                    )}
+                  </Button>
+                )}
+                {post && isOwnActivity && !pinned && !canPin && (
+                  <span
+                    className="tooltip tooltip-left"
+                    data-tip={t("posts.pinLocked")}
+                  >
+                    <Button
+                      appearance="ghost"
+                      size="sm"
+                      shape="square"
+                      className="text-base-content/60"
+                      aria-label={t("posts.pinLocked")}
+                      disabled
+                    >
+                      <Pin className="h-4 w-4" />
+                    </Button>
+                  </span>
+                )}
                 {post && isOwnActivity && (
                   <Button
                     appearance="ghost"
@@ -609,53 +643,19 @@ export default function ActivityCard({
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 )}
-                {showCommentsButton && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm gap-1 px-2 text-base-content/70"
-                    aria-controls={commentsId}
-                    aria-expanded={commentsOpen}
-                    disabled={!currentUser}
-                    onClick={() => setCommentsOpen((open) => !open)}
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    {activity.commentCount > 0 && (
-                      <span>{activity.commentCount}</span>
-                    )}
-                    <span className="sr-only">{t("comments.show")}</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={
-                    activity.currentReaction === "like"
-                      ? "btn btn-primary btn-sm gap-1 px-2"
-                      : "btn btn-ghost btn-sm gap-1 px-2 text-base-content/70"
-                  }
-                  aria-label={t("reactions.like")}
-                  aria-pressed={activity.currentReaction === "like"}
-                  title={t("reactions.like")}
-                  disabled={reactionMutation.isPending || !currentUser}
-                  onClick={() => reactionMutation.mutate("like")}
-                >
-                  <Heart
-                    className="h-4 w-4"
-                    fill={
-                      activity.currentReaction === "like"
-                        ? "currentColor"
-                        : "none"
-                    }
-                  />
-                  {(activity.reactionCounts.like ?? 0) > 0 && (
-                    <span>{activity.reactionCounts.like}</span>
-                  )}
-                </button>
+                <SocialActions
+                  activityId={activity._id}
+                  likes={activity.reactionCounts.like ?? 0}
+                  commentCount={activity.commentCount}
+                  currentReaction={activity.currentReaction}
+                  canComment={activity.canComment !== false}
+                  commentsOpen={commentsOpen}
+                  commentsId={commentsId}
+                  onToggleComments={() => setCommentsOpen((open) => !open)}
+                />
               </div>
             </div>
-          </div>
-        </div>
-      </article>
-      </div>
+      </FeedCard>
 
       {commentsOpen && (
         <div id={commentsId} className="pl-3 sm:pl-6">

@@ -16,13 +16,6 @@
   "activity": {
     "title": "Immersion Activity"
   },
-  "socialActivity": {
-    "title": "{{username}}'s Activity",
-    "empty": "No activity yet.",
-    "loadError": "Could not load this activity feed.",
-    "retry": "Retry",
-    "loadMore": "Load more"
-  },
   "social": {
     "follow": "Follow",
     "unfollow": "Unfollow",
@@ -97,6 +90,9 @@
     "all": "All activity",
     "logs": "Logs",
     "achievements": "Achievements",
+    "posts": "Posts",
+    "noPosts": "No posts yet",
+    "noPostsMatch": "No posts match your search criteria",
     "noLogs": "No logs available",
     "noLogsMatch": "No logs match your search criteria",
     "noActivity": "No activity yet",
@@ -184,7 +180,6 @@
   },
   "tabs": {
     "overview": "Overview",
-    "activity": "Activity",
     "stats": "Stats",
     "immersionList": "Immersion List",
     "lists": "Lists",

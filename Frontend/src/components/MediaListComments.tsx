@@ -11,6 +11,7 @@ import {
   getMediaListCommentsFn,
 } from '../api/listsApi';
 import UserAvatar from './UserAvatar';
+import { displayNameOf } from '../utils/displayName';
 
 interface MediaListCommentsProps {
   listId: string;
@@ -128,7 +129,7 @@ function MediaListComments({
                       to={`/user/${comment.user.username}`}
                       className="font-medium hover:underline"
                     >
-                      {comment.user.username}
+                      {displayNameOf(comment.user)}
                     </Link>
                     {comment.createdAt && (
                       <span className="text-xs text-base-content/70">

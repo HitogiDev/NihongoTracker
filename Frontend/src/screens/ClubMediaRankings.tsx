@@ -8,6 +8,7 @@ import { OutletClubMediaContextType } from '../types';
 import { useState } from 'react';
 import UserAvatar from '../components/UserAvatar';
 import { useTranslation } from 'react-i18next';
+import { displayNameOf } from '../utils/displayName';
 
 export default function ClubMediaRankings() {
   const { t } = useTranslation('clubs');
@@ -147,7 +148,7 @@ export default function ClubMediaRankings() {
                       </div>
                       <div>
                         <h4 className="font-semibold">
-                          {ranking.user.username}
+                          {displayNameOf(ranking.user)}
                         </h4>
                         <div className="flex gap-4 text-xs text-base-content/70">
                           <span>{ranking.totalLogs} logs</span>

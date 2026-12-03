@@ -49,6 +49,7 @@ import { MentionButton } from '../mentions/MentionPicker';
 import { formatRelativeDateInTimezone } from '../../utils/timezone';
 import Spinner from '../ui/Spinner';
 import UserAvatar from '../UserAvatar';
+import { displayNameOf } from '../../utils/displayName';
 
 interface ActivityCommentsProps {
   activityId: string;
@@ -621,7 +622,7 @@ export default function ActivityComments({
                               to={`/user/${encodeURIComponent(comment.user.username)}`}
                               className="link link-hover font-semibold text-primary"
                             >
-                              {comment.user.username}
+                              {displayNameOf(comment.user)}
                             </Link>
                             {comment.editedAt && (
                               <span>{t('comments.edited')}</span>
@@ -634,7 +635,7 @@ export default function ActivityComments({
                             to={`/user/${encodeURIComponent(comment.user.username)}`}
                             className="link link-hover font-semibold text-primary"
                           >
-                            {comment.user.username}
+                            {displayNameOf(comment.user)}
                           </Link>
                           {comment.editedAt && (
                             <span>{t('comments.edited')}</span>

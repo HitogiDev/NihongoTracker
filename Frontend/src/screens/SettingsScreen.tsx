@@ -151,6 +151,7 @@ import {
   Film,
   X,
 } from 'lucide-react';
+import { DISPLAY_NAME_MAX_LENGTH, displayNameLength } from '../utils/displayName';
 
 const ABOUT_MAX_LENGTH = 2000;
 const DAY_START_HOURS = Array.from({ length: 13 }, (_, hour) => hour);
@@ -504,6 +505,7 @@ function SettingsScreen() {
   );
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
   const [username, setUsername] = useState(user?.username || '');
+  const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [discordId, setDiscordId] = useState(user?.discordId || '');
   const aboutRef = useRef(user?.about || '');
   const [aboutPreviewText, setAboutPreviewText] = useState(user?.about || '');
@@ -850,6 +852,7 @@ function SettingsScreen() {
     if (user && !isInitialized) {
       setDiscordId(user.discordId || '');
       setUsername(user.username || '');
+      setDisplayName(user.displayName || '');
       setBlurAdult(user.settings?.blurAdultContent || false);
       setHideAdultFromSearch(user.settings?.hideAdultFromSearch ?? false);
       setHideUnmatchedAlert(user.settings?.hideUnmatchedLogsAlert || false);
@@ -1790,6 +1793,14 @@ function SettingsScreen() {
     e.preventDefault();
     const formData = new FormData();
 
+    if (displayName.trim() !== (user?.displayName ?? '')) {
+      if (displayNameLength(displayName) > DISPLAY_NAME_MAX_LENGTH) {
+        toast.error(t('profile.displayNameTooLong', { max: DISPLAY_NAME_MAX_LENGTH }));
+        return;
+      }
+      formData.append('displayName', displayName.trim());
+    }
+
     const storedAbout = user?.about ?? '';
     if (aboutRef.current !== storedAbout) {
       formData.append('about', aboutRef.current);
@@ -2574,6 +2585,19 @@ function SettingsScreen() {
                     </div>
 
                     <form onSubmit={handleUpdateProfile} className="space-y-8">
+                      <Field
+                        label={t('profile.displayName')}
+                        aside={`${displayNameLength(displayName)}/${DISPLAY_NAME_MAX_LENGTH}`}
+                      >
+                        <input
+                          type="text"
+                          className="input w-full focus:input-primary"
+                          placeholder={user?.username}
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                        />
+                      </Field>
+
                       <Field
                         label={t('profile.about')}
                         aside={t('profile.markdownSupported')}

@@ -5,11 +5,14 @@ import {
   addComment,
   deleteComment,
   editComment,
+  ensureLogActivityHandler,
   getComments,
   getFeed,
   likeComment,
+  pinActivityHandler,
   reactToActivity,
   unlikeComment,
+  unpinActivityHandler,
   unreactToActivity,
 } from '../controllers/activity.controller.js';
 
@@ -27,6 +30,9 @@ const commentRateLimit = socialRateLimit({
 
 router.use(protect);
 router.get('/', getFeed);
+router.post('/logs/:logId', reactionRateLimit, ensureLogActivityHandler);
+router.delete('/pin', reactionRateLimit, unpinActivityHandler);
+router.put('/:activityId/pin', reactionRateLimit, pinActivityHandler);
 router.put('/:activityId/reaction', reactionRateLimit, reactToActivity);
 router.delete('/:activityId/reaction', reactionRateLimit, unreactToActivity);
 router.get('/:activityId/comments', getComments);

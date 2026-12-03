@@ -411,6 +411,7 @@ export async function searchAdminLogs(
                 _id: 1,
                 user: 1,
                 username: '$userDoc.username',
+                displayName: '$userDoc.displayName',
                 type: 1,
                 description: 1,
                 episodes: 1,

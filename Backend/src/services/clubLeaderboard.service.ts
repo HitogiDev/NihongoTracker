@@ -49,7 +49,7 @@ export async function getClubLeaderboard(input: {
     ...(input.scope === 'club-media' ? { media: input.club.currentMedia } : {}),
   });
   const users = await User.find({ _id: { $in: visibleMemberIds } })
-    .select('_id username avatar stats.userLevel')
+    .select('_id username displayName avatar stats.userLevel')
     .lean();
   const valueByUser = new Map(
     rows.map((row) => [row._id.toString(), row.value])

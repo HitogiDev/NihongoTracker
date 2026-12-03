@@ -9,6 +9,14 @@ import {
   CreateActivityInput,
   createActivity,
 } from './activity.service.js';
+import Log from '../models/log.model.js';
+import User from '../models/user.model.js';
+import { MediaBase } from '../models/media.model.js';
+import { apiError } from '../i18n/errorCodes.js';
+import {
+  canViewActivity,
+  canViewUserSocialCategory,
+} from './socialVisibility.service.js';
 
 function asObjectId(value: unknown): Types.ObjectId {
   return value as Types.ObjectId;
@@ -72,6 +80,50 @@ export async function recordLogActivity(
 ) {
   const input = buildLogActivityInput(log, user, mediaTitle);
   return input ? createActivity(input) : null;
+}
+
+/**
+ * Return the feed activity of a log, and create it when the log has none.
+ * Older logs and imports have no activity until someone likes, comments on, or pins them.
+ * The activity keeps the log date, so it does not move to the top of the feeds.
+ */
+export async function ensureLogActivity(
+  logId: Types.ObjectId,
+  viewerId: Types.ObjectId
+) {
+  const log = await Log.findById(logId);
+  if (!log) throw apiError('log.notFound', 404, 'Log not found');
+  const owner = await User.findById(log.user).select('settings');
+  if (!owner) throw apiError('log.notFound', 404, 'Log not found');
+  const isOwner = log.user.equals(viewerId);
+  if (
+    !isOwner &&
+    (log.private ||
+      !(await canViewUserSocialCategory({
+        ownerId: owner._id,
+        viewerId,
+        settings: owner.settings,
+        category: 'immersionActivity',
+      })))
+  ) {
+    throw apiError('log.notFound', 404, 'Log not found');
+  }
+  const media = log.mediaId
+    ? await MediaBase.findOne({ contentId: log.mediaId }).select('title').lean()
+    : null;
+  const mediaTitle =
+    media?.title?.contentTitleEnglish ||
+    media?.title?.contentTitleRomaji ||
+    media?.title?.contentTitleNative ||
+    log.mediaTitle;
+  const activity = await recordLogActivity(log, owner, mediaTitle);
+  if (!activity) {
+    throw apiError('activity.unavailable', 400, 'This log cannot appear in the feed');
+  }
+  if (!isOwner && !(await canViewActivity(activity, viewerId))) {
+    throw apiError('log.notFound', 404, 'Log not found');
+  }
+  return activity;
 }
 
 export async function recordAchievementActivity(

@@ -211,7 +211,7 @@ export async function getMediaRequests(
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
-        .populate('user', 'username avatar')
+        .populate('user', 'username displayName avatar')
         .populate('reviewedBy', 'username')
         .lean(),
       MediaRequest.countDocuments(query),

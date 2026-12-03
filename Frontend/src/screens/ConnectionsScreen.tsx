@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { getConnectionsFn } from "../api/trackerApi";
 import { useState } from "react";
 import { getAvatarInitials } from "../utils/avatar";
+import { displayNameOf } from '../utils/displayName';
 
 interface ConnectionsScreenProps {
   direction: "followers" | "following";
@@ -80,7 +81,7 @@ export default function ConnectionsScreen({
                       to={`/user/${encodeURIComponent(person.username)}`}
                       className="link link-hover font-medium"
                     >
-                      {person.username}
+                      {displayNameOf(person)}
                     </Link>
                   </div>
                 </li>

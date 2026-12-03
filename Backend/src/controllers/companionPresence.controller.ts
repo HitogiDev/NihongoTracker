@@ -40,7 +40,7 @@ export async function getFriendsCompanionPresence(_req: Request, res: Response) 
 
   const active = await CompanionPresence.find({ owner: { $in: mutualIds }, active: true, expiresAt: { $gt: new Date() } }).lean();
   const owners = await User.find({ _id: { $in: active.map((item) => item.owner) } })
-    .select('username avatar patreon customization settings.socialPrivacy').lean();
+    .select('username displayName avatar patreon customization settings.socialPrivacy').lean();
   const ownerMap = new Map(owners.map((user) => [user._id.toString(), user]));
   const results = active.flatMap((presence) => {
     const user = ownerMap.get(presence.owner.toString());

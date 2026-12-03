@@ -272,6 +272,9 @@
     "invalidClubId": "That club ID is invalid",
     "invalidCursor": "That feed cursor is invalid",
     "invalidScope": "That feed scope is invalid",
+    "invalidType": "That activity type is invalid",
+    "pinTierRequired": "Pinning to your profile requires an Enthusiast or Consumer membership",
+    "unavailable": "This log cannot appear in the feed",
     "invalidReaction": "Choose a supported reaction",
     "notFound": "Activity not found",
     "clubMembershipRequired": "You must be a member to view this club feed",
@@ -336,7 +339,9 @@
     "usernameInvalid": "Username can only contain letters, numbers and underscores",
     "usernameLength": "Your username must be between 1 and 20 characters",
     "usernameRequired": "username is required",
-    "usernameTaken": "That username is already taken"
+    "usernameTaken": "That username is already taken",
+    "displayNameInvalid": "Invalid display name",
+    "displayNameTooLong": "Display name must be 32 characters or less"
   },
   "post": {
     "disabled": "Posts are not available yet",

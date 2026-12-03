@@ -27,6 +27,7 @@ import { useUserDataStore } from '../store/userData';
 import { renderMarkdownWithSpoilers } from '../utils/markdown';
 import MarkdownContent from '../components/ui/MarkdownContent';
 import { useTranslation } from 'react-i18next';
+import { displayNameOf } from '../utils/displayName';
 
 function getMediaTitle(mediaTitle?: {
   contentTitleEnglish?: string;
@@ -268,7 +269,7 @@ function ReviewDetailScreen() {
                 to={`/user/${review.user.username}`}
                 className="link link-hover font-semibold text-neutral-content"
               >
-                {review.user.username}
+                {displayNameOf(review.user)}
               </Link>
             </p>
           </div>

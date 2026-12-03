@@ -67,6 +67,7 @@ import { isMobileApp } from '../utils/nativeRuntime';
 import { useNativePageState } from '../native/useNativePageState';
 import { useStartSession } from '../native/useStartSession';
 import StartSessionModal from './StartSessionModal';
+import { displayNameOf } from '../utils/displayName';
 
 type DashboardActivityScope = Exclude<ActivityFeedScope, 'user'>;
 type DashboardLayout = 'classic' | 'compact';
@@ -564,7 +565,7 @@ function Dashboard() {
 
       {isMobileApp() && <div className="space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0"><p className="text-sm text-base-content/70">{t('dashboard.welcomeBack')}</p><h2 className="truncate text-2xl font-bold">{user.username}</h2></div>
+          <div className="min-w-0"><p className="text-sm text-base-content/70">{t('dashboard.welcomeBack')}</p><h2 className="truncate text-2xl font-bold">{displayNameOf(user)}</h2></div>
           <span className="badge badge-secondary gap-1"><Flame className="h-4 w-4" />{streak}</span>
         </div>
         <div className="space-y-2">
@@ -602,7 +603,7 @@ function Dashboard() {
             {t('dashboard.welcomeBack')}
           </p>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-base-content">
-            {user.username}
+            {displayNameOf(user)}
           </h1>
           <p className="text-base-content/70 mt-1">{t(greetingKey)}</p>
           <div

@@ -18,6 +18,7 @@ import { OutletClubMediaContextType } from '../../types';
 import { getAverageColorFn } from '../../api/trackerApi';
 import { useUserDataStore } from '../../store/userData';
 import { useTranslation } from 'react-i18next';
+import { displayNameOf } from '../../utils/displayName';
 
 const getMediaTypeIcon = (type: string) => {
   switch (type.toLowerCase()) {
@@ -233,7 +234,7 @@ export default function ClubMediaHeader() {
               </h1>
 
               <p className="text-base-content/90 text-lg mb-6">
-                {club.name} • Added by {media.addedBy.username}
+                {club.name} • Added by {displayNameOf(media.addedBy)}
               </p>
 
               {media.description && (

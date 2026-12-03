@@ -1,14 +1,24 @@
 import Spinner from './ui/Spinner';
 import DropdownSelect from './ui/DropdownSelect';
 import { isMobileApp } from '../utils/nativeRuntime';
-import OfflineImage from './OfflineImage';
+import FeedCard from './social/FeedCard';
+import SocialActions from './social/SocialActions';
+import ActivityComments from './social/ActivityComments';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import { useMutation } from '@tanstack/react-query';
 import Field from './ui/Field';
 import DatePickerInput from './ui/DatePickerInput';
 import { Link } from 'react-router-dom';
-import { ILog, IUpdateLogRequest } from '../types';
+import type { ILog, ILogSocial, IUpdateLogRequest } from '../types';
+import UserAvatar from './UserAvatar';
+import {
+  ensureLogActivityFn,
+  pinActivityFn,
+  unpinActivityFn,
+} from '../api/activitiesApi';
+import { invalidateSocialQueries } from '../utils/socialQueries';
+import { hasEnthusiastAccess } from '../utils/premiumAccess';
 
 import {
   Trash,
@@ -30,6 +40,8 @@ import {
   Share2,
   Tag,
   X,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 
 import {
@@ -66,6 +78,7 @@ import {
   type VnRouteChoice,
 } from '../utils/vnRoutes';
 import { MEDIA_TYPE_CLASSES } from '../constants/mediaColors';
+import { displayNameOf } from '../utils/displayName';
 
 /**
  * Module scope, so the label is a key into `common:mediaTypes` rather than
@@ -164,16 +177,33 @@ function extractTagIds(tags?: ILog['tags']): string[] {
     .filter((id): id is string => Boolean(id));
 }
 
+interface LogCardProps {
+  log: ILog;
+  /** The username of the log owner. */
+  user?: string;
+  selectionMode?: boolean;
+  /** Show the owner above the title, as in the global feed. */
+  actor?: { username: string; avatar?: string; deleted?: boolean };
+  /** Replace `log.social`, for example with the counts of a feed activity. */
+  social?: ILogSocial | null;
+  pinned?: boolean;
+  domId?: string;
+  highlighted?: boolean;
+  surface?: 'default' | 'muted';
+}
+
 function LogCard({
   log,
   user: logUser,
   selectionMode = false,
-}: {
-  log: ILog;
-  user?: string;
-  selectionMode?: boolean;
-}) {
-  const { t } = useTranslation(['logs', 'common', 'nav']);
+  actor,
+  social: socialOverride,
+  pinned = false,
+  domId,
+  highlighted = false,
+  surface = 'default',
+}: LogCardProps) {
+  const { t } = useTranslation(['logs', 'common', 'nav', 'social']);
   const vt = useValidationText();
   const {
     description,
@@ -212,6 +242,8 @@ function LogCard({
   const editModalRef = useRef<HTMLDialogElement>(null);
   const { t: nt } = useTranslation('nav');
   const [nativeEditDirty, setNativeEditDirty] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [createdActivityId, setCreatedActivityId] = useState<string | null>(null);
   const [discardEditOpen, setDiscardEditOpen] = useState(false);
   const requestEditClose = () => {
     if (isMobileApp() && nativeEditDirty) setDiscardEditOpen(true);
@@ -286,6 +318,7 @@ function LogCard({
         },
       });
       queryClient.invalidateQueries({ queryKey: ['dailyGoals'] });
+      void invalidateSocialQueries(queryClient);
       toast.success(t('toast.deleted'));
       deleteModalRef.current?.close();
     },
@@ -308,6 +341,7 @@ function LogCard({
         },
       });
       queryClient.invalidateQueries({ queryKey: ['dailyGoals'] });
+      void invalidateSocialQueries(queryClient);
       toast.success(t('toast.updated'));
       setNativeEditDirty(false);
       editModalRef.current?.close();
@@ -628,135 +662,235 @@ function LogCard({
   }
 
   const typeBadge = (
-    <div className={`native-log-type badge badge-outline ${typeConfig.color} gap-1 shrink-0`}>
+    <span className={`native-log-type badge badge-soft badge-sm gap-1 shrink-0 ${typeConfig.bgColor} ${typeConfig.color}`}>
       <TypeIcon className="w-3 h-3 shrink-0" />
-      <span className="text-xs font-medium">{typeLabel}</span>
-    </div>
+      {typeLabel}
+    </span>
   );
+
+  const social = socialOverride !== undefined ? socialOverride : log.social;
+  const activityId = social?.activityId ?? createdActivityId;
+  const commentsId = `log-${log._id}-comments`;
+
+  // Older logs and imports get their feed activity on the first like, comment, or pin.
+  async function ensureActivityId() {
+    if (activityId) return activityId;
+    const result = await ensureLogActivityFn(log._id);
+    setCreatedActivityId(result.activityId);
+    return result.activityId;
+  }
+
+  const canPin = isOwner && Boolean(social) && (pinned || hasEnthusiastAccess(user));
+  const pinLocked = isOwner && Boolean(social) && !pinned && !hasEnthusiastAccess(user);
+  const { mutate: togglePin, isPending: pinPending } = useMutation({
+    mutationFn: async () => {
+      if (pinned) return unpinActivityFn();
+      return pinActivityFn(await ensureActivityId());
+    },
+    onSuccess: () => {
+      toast.success(t(pinned ? 'social:posts.unpinnedToast' : 'social:posts.pinnedToast'));
+      void invalidateSocialQueries(queryClient);
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error)),
+  });
+
+  const { mutate: openComments, isPending: openingComments } = useMutation({
+    mutationFn: ensureActivityId,
+    onSuccess: () => setCommentsOpen(true),
+    onError: (error) => toast.error(getApiErrorMessage(error)),
+  });
+  function toggleComments() {
+    if (commentsOpen) setCommentsOpen(false);
+    else if (activityId) setCommentsOpen(true);
+    else if (!openingComments) openComments();
+  }
+  const mediaHref =
+    media && typeof media === 'object' && media.contentId && media.type
+      ? `/${encodeURIComponent(media.type)}/${media.contentId}${logUser ? `/${encodeURIComponent(logUser)}` : ''}`
+      : null;
+  const blurCover =
+    Boolean(user?.settings?.blurAdultContent ?? true) &&
+    (media?.type === 'vn' ? Boolean(media?.isAdultImage) : Boolean(media?.isAdult));
+  const cover =
+    mediaHref && media?.contentImage
+      ? { src: media.contentImage, href: mediaHref, alt: logTitle, blur: blurCover }
+      : null;
 
   return (
     <>
-      <article
-        className={`native-log-card card bg-base-100 shadow-sm hover:shadow-lg transition-all duration-300 border ${typeConfig.borderColor} group rounded-t-none`}
-        role="article"
-        aria-label={`Log entry: ${logTitle}`}
+      <div className="space-y-3">
+      <FeedCard
+        id={domId}
+        surface={surface}
+        highlighted={highlighted}
+        className="native-log-card group"
+        ariaLabel={`Log entry: ${logTitle}`}
+        cover={cover}
       >
-        <div className={`h-1 w-full ${typeConfig.accentColor}`}></div>
-
-        <div className="card-body p-4 space-y-3">
-          {log.offlineStatus && (
-            <span className="badge badge-warning badge-sm">{t(`nav:offline.${log.offlineStatus}`)}</span>
-          )}
-          <header className="flex justify-between gap-3">
-            <div className="flex items-start gap-3 flex-1 min-w-0">
-              {isMobileApp() && media?.contentImage && <OfflineImage src={media.contentImage} alt="" className="h-16 w-12 shrink-0 rounded-box object-cover" />}
-              {!isMobileApp() && typeBadge}
-
-              <div className="min-w-0 flex-1">
-                {isMobileApp() && <div className="mb-2">{typeBadge}</div>}
-                {media &&
-                typeof media === 'object' &&
-                media.contentId &&
-                media.type ? (
-                  <Link
-                    to={`/${encodeURIComponent(media.type)}/${media.contentId}${logUser ? `/${encodeURIComponent(logUser)}` : ''}`}
-                    className="block break-words font-bold text-base leading-tight text-base-content group-hover:text-primary transition-colors duration-200 no-underline hover:no-underline"
-                    title={logTitle}
-                  >
-                    {displayTitle}
-                  </Link>
-                ) : (
-                  <h2
-                    className="break-words font-bold text-base leading-tight text-base-content group-hover:text-primary transition-colors duration-200"
-                    title={logTitle}
-                  >
-                    {displayTitle}
-                  </h2>
-                )}
-
-                {media &&
-                  typeof media === 'object' &&
-                  media.title?.contentTitleEnglish &&
-                  media.title.contentTitleEnglish.trim() !== logTitle.trim() && (
-                    <p className="text-sm text-base-content/70 mt-1 leading-tight">
-                      {media.title.contentTitleEnglish.length > 45
-                        ? `${media.title.contentTitleEnglish.slice(0, 45)}...`
-                        : media.title.contentTitleEnglish}
-                    </p>
-                  )}
-
-                {/* Description - show when it exists and is different from both native and english titles */}
-                {description &&
-                  description.trim() !== '' &&
-                  description !== logTitle &&
-                  (!(
-                    media &&
-                    typeof media === 'object' &&
-                    media.title?.contentTitleEnglish
-                  ) ||
-                    description !== media.title.contentTitleEnglish) && (
-                    <MarkdownContent
-                      inlineOnly
-                      className="prose prose-sm max-w-none text-base-content/70 mt-1 leading-tight line-clamp-2 [&>*]:my-0 [&_p]:my-0"
-                      html={renderedDescription}
+          <header className="flex min-w-0 items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              {actor?.deleted && (
+                <span className="mb-1 block truncate text-sm font-semibold text-base-content/70">
+                  {displayNameOf(actor)}
+                </span>
+              )}
+              {actor && !actor.deleted && (
+                <Link
+                  to={`/user/${encodeURIComponent(actor.username)}`}
+                  className="mb-1 flex min-w-0 items-center gap-2 no-underline"
+                >
+                  {!cover && (
+                    <UserAvatar
+                      username={actor.username}
+                      avatar={actor.avatar}
+                      containerClassName="h-6 w-6 shrink-0 overflow-hidden rounded-full"
+                      imageClassName="h-full w-full object-cover"
+                      fallbackClassName="flex h-full w-full items-center justify-center bg-base-300"
+                      textClassName="text-xs font-semibold"
                     />
                   )}
-              </div>
+                  <span className="link-hover truncate text-sm font-semibold text-primary">
+                    {displayNameOf(actor)}
+                  </span>
+                </Link>
+              )}
+              {log.offlineStatus && (
+                <span className="badge badge-warning badge-sm mb-1">{t(`nav:offline.${log.offlineStatus}`)}</span>
+              )}
+              {mediaHref ? (
+                <Link
+                  to={mediaHref}
+                  className="block break-words font-semibold text-base leading-tight text-base-content group-hover:text-primary transition-colors duration-200 no-underline hover:no-underline"
+                  title={logTitle}
+                >
+                  {displayTitle}
+                </Link>
+              ) : (
+                <h2
+                  className="break-words font-semibold text-base leading-tight text-base-content"
+                  title={logTitle}
+                >
+                  {displayTitle}
+                </h2>
+              )}
+
+              {media &&
+                typeof media === 'object' &&
+                media.title?.contentTitleEnglish &&
+                media.title.contentTitleEnglish.trim() !== logTitle.trim() && (
+                  <p className="text-sm text-base-content/70 mt-1 leading-tight">
+                    {media.title.contentTitleEnglish.length > 45
+                      ? `${media.title.contentTitleEnglish.slice(0, 45)}...`
+                      : media.title.contentTitleEnglish}
+                  </p>
+                )}
             </div>
 
-            {canModerateLog && !selectionMode && !log.offlineStatus && (
-              <div className="dropdown dropdown-end shrink-0">
-                <button
-                  tabIndex={0}
-                  className="btn btn-ghost btn-sm btn-square opacity-100 hover:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity duration-200"
-                  aria-label={t('card.a11y.options')}
+            <div className="flex shrink-0 items-center gap-1">
+              <div className="tooltip tooltip-left" data-tip={fullDate}>
+                <time
+                  className="cursor-help text-xs text-base-content/70"
+                  dateTime={
+                    !unknownDate && date
+                      ? typeof date === 'string'
+                        ? date
+                        : date.toISOString()
+                      : undefined
+                  }
                 >
-                  <Ellipsis className="w-4 h-4" />
-                </button>
-                <ul className="dropdown-content menu p-2 surface-raised w-32 z-50">
-                  <li>
-                    <button
-                      onClick={handleShare}
-                      className="text-success hover:bg-success/10 gap-2"
-                    >
-                      <Share2 className="w-4 h-4" />
-                      {t('card.share')}
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={openDetailsModal}
-                      className="text-info hover:bg-info/10 gap-2"
-                    >
-                      <Book className="w-4 h-4" />
-                      {t('card.details')}
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={openEditModal}
-                      className="text-warning hover:bg-warning/10 gap-2"
-                    >
-                      <Pencil className="w-4 h-4" />
-                      {t('card.edit')}
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={() => deleteModalRef.current?.showModal()}
-                      className="text-error hover:bg-error/10 gap-2"
-                    >
-                      <Trash className="w-4 h-4" />
-                      {t('card.delete')}
-                    </button>
-                  </li>
-                </ul>
+                  {relativeDate}
+                </time>
               </div>
-            )}
+              {canModerateLog && !selectionMode && !log.offlineStatus && (
+                <div className="dropdown dropdown-end">
+                  <button
+                    tabIndex={0}
+                    className="btn btn-ghost btn-sm btn-square"
+                    aria-label={t('card.a11y.options')}
+                  >
+                    <Ellipsis className="w-4 h-4" />
+                  </button>
+                  <ul className="dropdown-content menu p-2 surface-raised w-48 z-50">
+                    <li>
+                      <button
+                        onClick={handleShare}
+                        className="text-success hover:bg-success/10 gap-2"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        {t('card.share')}
+                      </button>
+                    </li>
+                    {canPin && (
+                      <li>
+                        <button
+                          onClick={() => togglePin()}
+                          disabled={pinPending}
+                          className="text-primary hover:bg-primary/10 gap-2"
+                        >
+                          {pinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+                          {t(pinned ? 'social:posts.unpin' : 'social:posts.pin')}
+                        </button>
+                      </li>
+                    )}
+                    {pinLocked && (
+                      <li className="menu-disabled" title={t('social:posts.pinLocked')}>
+                        <span className="gap-2">
+                          <Pin className="w-4 h-4" />
+                          {t('social:posts.pin')}
+                        </span>
+                      </li>
+                    )}
+                    <li>
+                      <button
+                        onClick={openDetailsModal}
+                        className="text-info hover:bg-info/10 gap-2"
+                      >
+                        <Book className="w-4 h-4" />
+                        {t('card.details')}
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        onClick={openEditModal}
+                        className="text-warning hover:bg-warning/10 gap-2"
+                      >
+                        <Pencil className="w-4 h-4" />
+                        {t('card.edit')}
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        onClick={() => deleteModalRef.current?.showModal()}
+                        className="text-error hover:bg-error/10 gap-2"
+                      >
+                        <Trash className="w-4 h-4" />
+                        {t('card.delete')}
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              )}
+            </div>
           </header>
 
-          {quantityInfo.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+          {description &&
+            description.trim() !== '' &&
+            description !== logTitle &&
+            (!(
+              media &&
+              typeof media === 'object' &&
+              media.title?.contentTitleEnglish
+            ) ||
+              description !== media.title.contentTitleEnglish) && (
+              <MarkdownContent
+                inlineOnly
+                className="prose prose-sm max-w-none text-base-content/80 mt-2 leading-snug line-clamp-3 [&>*]:my-0 [&_p]:my-0"
+                html={renderedDescription}
+              />
+            )}
+
+          {(quantityInfo.length > 0 || (log.tags && log.tags.length > 0)) && (
+            <div className="mt-2 flex flex-wrap gap-2">
               {quantityInfo.map((info, index) => (
                 <div
                   key={index}
@@ -764,7 +898,7 @@ function LogCard({
                   data-tip={info.tooltip}
                 >
                   <div
-                    className={`badge badge-soft gap-1 ${typeConfig.bgColor} ${typeConfig.color}`}
+                    className={`badge badge-soft badge-sm gap-1 ${typeConfig.bgColor} ${typeConfig.color}`}
                   >
                     {info.icon && <info.icon className="w-3 h-3" />}
                     <span className="text-xs">
@@ -774,12 +908,7 @@ function LogCard({
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-
-          {log.tags && log.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {log.tags.map((tag) => {
+              {log.tags?.map((tag) => {
                 const tagData = typeof tag === 'object' ? tag : null;
                 if (!tagData) return null;
 
@@ -800,44 +929,55 @@ function LogCard({
             </div>
           )}
 
-          <footer className="flex justify-between items-center pt-2 border-t border-base-300">
-            <div className="flex items-center gap-2">
+          <footer className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {typeBadge}
               <div
-                className={`tooltip tooltip-left md:tooltip-top`}
+                className="tooltip tooltip-right md:tooltip-top"
                 data-tip={xpTooltip}
               >
-                <div
-                  className={`badge badge-outline ${typeConfig.color} gap-1`}
-                >
+                <span className={`badge badge-outline badge-sm gap-1 ${typeConfig.color}`}>
                   <TrendingUp className="w-3 h-3" />
-                  <span className="text-xs font-bold">{log.offlineStatus ? t('nav:offline.pending') : `${xp} XP`}</span>
+                  <span className="font-bold">{log.offlineStatus ? t('nav:offline.pending') : `${xp} XP`}</span>
                   {difficultyBonus > 0 && (
                     <span className="text-[0.65rem] font-semibold opacity-70">
                       {bonusMultiplier}
                     </span>
                   )}
-                </div>
+                </span>
               </div>
+              {pinned && (
+                <span className="badge badge-soft badge-primary badge-sm gap-1">
+                  <Pin className="h-3 w-3" />
+                  {t('social:posts.pinned')}
+                </span>
+              )}
             </div>
 
-            <div className="tooltip tooltip-left" data-tip={fullDate}>
-              <time
-                className="text-xs text-base-content/70 hover:text-base-content transition-colors duration-200 cursor-help flex items-center gap-1"
-                dateTime={
-                  !unknownDate && date
-                    ? typeof date === 'string'
-                      ? date
-                      : date.toISOString()
-                    : undefined
-                }
-              >
-                <Calendar className="w-3 h-3" />
-                {relativeDate}
-              </time>
-            </div>
+            {social && !selectionMode && (
+              <div className="card-actions ml-auto items-center gap-0">
+                <SocialActions
+                  activityId={activityId}
+                  ensureActivityId={ensureActivityId}
+                  likes={social.likes}
+                  commentCount={social.commentCount}
+                  currentReaction={social.currentReaction}
+                  canComment={social.canComment}
+                  commentsOpen={commentsOpen}
+                  commentsId={commentsId}
+                  onToggleComments={toggleComments}
+                />
+              </div>
+            )}
           </footer>
+      </FeedCard>
+
+      {social && commentsOpen && activityId && (
+        <div id={commentsId} className="pl-3 sm:pl-6">
+          <ActivityComments activityId={activityId} />
         </div>
-      </article>
+      )}
+      </div>
 
       <dialog
         ref={detailsModalRef}

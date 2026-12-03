@@ -847,7 +847,7 @@ export async function getMediaReviews(
       mediaContentId: contentId,
       mediaType,
     })
-      .populate('user', 'username avatar')
+      .populate('user', 'username displayName avatar')
       .sort({ createdAt: -1 });
 
     return res.status(200).json({ reviews });
@@ -877,7 +877,7 @@ export async function getUserMediaReviews(
     const filter = { user: owner._id };
     const [reviews, total] = await Promise.all([
       MediaReview.find(filter)
-        .populate('user', 'username avatar')
+        .populate('user', 'username displayName avatar')
         .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
@@ -985,7 +985,7 @@ export async function editMediaReview(
 
     const updatedReview = await MediaReview.findById(reviewId).populate(
       'user',
-      'username avatar'
+      'username displayName avatar'
     );
 
     return res
@@ -1139,7 +1139,7 @@ export async function getMediaReviewById(
 
     const review = await MediaReview.findById(reviewId).populate(
       'user',
-      'username avatar'
+      'username displayName avatar'
     );
 
     if (!review) {

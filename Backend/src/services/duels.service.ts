@@ -100,7 +100,7 @@ function parseDuelInput(input: DuelInput) {
 
 async function loadUsers(ids: Types.ObjectId[]) {
   const users = await User.find({ _id: { $in: ids } })
-    .select('username avatar')
+    .select('username displayName avatar')
     .lean();
   return new Map(users.map((user) => [String(user._id), user]));
 }
@@ -159,7 +159,7 @@ export async function createDuel(
   }
   const parsed = parseDuelInput(input);
   const opponent = await User.findById(input.opponentId)
-    .select('username avatar moderation')
+    .select('username displayName avatar moderation')
     .lean();
   if (!opponent || opponent.moderation?.banned) {
     throw apiError('user.notFound', 404, 'User not found');

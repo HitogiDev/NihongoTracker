@@ -282,7 +282,7 @@ async function getClubPendingSummaries(
         localField: 'firstPendingUserId',
         foreignField: '_id',
         as: 'firstPendingUser',
-        pipeline: [{ $project: { username: 1, avatar: 1 } }],
+        pipeline: [{ $project: { username: 1, displayName: 1, avatar: 1 } }],
       },
     },
     {
@@ -332,7 +332,7 @@ async function getStoredNotificationItems(
   const notifications = await Notification.find(query)
     .sort({ createdAt: -1 })
     .limit(limit)
-    .populate<{ actor: PopulatedActor | null }>('actor', 'username avatar')
+    .populate<{ actor: PopulatedActor | null }>('actor', 'username displayName avatar')
     .lean();
 
   return notifications.map((notification) => {

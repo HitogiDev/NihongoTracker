@@ -46,6 +46,7 @@ import { BTN } from '../components/ui/buttons';
 import { useDebounce } from '../hooks/useDebounce';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatRelativeDateInTimezone } from '../utils/timezone';
+import { displayNameOf } from '../utils/displayName';
 
 function FollowPersonButton({
   username,
@@ -202,7 +203,7 @@ function PeopleProgressList({
                     to={`/user/${encodeURIComponent(person.user.username)}`}
                     className="link link-hover truncate font-medium"
                   >
-                    {person.user.username}
+                    {displayNameOf(person.user)}
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-base-content/70">
                     <span>{getProgressText(person)}</span>
@@ -655,7 +656,7 @@ export default function MediaSocial() {
                                     fallbackClassName="flex h-full w-full items-center justify-center rounded-full bg-base-300"
                                     textClassName="text-xs font-semibold"
                                   />
-                                  <span className="truncate">{user.username}</span>
+                                  <span className="truncate">{displayNameOf(user)}</span>
                                 </button>
                               </li>
                             ))
@@ -689,7 +690,7 @@ export default function MediaSocial() {
                       return (
                         <div key={comparedUser.username} className="surface-muted p-4">
                           <h3 className="text-base font-semibold text-base-content">
-                            {comparedUser.username}
+                            {displayNameOf(comparedUser)}
                             {index === 0 && (
                               <span className="ml-2 text-xs font-normal text-base-content/70">
                                 {t('media:social.you')}
@@ -789,7 +790,7 @@ export default function MediaSocial() {
                         textClassName="text-xs font-semibold"
                       />
                       <span className="min-w-0 flex-1 truncate text-left">
-                        {selectedRecipient.username}
+                        {displayNameOf(selectedRecipient)}
                       </span>
                     </>
                   ) : (
@@ -817,7 +818,7 @@ export default function MediaSocial() {
                           fallbackClassName="flex h-full w-full items-center justify-center bg-base-300"
                           textClassName="text-xs font-semibold"
                         />
-                        <span className="truncate">{user.username}</span>
+                        <span className="truncate">{displayNameOf(user)}</span>
                       </button>
                     </li>
                   ))}

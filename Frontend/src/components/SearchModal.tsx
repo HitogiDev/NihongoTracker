@@ -31,6 +31,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useUserDataStore } from '../store/userData';
 import { isMobileApp } from '../utils/nativeRuntime';
 import DropdownSelect from './ui/DropdownSelect';
+import { displayNameOf } from '../utils/displayName';
 
 type SearchTab = 'all' | 'users' | 'media';
 type MediaTypeFilter = 'all' | string;
@@ -359,7 +360,7 @@ function UserResultRow({
           </div>
         </div>
         <div className="flex-1 text-left min-w-0">
-          <p className="font-semibold text-sm truncate">{user.username}</p>
+          <p className="font-semibold text-sm truncate">{displayNameOf(user)}</p>
           {user.stats?.xp != null && (
             <p className="text-xs text-base-content/70">
               {user.stats.xp.toLocaleString()} XP

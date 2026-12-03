@@ -368,6 +368,9 @@ const UserSchema = new Schema<IUser>(
     avatar: { type: String, default: '' },
     banner: { type: String, default: '' },
     about: { type: String, default: '', maxlength: 2000 },
+    // services/displayName.ts limits the length in code points. This bound counts UTF-16 units.
+    displayName: { type: String, default: null, maxlength: 128 },
+    pinnedActivity: { type: Schema.Types.ObjectId, ref: 'Activity', default: null },
     titles: { type: [String], default: [], required: true },
     roles: [
       {

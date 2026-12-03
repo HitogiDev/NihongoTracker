@@ -509,7 +509,9 @@
     "save": "Guardar perfil",
     "saveAbout": "Guardar «Sobre mí»",
     "saving": "Guardando...",
-    "tab": "Perfil"
+    "tab": "Perfil",
+    "displayName": "Nombre visible",
+    "displayNameTooLong": "El nombre visible debe tener {{max}} caracteres o menos"
   },
   "profileWidgets": {
     "about": {

@@ -25,6 +25,7 @@ import {
 } from '../../utils/postDecoration';
 import PostDecorationEditor from './PostDecorationEditor';
 import PostImagePicker from './PostImagePicker';
+import { invalidateSocialQueries } from '../../utils/socialQueries';
 import type { PostImageItem } from './PostImages';
 import { getApiErrorMessage } from '../../utils/apiError';
 import {
@@ -225,7 +226,7 @@ export default function PostComposer({
     onSuccess: async () => {
       toast.success(post ? t('posts.saved') : t('posts.published'));
       if (!post) reset();
-      await queryClient.invalidateQueries({ queryKey: ['socialActivities'] });
+      await invalidateSocialQueries(queryClient);
       onDone?.();
     },
     onError: (error) => toast.error(getApiErrorMessage(error)),
