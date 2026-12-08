@@ -268,7 +268,9 @@
     "syncExternal": "Sincronizar datos externos",
     "syncLogs": "Sincronizar logs",
     "syncing": "Sincronizando...",
-    "title": "Gestión de datos"
+    "title": "Gestión de datos",
+    "vndbImportTitle": "Lista de VNDB",
+    "vndbImportHint": "Añade los estados de tu lista pública de VNDB a tu lista de inmersión. No crea logs."
   },
   "extensionConnect": {
     "title": "Conectar NTExtended",

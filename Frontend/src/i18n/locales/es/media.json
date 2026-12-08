@@ -253,7 +253,7 @@
       "open": "Abrir la página del título",
       "empty": {
         "planning": "Ningún título en Planeado coincide con el filtro de tipo.",
-        "backlog": "Ningún título planeado, en curso o en pausa coincide con el filtro de tipo."
+        "backlog": "Ningún título sin terminar ni abandonar coincide con el filtro de tipo."
       }
     },
     "vndbImport": {
@@ -772,6 +772,53 @@
       "director": "Dirección: {{name}}",
       "seiyuu": "Voz: {{name}}",
       "developer": "Estudio: {{name}}"
+    }
+  },
+  "browse": {
+    "title": "Explorar",
+    "viewAll": "Ver todo",
+    "jiten": "Jiten {{value}}",
+    "empty": "Ningún título coincide con estos filtros.",
+    "resultsFor": "Resultados para \"{{query}}\"",
+    "readers_one": "{{count}} usuario lo registró en el último año",
+    "readers_other": "{{count}} usuarios lo registraron en el último año",
+    "reviews_one": "{{count}} reseña",
+    "reviews_other": "{{count}} reseñas",
+    "sections": {
+      "trending": "En tendencia",
+      "popular": "Populares este año",
+      "rated": "Mejor valorados",
+      "beginner": "Para principiantes"
+    },
+    "filters": {
+      "search": "Buscar",
+      "type": "Tipo",
+      "genres": "Géneros",
+      "year": "Año",
+      "difficulty": "Dificultad",
+      "sort": "Ordenar",
+      "any": "Cualquiera",
+      "typesCount_one": "{{count}} tipo",
+      "typesCount_other": "{{count}} tipos",
+      "genresCount_one": "{{count}} género",
+      "genresCount_other": "{{count}} géneros",
+      "selectAll": "Seleccionar todo",
+      "selectNone": "Limpiar",
+      "reset": "Restablecer filtros"
+    },
+    "difficulties": {
+      "beginner": "Principiante (Jiten 0 a 2)",
+      "intermediate": "Intermedio (Jiten 2 a 3)",
+      "advanced": "Avanzado (Jiten 3 a 4)",
+      "expert": "Experto (Jiten 4 a 5)"
+    },
+    "sorts": {
+      "relevance": "Relevancia",
+      "trending": "Tendencia",
+      "popular": "Populares",
+      "rated": "Mejor valorados",
+      "easiest": "Más fáciles",
+      "hardest": "Más difíciles"
     }
   }
 }

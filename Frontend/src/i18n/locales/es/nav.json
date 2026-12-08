@@ -78,7 +78,9 @@
       "example": "Así puede verse un registro",
       "session": "Un episodio de anime",
       "duration": "25 minutos de inmersión",
-      "hint": "Usa Crear registro en Inicio. Puedes añadir tiempo, episodios, páginas o caracteres según el medio."
+      "hint": "Usa Crear registro en Inicio. Puedes añadir tiempo, episodios, páginas o caracteres según el medio.",
+      "vndbTitle": "¿Llevas tus VNs en VNDB?",
+      "vndbBody": "Trae los estados de tu lista pública de VNDB a tu lista de inmersión."
     },
     "progress": {
       "title": "Encuentra tu ritmo",
@@ -190,7 +192,8 @@
     "settings": "Ajustes",
     "signUp": "Crear cuenta",
     "stats": "Estadísticas",
-    "texthooker": "Texthooker"
+    "texthooker": "Texthooker",
+    "browse": "Explorar"
   },
   "sections": {
     "account": "Cuenta",
@@ -255,6 +258,7 @@
     "support": "Apoyo",
     "terms": "Términos del servicio",
     "userSection": "{{section}} de {{username}}",
-    "verifyEmail": "Verificar correo"
+    "verifyEmail": "Verificar correo",
+    "browse": "Explorar"
   }
 }

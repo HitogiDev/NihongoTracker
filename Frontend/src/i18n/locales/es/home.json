@@ -203,7 +203,9 @@
     "title": "Te damos la bienvenida a NihongoTracker",
     "unknownDate": "Al añadir logs muy antiguos, si no sabes la fecha, abre Opciones avanzadas y elige Fecha desconocida en vez de adivinar. Así la clasificación por fechas se mantiene justa.",
     "whenBody": "Registra la inmersión mientras la haces o en cuanto puedas después. La fecha se establece en hoy de forma predeterminada, así que registrarla a tiempo es más preciso.",
-    "whenTitle": "Registra la sesión cuanto antes"
+    "whenTitle": "Registra la sesión cuanto antes",
+    "vndbTitle": "¿Llevas tus VNs en VNDB?",
+    "vndbBody": "Trae los estados de tu lista pública de VNDB a tu lista de inmersión."
   },
   "features": {
     "hero": {

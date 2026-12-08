@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,6 +14,7 @@ import {
   Gamepad2,
   Headphones,
   Heart,
+  ListPlus,
   Plus,
   Trophy,
   Users,
@@ -15,6 +22,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Button from "../components/ui/Button";
+import VndbImportModal from "../components/VndbImportModal";
 import { buttonClass } from "../components/ui/buttons";
 import { PATREON_URL, SUPPORT_PLANS } from "../constants/supportPlans";
 import {
@@ -31,6 +39,7 @@ export default function NativeOnboarding({ account }: { account: string }) {
   const setStep = useNativeOnboardingStore((store) => store.setStep);
   const finish = useNativeOnboardingStore((store) => store.finish);
   const content = useRef<HTMLElement>(null);
+  const [vndbImportOpen, setVndbImportOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const screen = SCREENS[step] ?? "welcome";
   const last = step === ONBOARDING_STEP_COUNT - 1;
@@ -188,6 +197,34 @@ export default function NativeOnboarding({ account }: { account: string }) {
               <p className="text-center text-sm text-base-content/70">
                 {t("onboarding.logs.hint")}
               </p>
+              <div className="surface space-y-3 p-4">
+                <div className="flex items-start gap-3">
+                  <ListPlus
+                    className="h-6 w-6 shrink-0 text-info"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {t("onboarding.logs.vndbTitle")}
+                    </p>
+                    <p className="text-sm text-base-content/70">
+                      {t("onboarding.logs.vndbBody")}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="info"
+                  appearance="outline"
+                  block
+                  onClick={() => setVndbImportOpen(true)}
+                >
+                  {t("list.vndbImport.button", { ns: "media" })}
+                </Button>
+              </div>
+              <VndbImportModal
+                open={vndbImportOpen}
+                onClose={() => setVndbImportOpen(false)}
+              />
             </>
           )}
 

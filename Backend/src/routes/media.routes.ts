@@ -17,6 +17,10 @@ import {
 import { optionalProtect, protect } from '../middlewares/authMiddleware.js';
 import { requestRateLimit } from '../middlewares/requestRateLimit.js';
 import { getCommunity } from '../controllers/mediaSocial.controller.js';
+import {
+  browseGenresHandler,
+  browseMediaHandler,
+} from '../controllers/browse.controller.js';
 
 import { searchYouTubeVideo, searchYouTubePlaylist } from '../services/searchYoutube.js';
 
@@ -31,6 +35,13 @@ router.get(
 );
 router.get('/anilist/search', anilistSearchProxy);
 router.get('/googlebooks/search', googleBooksSearchProxy);
+router.get(
+  '/browse',
+  optionalProtect,
+  requestRateLimit(300, 600_000),
+  browseMediaHandler
+);
+router.get('/browse/genres', requestRateLimit(100, 600_000), browseGenresHandler);
 router.get('/search', searchMedia);
 router.get('/multi-search', multiSearchMedia);
 router.get('/youtube/video', searchYouTubeVideo);

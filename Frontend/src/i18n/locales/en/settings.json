@@ -268,7 +268,9 @@
     "syncExternal": "Sync External Data",
     "syncLogs": "Sync Logs",
     "syncing": "Syncing...",
-    "title": "Data Management"
+    "title": "Data Management",
+    "vndbImportTitle": "VNDB list",
+    "vndbImportHint": "Adds the statuses of your public VNDB list to your immersion list. It does not create logs."
   },
   "extensionConnect": {
     "title": "Connect NTExtended",

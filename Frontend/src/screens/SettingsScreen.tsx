@@ -87,6 +87,7 @@ import TimezonePicker from '../components/TimezonePicker';
 import TagManager from '../components/TagManager';
 import CustomizationSettings from '../components/settings/CustomizationSettings';
 import ManualImmersionSettings from '../components/settings/ManualImmersionSettings';
+import VndbImportModal from '../components/VndbImportModal';
 import SocialPrivacySettings from '../components/settings/SocialPrivacySettings';
 import { PercentCrop } from 'react-image-crop';
 import { canvasPreview } from '../utils/canvasPreview';
@@ -150,6 +151,7 @@ import {
   Search,
   Film,
   X,
+  ListPlus,
 } from 'lucide-react';
 import { DISPLAY_NAME_MAX_LENGTH, displayNameLength } from '../utils/displayName';
 
@@ -529,6 +531,7 @@ function SettingsScreen() {
     string | null
   >(null);
   const [isInitiatingOAuth, setIsInitiatingOAuth] = useState(false);
+  const [vndbImportOpen, setVndbImportOpen] = useState(false);
   const [blurAdult, setBlurAdult] = useState(
     user?.settings?.blurAdultContent || false,
   );
@@ -4330,6 +4333,30 @@ function SettingsScreen() {
                             )}
                           </button>
                         </form>
+                      </div>
+
+                      <div className="divider"></div>
+
+                      <div id="vndb-import">
+                        <h3 className="font-semibold mb-1 text-base-content flex items-center gap-2">
+                          <ListPlus className="h-4 w-4 text-info" />
+                          {t('data.vndbImportTitle')}
+                        </h3>
+                        <p className="text-base-content/70 text-sm mb-3">
+                          {t('data.vndbImportHint')}
+                        </p>
+                        <button
+                          type="button"
+                          className="btn btn-info btn-outline w-full"
+                          onClick={() => setVndbImportOpen(true)}
+                        >
+                          <ListPlus className="h-5 w-5" />
+                          {t('list.vndbImport.button', { ns: 'media' })}
+                        </button>
+                        <VndbImportModal
+                          open={vndbImportOpen}
+                          onClose={() => setVndbImportOpen(false)}
+                        />
                       </div>
 
                       <div className="divider"></div>

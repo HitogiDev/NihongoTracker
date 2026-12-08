@@ -2968,6 +2968,72 @@ const swaggerDocument = {
         },
       },
     },
+    '/media/browse': {
+      get: {
+        tags: ['Media'],
+        summary: 'Browse the media catalog with filters and community rankings',
+        description:
+          'Trending counts distinct users with public logs in the last 7 days, popular in the last year. Top rated uses a Bayesian average of review ratings. Trending and top rated list only ranked titles. Visitors without a session and users with hideAdultFromSearch do not get adult titles.',
+        parameters: [
+          { name: 'q', in: 'query', schema: { type: 'string', maxLength: 100 } },
+          {
+            name: 'types',
+            in: 'query',
+            description: 'Comma-separated media types',
+            schema: { type: 'string', example: 'vn,light-novel' },
+          },
+          {
+            name: 'genres',
+            in: 'query',
+            description: 'Comma-separated genres (at most 5). A title must have all of them.',
+            schema: { type: 'string' },
+          },
+          { name: 'year', in: 'query', schema: { type: 'integer' } },
+          {
+            name: 'minJiten',
+            in: 'query',
+            schema: { type: 'number', minimum: 0, maximum: 5 },
+          },
+          {
+            name: 'maxJiten',
+            in: 'query',
+            schema: { type: 'number', minimum: 0, maximum: 5 },
+          },
+          {
+            name: 'sort',
+            in: 'query',
+            schema: {
+              type: 'string',
+              enum: ['relevance', 'trending', 'popular', 'rated', 'easiest', 'hardest'],
+              description: 'Defaults to relevance with q, else popular',
+            },
+          },
+          {
+            name: 'page',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 50, default: 1 },
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 48, default: 24 },
+          },
+        ],
+        responses: {
+          200: { description: 'Items with readers, trending readers, and rating, plus hasMore' },
+        },
+      },
+    },
+    '/media/browse/genres': {
+      get: {
+        tags: ['Media'],
+        summary: 'List the most common genres of the selected media types',
+        parameters: [
+          { name: 'types', in: 'query', schema: { type: 'string' } },
+        ],
+        responses: { 200: { description: 'Genres sorted by name' } },
+      },
+    },
     '/media/multi-search': {
       get: {
         tags: ['Media'],

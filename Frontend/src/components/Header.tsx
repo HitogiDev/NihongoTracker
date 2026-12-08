@@ -24,6 +24,7 @@ import {
   SunMoon,
   Bell,
   Layers,
+  Compass,
   Send,
   Swords,
 } from 'lucide-react';
@@ -322,6 +323,15 @@ function Header() {
                 </li>
                 <li>
                   <Link
+                    to="/browse"
+                    className="rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-all duration-200 whitespace-nowrap"
+                  >
+                    <Compass className="w-4 h-4" />
+                    {t('links.browse')}
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     to="/lists"
                     className="rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-all duration-200 whitespace-nowrap"
                   >
@@ -419,6 +429,15 @@ function Header() {
                 </li>
                 <li>
                   <Link
+                    to="/browse"
+                    className="rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-all duration-200 whitespace-nowrap"
+                  >
+                    <Compass className="w-4 h-4" />
+                    {t('links.browse')}
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     to="/ranking"
                     className="rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-all duration-200 whitespace-nowrap"
                   >
@@ -473,6 +492,14 @@ function Header() {
                   {t('links.clubs')}
                 </Link>
               </li>
+              <li>
+                <Link
+                  className="px-3 py-2 rounded-lg font-medium transition-all duration-300 hover:bg-primary/20 hover:text-primary border border-transparent hover:border-primary/30 whitespace-nowrap"
+                  to="/browse"
+                >
+                  {t('links.browse')}
+                </Link>
+              </li>
               <li className="hidden min-[1450px]:block">
                 <Link
                   className="px-3 py-2 rounded-lg font-medium transition-all duration-300 hover:bg-primary/20 hover:text-primary border border-transparent hover:border-primary/30 whitespace-nowrap"
@@ -524,6 +551,14 @@ function Header() {
                   to="/features"
                 >
                   {t('links.features')}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="px-3 py-2 rounded-lg font-medium transition-all duration-300 hover:bg-primary/20 hover:text-primary border border-transparent hover:border-primary/30 whitespace-nowrap"
+                  to="/browse"
+                >
+                  {t('links.browse')}
                 </Link>
               </li>
               <li>

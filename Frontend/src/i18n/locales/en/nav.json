@@ -78,7 +78,9 @@
       "example": "An example log",
       "session": "An episode of anime",
       "duration": "25 minutes of immersion",
-      "hint": "Use Create log on Home. Add time, episodes, pages, or characters depending on the media."
+      "hint": "Use Create log on Home. Add time, episodes, pages, or characters depending on the media.",
+      "vndbTitle": "Track VNs on VNDB?",
+      "vndbBody": "Bring the statuses of your public VNDB list into your immersion list."
     },
     "progress": {
       "title": "Find your rhythm",
@@ -190,7 +192,8 @@
     "settings": "Settings",
     "signUp": "Sign Up",
     "stats": "Stats",
-    "texthooker": "Texthooker"
+    "texthooker": "Texthooker",
+    "browse": "Browse"
   },
   "sections": {
     "account": "Account",
@@ -255,6 +258,7 @@
     "support": "Support",
     "terms": "Terms of Service",
     "userSection": "{{username}}'s {{section}}",
-    "verifyEmail": "Verify Email"
+    "verifyEmail": "Verify Email",
+    "browse": "Browse"
   }
 }

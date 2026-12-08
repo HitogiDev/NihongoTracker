@@ -4,12 +4,14 @@ import {
   CalendarClock,
   Clock3,
   FileUp,
+  ListPlus,
   Scale,
 } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import Button from './ui/Button';
 import Modal from './ui/Modal';
+import VndbImportModal from './VndbImportModal';
 
 interface GettingStartedModalProps {
   open: boolean;
@@ -22,6 +24,7 @@ export default function GettingStartedModal({
 }: GettingStartedModalProps) {
   const { t } = useTranslation('home');
   const [step, setStep] = useState(0);
+  const [vndbImportOpen, setVndbImportOpen] = useState(false);
   const stepCount = 3;
 
   return (
@@ -148,6 +151,31 @@ export default function GettingStartedModal({
               </p>
             </div>
           </section>
+          <section className="card surface-muted sm:col-span-2">
+            <div className="card-body flex-col gap-3 p-4 sm:flex-row sm:items-center">
+              <ListPlus className="size-6 shrink-0 text-info" />
+              <div className="min-w-0 flex-1">
+                <h3 className="card-title text-base">
+                  {t('onboarding.vndbTitle')}
+                </h3>
+                <p className="text-sm leading-relaxed text-base-content/70">
+                  {t('onboarding.vndbBody')}
+                </p>
+              </div>
+              <Button
+                variant="info"
+                appearance="outline"
+                size="sm"
+                onClick={() => setVndbImportOpen(true)}
+              >
+                {t('list.vndbImport.button', { ns: 'media' })}
+              </Button>
+            </div>
+          </section>
+          <VndbImportModal
+            open={vndbImportOpen}
+            onClose={() => setVndbImportOpen(false)}
+          />
         </div>
       )}
 

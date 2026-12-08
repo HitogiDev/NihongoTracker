@@ -27,6 +27,7 @@ const categories = [
   { id: "advanced", key: "native.advanced", icon: CloudDownload },
 ] as const;
 const tools = [
+  { path: "/browse", key: "titles.browse" },
   { path: "/duels", key: "titles.duels" },
   { path: "/recommendations", key: "titles.recommendations" },
   { path: "/lists", key: "titles.lists" },

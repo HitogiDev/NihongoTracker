@@ -248,7 +248,7 @@
       "open": "Open the title page",
       "empty": {
         "planning": "No title with the Planning status matches the type filter.",
-        "backlog": "No planned, in progress, or paused title matches the type filter."
+        "backlog": "No unfinished title that is not dropped matches the type filter."
       }
     },
     "vndbImport": {
@@ -757,6 +757,53 @@
       "director": "Director: {{name}}",
       "seiyuu": "Voice: {{name}}",
       "developer": "Studio: {{name}}"
+    }
+  },
+  "browse": {
+    "title": "Browse",
+    "viewAll": "View all",
+    "jiten": "Jiten {{value}}",
+    "empty": "No titles match these filters.",
+    "resultsFor": "Results for \"{{query}}\"",
+    "readers_one": "{{count}} user logged this in the last year",
+    "readers_other": "{{count}} users logged this in the last year",
+    "reviews_one": "{{count}} review",
+    "reviews_other": "{{count}} reviews",
+    "sections": {
+      "trending": "Trending now",
+      "popular": "Popular this year",
+      "rated": "Top rated",
+      "beginner": "Beginner friendly"
+    },
+    "filters": {
+      "search": "Search",
+      "type": "Type",
+      "genres": "Genres",
+      "year": "Year",
+      "difficulty": "Difficulty",
+      "sort": "Sort",
+      "any": "Any",
+      "typesCount_one": "{{count}} type",
+      "typesCount_other": "{{count}} types",
+      "genresCount_one": "{{count}} genre",
+      "genresCount_other": "{{count}} genres",
+      "selectAll": "Select all",
+      "selectNone": "Clear",
+      "reset": "Reset filters"
+    },
+    "difficulties": {
+      "beginner": "Beginner (Jiten 0 to 2)",
+      "intermediate": "Intermediate (Jiten 2 to 3)",
+      "advanced": "Advanced (Jiten 3 to 4)",
+      "expert": "Expert (Jiten 4 to 5)"
+    },
+    "sorts": {
+      "relevance": "Relevance",
+      "trending": "Trending",
+      "popular": "Popular",
+      "rated": "Top rated",
+      "easiest": "Easiest",
+      "hardest": "Hardest"
     }
   }
 }

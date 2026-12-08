@@ -156,6 +156,7 @@ const AchievementsScreen = lazy(
 const MediaRequestScreen = lazy(
   () => import('./screens/MediaRequestScreen.tsx'),
 );
+const BrowseScreen = lazy(() => import('./screens/BrowseScreen.tsx'));
 const ListsDiscoverScreen = lazy(
   () => import('./screens/ListsDiscoverScreen.tsx'),
 );
@@ -203,6 +204,7 @@ const router = createBrowserRouter(
           <Route path="activity" element={<ClubMediaActivity />} />
           <Route path="rankings" element={<ClubMediaRankings />} />
         </Route>
+        <Route path="browse" element={<BrowseScreen />} />
         <Route path="lists" element={<ListsDiscoverScreen />} />
         <Route path="lists/:listId" element={<MediaListDetailScreen />} />
         <Route path="calculator" element={<CalculatorScreen />} />

@@ -185,7 +185,9 @@
     "title": "Welcome to NihongoTracker",
     "unknownDate": "When adding very old logs, if you do not know the date, open Advanced Options and choose Unknown date instead of guessing. This keeps date-based rankings fair.",
     "whenBody": "Log while you immerse or as soon as you can afterward. The date defaults to today, so timely logs are the most accurate.",
-    "whenTitle": "Log close to the session"
+    "whenTitle": "Log close to the session",
+    "vndbTitle": "Track VNs on VNDB?",
+    "vndbBody": "Bring the statuses of your public VNDB list into your immersion list."
   },
   "features": {
     "hero": {

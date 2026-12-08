@@ -60,10 +60,13 @@ export async function runMediaBatch(
 
 export type RandomPickScope = 'planning' | 'backlog';
 
-/** Statuses of each random pick scope. The backlog is every unfinished title that is not dropped. */
+/**
+ * Statuses of each random pick scope. The backlog is every unfinished title that is not dropped.
+ * It includes logged titles without a status, because most titles in the list never get one.
+ */
 export const RANDOM_PICK_STATUSES: Record<RandomPickScope, StatusFilter[]> = {
   planning: ['planning'],
-  backlog: ['planning', 'in_progress', 'paused'],
+  backlog: ['planning', 'in_progress', 'paused', 'unset'],
 };
 
 /**
@@ -76,8 +79,9 @@ export function pickRandomMedia<T extends Pick<IMediaDocument, 'type' | 'content
   previous: string | null = null,
   random: () => number = Math.random,
 ): T | null {
-  const pool = media.filter((item) =>
-    RANDOM_PICK_STATUSES[scope].includes(getMediaStatus(item)),
+  // YouTube channels have no status, and they are not titles to start.
+  const pool = media.filter(
+    (item) => item.type !== 'video' && RANDOM_PICK_STATUSES[scope].includes(getMediaStatus(item)),
   );
   const fresh = pool.length > 1 ? pool.filter((item) => mediaSelectionKey(item) !== previous) : pool;
   if (fresh.length === 0) return null;

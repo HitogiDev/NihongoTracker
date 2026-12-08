@@ -125,6 +125,7 @@ export function nativeRoute(
     notifications: "titles.notifications",
     recommendations: "titles.recommendations",
     duels: "titles.duels",
+    browse: "titles.browse",
     lists: "titles.lists",
     calculator: "titles.calculator",
     achievements: "native.achievements",

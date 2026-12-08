@@ -41,10 +41,8 @@ import {
   Filter,
   Trash2,
   Dices,
-  Download,
 } from 'lucide-react';
 import RandomPickModal from '../components/RandomPickModal';
-import VndbImportModal from '../components/VndbImportModal';
 
 import { convertBBCodeToHtml } from '../utils/utils';
 import QuickLog from '../components/QuickLog';
@@ -201,7 +199,6 @@ function ListScreen() {
   const [isPendingGroup, startGroupTransition] = useTransition();
   const [showHideAlertModal, setShowHideAlertModal] = useState(false);
   const [randomPickOpen, setRandomPickOpen] = useState(false);
-  const [vndbImportOpen, setVndbImportOpen] = useState(false);
   const [pendingToggleId, setPendingToggleId] = useState<string | null>(null);
 
   const [selectedMediaForLog, setSelectedMediaForLog] =
@@ -778,13 +775,6 @@ function ListScreen() {
         media={allMedia.filter((item) => selectedTypes.includes(item.type))}
       />
 
-      {isOwnProfile && (
-        <VndbImportModal
-          open={vndbImportOpen}
-          onClose={() => setVndbImportOpen(false)}
-        />
-      )}
-
       {selectedMediaForLog && (
         <QuickLog
           open={isQuickLogOpen}
@@ -999,17 +989,6 @@ function ListScreen() {
                       <Dices className="w-4 h-4" />
                       <span className="hidden sm:inline">{t('list.randomPick.button')}</span>
                     </button>
-                    {isOwnProfile && (
-                      <button
-                        type="button"
-                        className="btn btn-outline flex-1 sm:flex-none gap-2"
-                        onClick={() => setVndbImportOpen(true)}
-                        title={t('list.vndbImport.button')}
-                      >
-                        <Download className="w-4 h-4" />
-                        <span className="hidden sm:inline">{t('list.vndbImport.button')}</span>
-                      </button>
-                    )}
                     <div className="join flex-1 sm:flex-none">
                       <button
                         className={`join-item btn btn-sm flex-1 sm:flex-none ${viewMode === 'grid' ? 'btn-primary' : 'btn-outline'}`}
