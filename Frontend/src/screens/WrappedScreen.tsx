@@ -109,11 +109,28 @@ function Panel({
   );
 }
 
-function StatPill({ label, value }: { label: ReactNode; value: ReactNode }) {
+function StatPill({
+  label,
+  value,
+  wrap = false,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  /** Let long values, such as month lists, break onto more lines. */
+  wrap?: boolean;
+}) {
   return (
-    <div className="surface-muted flex items-center justify-between gap-3 px-4 py-3">
-      <span className="text-sm text-base-content/70">{label}</span>
-      <span className="text-right font-bold text-primary">{value}</span>
+    <div className="surface-muted flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+      <span className="min-w-0 text-sm text-base-content/70">{label}</span>
+      <span
+        className={
+          wrap
+            ? 'min-w-0 text-right font-bold text-primary'
+            : 'shrink-0 text-right font-bold whitespace-nowrap text-primary'
+        }
+      >
+        {value}
+      </span>
     </div>
   );
 }
@@ -568,6 +585,7 @@ function WrappedCard({
             <StatPill
               label={t('wrapped.firstPlaceMonths')}
               value={ranking.firstPlaceMonths.map(monthLabel).join(', ')}
+              wrap
             />
           )}
           {ranking?.globalEnd != null && (
