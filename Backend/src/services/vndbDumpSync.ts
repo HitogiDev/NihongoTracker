@@ -37,6 +37,7 @@ import {
 } from './vndbFilterPolicy.js';
 import VnCharacter from '../models/vnCharacter.model.js';
 import VnTaste from '../models/vnTaste.model.js';
+import { resetTasteRecommendationCache } from './tasteRecommendations.service.js';
 import {
   addTagVote,
   vnTagsFromVotes,
@@ -1267,6 +1268,7 @@ async function runSyncProcess(
     // ------------------------------------------------------------------
     await touchLockAndProgress('taste', 'Syncing VN taste features', counters);
     await syncVnTaste(dbDir, allowedVnContentIds, runStartedAt);
+    resetTasteRecommendationCache();
 
     // ------------------------------------------------------------------
     // 10. Finalize

@@ -261,6 +261,33 @@ const MIGRATIONS = [
     ],
   },
   {
+    collection: 'anilisttastes',
+    indexes: [
+      {
+        key: { mediaId: 1 },
+        name: 'mediaId_1',
+        description: 'One taste profile per AniList title',
+        unique: true,
+      },
+      {
+        key: { mediaType: 1, votes: -1 },
+        name: 'mediaType_1_votes_-1',
+        description: 'Recommendation pool of popular titles of one type',
+      },
+    ],
+  },
+  {
+    collection: 'anilisttastesyncstates',
+    indexes: [
+      {
+        key: { key: 1 },
+        name: 'key_1',
+        description: 'Single state document of the AniList taste sync',
+        unique: true,
+      },
+    ],
+  },
+  {
     collection: 'vnroutes',
     indexes: [
       {

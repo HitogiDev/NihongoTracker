@@ -2322,16 +2322,28 @@ export interface ILevelRecommendationsResponse {
 
 export type TasteReasonKind = 'tag' | 'writer' | 'director' | 'seiyuu' | 'developer';
 
+export type TasteRecommendationType = 'vn' | 'anime' | 'manga' | 'light-novel';
+
+export type TasteRecommendationSort = 'match' | 'rating' | 'popularity';
+
+export interface TasteRecommendationFilters {
+  genres: string[];
+  /** Minimum score from 0 to 10. Zero means any score. */
+  minScore: number;
+  sort: TasteRecommendationSort;
+  hideListed: boolean;
+}
+
 export interface ITasteRecommendationItem {
   contentId: string;
-  type: 'vn';
+  type: TasteRecommendationType;
   title: IMediaDocument['title'];
   contentImage: string | null;
   coverImage: string | null;
   isAdult: boolean;
   isAdultImage: boolean;
   votes: number | null;
-  /** VNDB average from 10 to 100. */
+  /** VNDB or AniList average from 10 to 100. */
   rating: number | null;
   /** Match from 0 to 100, relative to the best match of the list. */
   match: number;
@@ -2339,9 +2351,11 @@ export interface ITasteRecommendationItem {
 }
 
 export interface ITasteRecommendationsResponse {
-  /** Logged VNs with taste data that the list is based on. */
+  /** Logged titles with taste data that the list is based on. */
   basedOn: number;
   items: ITasteRecommendationItem[];
+  /** Genres that the filter offers for this type, most common first. */
+  availableGenres: string[];
 }
 
 export interface IMediaListEntry {

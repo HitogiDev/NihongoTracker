@@ -1561,11 +1561,40 @@ const swaggerDocument = {
     '/media-recommendations/taste': {
       get: {
         tags: ['Media Social'],
-        summary: 'List unlogged visual novels that match the taste of the VNs the user logged',
+        summary: 'List unlogged titles that match the taste of the titles the user logged',
         description:
-          'Uses VNDB tags weighted by rarity, writers, directors, studios, and seiyuu from the VNDB dump. Titles hidden from level recommendations are left out. Free for all users.',
+          'VNs use VNDB tags weighted by rarity, writers, directors, studios, and seiyuu from the VNDB dump. Anime, manga, and light novels use AniList tags, genres, writers, directors, and studios, with one profile from the logs of all three types. Titles hidden from level recommendations are left out. Free for all users.',
         security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
         parameters: [
+          {
+            name: 'type',
+            in: 'query',
+            schema: { type: 'string', enum: ['vn', 'anime', 'manga', 'light-novel'], default: 'vn' },
+          },
+          {
+            name: 'genres',
+            in: 'query',
+            description: 'Comma-separated genres, at most 5. Every genre must match. VNs use their taste tags.',
+            schema: { type: 'string' },
+          },
+          {
+            name: 'minScore',
+            in: 'query',
+            description: 'Minimum VNDB or AniList score from 0 to 10',
+            schema: { type: 'number', minimum: 0, maximum: 10 },
+          },
+          {
+            name: 'sort',
+            in: 'query',
+            description: 'rating and popularity reorder the 100 best matches',
+            schema: { type: 'string', enum: ['match', 'rating', 'popularity'], default: 'match' },
+          },
+          {
+            name: 'hideListed',
+            in: 'query',
+            description: 'Leave out titles with a status in the immersion list',
+            schema: { type: 'boolean', default: false },
+          },
           {
             name: 'limit',
             in: 'query',
@@ -1573,7 +1602,8 @@ const swaggerDocument = {
           },
         ],
         responses: {
-          200: { description: 'Number of logged VNs used (basedOn) and the recommended VNs with their matching reasons' },
+          200: { description: 'Number of logged titles used (basedOn), the recommended titles with their matching reasons, and the genres of the filter (availableGenres)' },
+          400: { description: 'Invalid type or filter' },
         },
       },
     },

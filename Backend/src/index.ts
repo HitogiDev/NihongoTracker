@@ -23,6 +23,7 @@ import {
 import meiliClient from './services/meilisearch/meiliClient.js';
 import { initIgdbDumpScheduler } from './services/igdbDumpScheduler.js';
 import { initVndbDumpScheduler } from './services/vndbDumpScheduler.js';
+import { initAnilistTasteScheduler } from './services/anilistTasteScheduler.js';
 import { initAchievementCronScheduler } from './services/achievements/cronAchievements.service.js';
 import { initAnilistSyncScheduler } from './services/anilistSyncScheduler.js';
 import { initDuelScheduler } from './services/duelScheduler.js';
@@ -140,6 +141,7 @@ async function startServer() {
   bootstrapMeilisearch().catch((error) => console.error('Meilisearch init error:', error));
   initIgdbDumpScheduler();
   initVndbDumpScheduler();
+  initAnilistTasteScheduler();
   initAchievementCronScheduler();
   initAnilistSyncScheduler();
   initDuelScheduler();

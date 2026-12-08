@@ -19,6 +19,8 @@ interface MultiSelectDropdownProps {
   onChange: (value: string[]) => void;
   selectAllLabel: string;
   selectNoneLabel: string;
+  /** `sm` matches toolbar buttons and segmented controls. */
+  size?: 'md' | 'sm';
 }
 
 export default function MultiSelectDropdown({
@@ -28,6 +30,7 @@ export default function MultiSelectDropdown({
   onChange,
   selectAllLabel,
   selectNoneLabel,
+  size = 'md',
 }: MultiSelectDropdownProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -102,7 +105,11 @@ export default function MultiSelectDropdown({
       <button
         ref={triggerRef}
         type="button"
-        className="btn btn-outline w-full justify-between gap-2"
+        className={
+          size === 'sm'
+            ? 'btn btn-outline btn-sm w-full justify-between gap-2'
+            : 'btn btn-outline w-full justify-between gap-2'
+        }
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((previous) => !previous)}

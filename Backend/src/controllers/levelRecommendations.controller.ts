@@ -6,6 +6,8 @@ import { MediaBase } from '../models/media.model.js';
 import { hasLevelRecommendationFilters } from '../services/levelRecommendationAccess.js';
 import {
   getTasteRecommendations,
+  parseTasteRecommendationFilters,
+  parseTasteRecommendationType,
   parseTasteRecommendationLimit,
 } from '../services/tasteRecommendations.service.js';
 import {
@@ -153,7 +155,7 @@ export async function restoreLevelRecommendation(
   }
 }
 
-/** "For you" VN recommendations from the user's taste. Free for all users. */
+/** "For you" recommendations from the user's taste. Free for all users. */
 export async function getTasteRecommendationsHandler(
   req: Request,
   res: Response,
@@ -161,7 +163,9 @@ export async function getTasteRecommendationsHandler(
 ) {
   try {
     const limit = parseTasteRecommendationLimit(req.query.limit);
-    res.json(await getTasteRecommendations(res.locals.user, limit));
+    const type = parseTasteRecommendationType(req.query.type);
+    const filters = parseTasteRecommendationFilters(req.query);
+    res.json(await getTasteRecommendations(res.locals.user, limit, type, filters));
   } catch (error) {
     next(error as customError);
   }

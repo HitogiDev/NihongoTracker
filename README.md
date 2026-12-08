@@ -265,6 +265,7 @@ Create a `Backend/.env` file with the following variables:
 | `PATREON_CAMPAIGN_ID`           | No       | Patreon campaign ID                                                   |
 | `ANILIST_CLIENT_ID`             | No       | AniList OAuth client ID (automatic anime logging)                     |
 | `ANILIST_CLIENT_SECRET`         | No       | AniList OAuth client secret                                           |
+| `ANILIST_TASTE_SYNC_ENABLED`    | No       | Set `false` to stop the AniList taste sync for "For you" recommendations (default: `true`, production only). Run it by hand with `npm run sync:anilist-taste`. |
 | `MAILTRAP_TOKEN`                | No       | Mailtrap API token for transactional email                            |
 | `MAILTRAP_INBOX_DOMAIN`         | No       | Mailtrap inbox domain                                                 |
 | `MEILISEARCH_HOST`              | Yes      | Meilisearch host URL                                                  |

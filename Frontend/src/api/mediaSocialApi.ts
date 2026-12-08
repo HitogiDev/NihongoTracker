@@ -4,6 +4,8 @@ import {
   IMediaDocument,
   ILevelRecommendationsResponse,
   ITasteRecommendationsResponse,
+  TasteRecommendationFilters,
+  TasteRecommendationType,
   IMediaRecommendation,
   LevelRecommendationCategory,
   MediaRecommendationStatus,
@@ -130,11 +132,22 @@ export async function restoreLevelRecommendationFn(
 }
 
 export async function getTasteRecommendationsFn(
+  type: TasteRecommendationType,
+  filters: TasteRecommendationFilters,
   limit?: number
 ): Promise<ITasteRecommendationsResponse> {
   const { data } = await api.get<ITasteRecommendationsResponse>(
     '/media-recommendations/taste',
-    { params: { limit } }
+    {
+      params: {
+        type,
+        limit,
+        genres: filters.genres.length ? filters.genres.join(',') : undefined,
+        minScore: filters.minScore > 0 ? filters.minScore : undefined,
+        sort: filters.sort === 'match' ? undefined : filters.sort,
+        hideListed: filters.hideListed ? 'true' : undefined,
+      },
+    }
   );
   return data;
 }

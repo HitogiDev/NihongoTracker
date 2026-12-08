@@ -749,6 +749,9 @@
     "basedOn_one": "Based on {{count}} visual novel you logged.",
     "basedOn_other": "Based on {{count}} visual novels you logged.",
     "noHistory": "Log a visual novel linked to VNDB to get recommendations for your taste.",
+    "noHistoryAnilist": "Log an anime, manga, or light novel linked to AniList to get recommendations for your taste.",
+    "basedOnAnilist_one": "Based on {{count}} anime, manga, or light novel you logged.",
+    "basedOnAnilist_other": "Based on {{count}} anime, manga, and light novels you logged.",
     "noMatches": "No new matches for now.",
     "match": "{{percent}}% match",
     "reason": {
@@ -757,6 +760,23 @@
       "director": "Director: {{name}}",
       "seiyuu": "Voice: {{name}}",
       "developer": "Studio: {{name}}"
+    },
+    "noFilterMatches": "No titles match these filters.",
+    "filters": {
+      "allGenres": "All genres",
+      "genresCount_one": "{{count}} genre",
+      "genresCount_other": "{{count}} genres",
+      "minScore": "Minimum score",
+      "anyScore": "Any score",
+      "scoreAtLeast": "{{score}} or more",
+      "sort": "Sort by",
+      "hideListed": "Hide titles in my list",
+      "clear": "Clear filters"
+    },
+    "sorts": {
+      "match": "Best match",
+      "rating": "Highest score",
+      "popularity": "Most popular"
     }
   },
   "browse": {

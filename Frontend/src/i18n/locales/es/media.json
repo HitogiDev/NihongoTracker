@@ -764,6 +764,9 @@
     "basedOn_one": "Según {{count}} novela visual que registraste.",
     "basedOn_other": "Según {{count}} novelas visuales que registraste.",
     "noHistory": "Registra una novela visual vinculada a VNDB para recibir recomendaciones según tus gustos.",
+    "noHistoryAnilist": "Registra un anime, manga o novela ligera vinculado a AniList para recibir recomendaciones según tus gustos.",
+    "basedOnAnilist_one": "Según {{count}} anime, manga o novela ligera que registraste.",
+    "basedOnAnilist_other": "Según {{count}} anime, mangas y novelas ligeras que registraste.",
     "noMatches": "Por ahora no hay coincidencias nuevas.",
     "match": "{{percent}} % de afinidad",
     "reason": {
@@ -772,6 +775,23 @@
       "director": "Dirección: {{name}}",
       "seiyuu": "Voz: {{name}}",
       "developer": "Estudio: {{name}}"
+    },
+    "noFilterMatches": "Ningún título coincide con estos filtros.",
+    "filters": {
+      "allGenres": "Todos los géneros",
+      "genresCount_one": "{{count}} género",
+      "genresCount_other": "{{count}} géneros",
+      "minScore": "Puntuación mínima",
+      "anyScore": "Cualquiera",
+      "scoreAtLeast": "{{score}} o más",
+      "sort": "Ordenar por",
+      "hideListed": "Ocultar títulos de mi lista",
+      "clear": "Quitar filtros"
+    },
+    "sorts": {
+      "match": "Mayor afinidad",
+      "rating": "Mejor puntuación",
+      "popularity": "Más populares"
     }
   },
   "browse": {

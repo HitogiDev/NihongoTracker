@@ -74,7 +74,14 @@ export async function searchAnilist(variables: {
 
   if (!data.Page.media.length) return [];
 
-  return data.Page.media.map((media) => ({
+  return data.Page.media.map(anilistMediaToDocument);
+}
+
+type AnilistMedia = AnilistSearchResult['Page']['media'][number];
+
+/** Maps one AniList media to a media document. */
+export function anilistMediaToDocument(media: AnilistMedia): IMediaDocument {
+  return {
     contentId: media.id.toString(),
     title: {
       contentTitleNative: media.title.native,
@@ -101,7 +108,7 @@ export async function searchAnilist(variables: {
       volumes: media.volumes,
     }),
     isAdult: media.isAdult,
-  })) as IMediaDocument[];
+  } as IMediaDocument;
 }
 
 /**
@@ -141,7 +148,7 @@ function cleanVariables<T extends object>(variables: T): Partial<T> {
   ) as Partial<T>;
 }
 
-function determineMediaType(
+export function determineMediaType(
   type: string,
   format: string
 ): 'anime' | 'manga' | 'light-novel' {

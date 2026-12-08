@@ -157,9 +157,7 @@ async function syncIndexes(indexNames: readonly string[]) {
   return totalDocs;
 }
 
-// Add (or update) a single media document in its type's search index. Used
-// when media is created outside the startup sync (e.g. approved user requests).
-export async function addMediaToIndex(doc: {
+interface MediaIndexInput {
   _id: unknown;
   contentId: string;
   title: unknown;
@@ -171,25 +169,46 @@ export async function addMediaToIndex(doc: {
   isAdultImage?: boolean;
   synonyms?: string[];
   type: string;
-}): Promise<void> {
+}
+
+function toIndexDocument(doc: MediaIndexInput) {
+  return {
+    _id: String(doc._id),
+    contentId: doc.contentId,
+    title: doc.title,
+    contentImage: doc.contentImage,
+    coverImage: doc.coverImage,
+    episodes: doc.episodes,
+    episodeDuration: doc.episodeDuration,
+    isAdult: doc.isAdult ?? false,
+    isAdultImage: doc.isAdultImage ?? false,
+    synonyms: doc.synonyms || [],
+    type: doc.type,
+  };
+}
+
+// Add (or update) a single media document in its type's search index. Used
+// when media is created outside the startup sync (e.g. approved user requests).
+export async function addMediaToIndex(doc: MediaIndexInput): Promise<void> {
   const indexName = TYPE_TO_INDEX[doc.type];
   if (!indexName) return;
 
-  await addDocumentsAndWait(indexName, [
-    {
-      _id: String(doc._id),
-      contentId: doc.contentId,
-      title: doc.title,
-      contentImage: doc.contentImage,
-      coverImage: doc.coverImage,
-      episodes: doc.episodes,
-      episodeDuration: doc.episodeDuration,
-      isAdult: doc.isAdult ?? false,
-      isAdultImage: doc.isAdultImage ?? false,
-      synonyms: doc.synonyms || [],
-      type: doc.type,
-    },
-  ]);
+  await addDocumentsAndWait(indexName, [toIndexDocument(doc)]);
+}
+
+/** Queues many media documents in their search indexes without waiting for the tasks. */
+export async function queueMediaForIndex(docs: MediaIndexInput[]): Promise<void> {
+  const byIndex = new Map<string, ReturnType<typeof toIndexDocument>[]>();
+  for (const doc of docs) {
+    const indexName = TYPE_TO_INDEX[doc.type];
+    if (!indexName) continue;
+    const list = byIndex.get(indexName) ?? [];
+    list.push(toIndexDocument(doc));
+    byIndex.set(indexName, list);
+  }
+  for (const [indexName, documents] of byIndex) {
+    await addDocuments(indexName, documents);
+  }
 }
 
 // Re-index approved requests on startup. This repairs records approved before
