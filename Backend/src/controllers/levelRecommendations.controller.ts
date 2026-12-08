@@ -5,6 +5,10 @@ import LevelRecommendationDismissal from '../models/levelRecommendationDismissal
 import { MediaBase } from '../models/media.model.js';
 import { hasLevelRecommendationFilters } from '../services/levelRecommendationAccess.js';
 import {
+  getTasteRecommendations,
+  parseTasteRecommendationLimit,
+} from '../services/tasteRecommendations.service.js';
+import {
   LEVEL_DISMISSAL_LIMIT,
   LEVEL_RECOMMENDATION_MEDIA_TYPES,
   getLevelRecommendations,
@@ -146,5 +150,19 @@ export async function restoreLevelRecommendation(
     return res.status(204).send();
   } catch (error) {
     return next(error as customError);
+  }
+}
+
+/** "For you" VN recommendations from the user's taste. Free for all users. */
+export async function getTasteRecommendationsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const limit = parseTasteRecommendationLimit(req.query.limit);
+    res.json(await getTasteRecommendations(res.locals.user, limit));
+  } catch (error) {
+    next(error as customError);
   }
 }

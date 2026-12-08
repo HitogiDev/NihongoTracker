@@ -232,7 +232,8 @@
       "theme": "Current theme",
       "midnight": "Midnight",
       "paper": "Paper"
-    }
+    },
+    "thisWeek": "This week"
   },
   "sort": {
     "azAsc": "Alphabetical (A-Z)",

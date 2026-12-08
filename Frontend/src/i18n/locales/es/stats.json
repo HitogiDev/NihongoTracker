@@ -234,7 +234,8 @@
       "theme": "Tema actual",
       "midnight": "Medianoche",
       "paper": "Papel"
-    }
+    },
+    "thisWeek": "Esta semana"
   },
   "sort": {
     "azAsc": "Alfabético (A-Z)",

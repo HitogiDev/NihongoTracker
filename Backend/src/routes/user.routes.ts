@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import multer from 'multer';
 import {
+  applyVndbImportHandler,
+  previewVndbImportHandler,
+} from '../controllers/vndbImport.controller.js';
+import {
   getRanking,
   getMediumRanking,
   getUser,
@@ -96,6 +100,15 @@ router.get('/:username/ranking-history', optionalProtect, getRankingHistory);
 router.get('/:username', optionalProtect, getUser);
 
 router.post('/media/status', protect, updateMediaCompletionStatus);
+
+// Each preview makes up to 21 requests to the VNDB API.
+router.post(
+  '/media/vndb-import/preview',
+  protect,
+  socialRateLimit({ action: 'vndb-import', max: 5, windowMs: 10 * 60 * 1000 }),
+  previewVndbImportHandler
+);
+router.post('/media/vndb-import', protect, applyVndbImportHandler);
 
 router.delete('/media/:type/:mediaId', protect, removeMediaFromImmersionList);
 

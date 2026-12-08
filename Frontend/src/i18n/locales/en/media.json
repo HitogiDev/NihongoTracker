@@ -234,6 +234,51 @@
       "paceUser": "Your pace",
       "paceUserDetail": "Your average in the last {{days}} days: {{chars}} characters and {{time}} of watching per day. Reading and watching advance at the same time.",
       "paceNoRate": "No recent activity of this kind"
+    },
+    "randomPick": {
+      "button": "Pick for me",
+      "title": "What should I start next?",
+      "scope": "Pick from",
+      "scopes": {
+        "planning": "Planning",
+        "backlog": "Whole backlog"
+      },
+      "again": "Pick another",
+      "close": "Close",
+      "open": "Open the title page",
+      "empty": {
+        "planning": "No title with the Planning status matches the type filter.",
+        "backlog": "No planned, in progress, or paused title matches the type filter."
+      }
+    },
+    "vndbImport": {
+      "button": "Import from VNDB",
+      "title": "Import a VNDB list",
+      "user": "VNDB username, user ID, or profile link",
+      "load": "Load list",
+      "cancel": "Cancel",
+      "apply_one": "Import {{count}} title",
+      "apply_other": "Import {{count}} titles",
+      "summary_one": "{{username}} has {{count}} visual novel that NihongoTracker knows.",
+      "summary_other": "{{username}} has {{count}} visual novels that NihongoTracker knows.",
+      "states": {
+        "new": "{{count}} new",
+        "conflict": "{{count}} different",
+        "same": "{{count}} unchanged"
+      },
+      "stateLabels": {
+        "new": "New",
+        "conflict": "Different",
+        "same": "Unchanged"
+      },
+      "currently": "now {{status}}",
+      "unmatched_one": "{{count}} title is not in NihongoTracker and is skipped.",
+      "unmatched_other": "{{count}} titles are not in NihongoTracker and are skipped.",
+      "truncated": "Only the first 2000 entries of this list were read.",
+      "overwrite": "Replace my statuses that differ",
+      "empty": "This list has no public entries to import.",
+      "done_one": "Imported {{count}} title",
+      "done_other": "Imported {{count}} titles"
     }
   },
   "lists": {
@@ -698,5 +743,20 @@
     "hiddenSpoilers_one": "{{count}} character is hidden because it is a spoiler.",
     "hiddenSpoilers_other": "{{count}} characters are hidden because they are spoilers.",
     "source": "Character data from VNDB."
+  },
+  "tasteRecommendations": {
+    "tab": "For you",
+    "basedOn_one": "Based on {{count}} visual novel you logged.",
+    "basedOn_other": "Based on {{count}} visual novels you logged.",
+    "noHistory": "Log a visual novel linked to VNDB to get recommendations for your taste.",
+    "noMatches": "No new matches for now.",
+    "match": "{{percent}}% match",
+    "reason": {
+      "tag": "Tag: {{name}}",
+      "writer": "Writer: {{name}}",
+      "director": "Director: {{name}}",
+      "seiyuu": "Voice: {{name}}",
+      "developer": "Studio: {{name}}"
+    }
   }
 }

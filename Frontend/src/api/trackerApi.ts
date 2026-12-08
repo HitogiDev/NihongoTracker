@@ -2255,3 +2255,51 @@ export async function adminUpdateMediaFn(
   const { data } = await api.patch(`admin/media/${id}`, payload);
   return data;
 }
+
+export type VndbImportStatus =
+  | 'completed'
+  | 'dropped'
+  | 'paused'
+  | 'in_progress'
+  | 'planning';
+
+export interface VndbImportPreviewItem {
+  mediaId: string;
+  title: IMediaDocument['title'];
+  contentImage: string | null;
+  isAdult: boolean;
+  status: VndbImportStatus;
+  finished: string | null;
+  current: string | null;
+  state: 'new' | 'same' | 'conflict';
+}
+
+export interface VndbImportPreview {
+  vndbUser: { id: string; username: string };
+  items: VndbImportPreviewItem[];
+  unmatched: number;
+  truncated: boolean;
+}
+
+export async function previewVndbImportFn(user: string) {
+  const { data } = await api.post<VndbImportPreview>(
+    'users/media/vndb-import/preview',
+    { user }
+  );
+  return data;
+}
+
+export async function applyVndbImportFn(payload: {
+  items: Array<{
+    mediaId: string;
+    status: VndbImportStatus;
+    finished: string | null;
+  }>;
+  overwrite: boolean;
+}) {
+  const { data } = await api.post<{ imported: number; skipped: number }>(
+    'users/media/vndb-import',
+    payload
+  );
+  return data;
+}

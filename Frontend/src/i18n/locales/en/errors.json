@@ -377,5 +377,12 @@
     "tooMany": "This visual novel already has {{max}} routes",
     "deleteForbidden": "You cannot delete this route",
     "invalidForLog": "This route does not belong to the logged visual novel"
+  },
+  "vndbImport": {
+    "invalidUser": "Enter a VNDB username, user ID, or profile link",
+    "userNotFound": "No VNDB user has that name",
+    "unavailable": "VNDB did not answer. Try again later.",
+    "rateLimited": "VNDB is limiting requests. Try again in a few minutes.",
+    "invalidItems": "The import list is not valid"
   }
 }

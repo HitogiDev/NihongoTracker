@@ -797,6 +797,8 @@ export interface IMediaDocument {
   /** Manually selected Jiten deck, when automatic matching is incorrect. */
   jitenDeckId?: number | null;
   lastLogDate?: Date;
+  /** Date of the first log of the requesting user for this media (immersion list only). */
+  firstLogDate?: Date;
   /** Number of the requesting user's logs for this media (immersion list only). */
   logCount?: number;
   /** Total XP earned from those logs (immersion list only). */

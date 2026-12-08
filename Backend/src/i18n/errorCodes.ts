@@ -145,6 +145,11 @@ export const ERROR_CODES = [
   'immersionList.invalidStatus',
   'immersionList.invalidSource',
   'immersionList.noteMustBeString',
+  'vndbImport.invalidUser',
+  'vndbImport.userNotFound',
+  'vndbImport.unavailable',
+  'vndbImport.rateLimited',
+  'vndbImport.invalidItems',
 
   // Favorites
   'favorites.mustBeArray',

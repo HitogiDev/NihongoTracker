@@ -239,6 +239,51 @@
       "paceUser": "Tu ritmo",
       "paceUserDetail": "Tu media de los últimos {{days}} días: {{chars}} caracteres y {{time}} de visionado por día. Lectura y visionado avanzan a la vez.",
       "paceNoRate": "Sin actividad reciente de este tipo"
+    },
+    "randomPick": {
+      "button": "Elige por mí",
+      "title": "¿Qué empiezo ahora?",
+      "scope": "Elegir de",
+      "scopes": {
+        "planning": "Planeado",
+        "backlog": "Todo lo pendiente"
+      },
+      "again": "Otra",
+      "close": "Cerrar",
+      "open": "Abrir la página del título",
+      "empty": {
+        "planning": "Ningún título en Planeado coincide con el filtro de tipo.",
+        "backlog": "Ningún título planeado, en curso o en pausa coincide con el filtro de tipo."
+      }
+    },
+    "vndbImport": {
+      "button": "Importar de VNDB",
+      "title": "Importar una lista de VNDB",
+      "user": "Usuario, ID o enlace de perfil de VNDB",
+      "load": "Cargar lista",
+      "cancel": "Cancelar",
+      "apply_one": "Importar {{count}} título",
+      "apply_other": "Importar {{count}} títulos",
+      "summary_one": "{{username}} tiene {{count}} novela visual que NihongoTracker conoce.",
+      "summary_other": "{{username}} tiene {{count}} novelas visuales que NihongoTracker conoce.",
+      "states": {
+        "new": "{{count}} nuevas",
+        "conflict": "{{count}} distintas",
+        "same": "{{count}} sin cambios"
+      },
+      "stateLabels": {
+        "new": "Nueva",
+        "conflict": "Distinta",
+        "same": "Sin cambios"
+      },
+      "currently": "ahora {{status}}",
+      "unmatched_one": "{{count}} título no está en NihongoTracker y se omite.",
+      "unmatched_other": "{{count}} títulos no están en NihongoTracker y se omiten.",
+      "truncated": "Solo se leyeron las primeras 2000 entradas de esta lista.",
+      "overwrite": "Reemplazar mis estados que sean distintos",
+      "empty": "Esta lista no tiene entradas públicas para importar.",
+      "done_one": "{{count}} título importado",
+      "done_other": "{{count}} títulos importados"
     }
   },
   "lists": {
@@ -713,5 +758,20 @@
     "hiddenSpoilers_one": "{{count}} personaje está oculto porque es un spoiler.",
     "hiddenSpoilers_other": "{{count}} personajes están ocultos porque son spoilers.",
     "source": "Datos de personajes de VNDB."
+  },
+  "tasteRecommendations": {
+    "tab": "Para ti",
+    "basedOn_one": "Según {{count}} novela visual que registraste.",
+    "basedOn_other": "Según {{count}} novelas visuales que registraste.",
+    "noHistory": "Registra una novela visual vinculada a VNDB para recibir recomendaciones según tus gustos.",
+    "noMatches": "Por ahora no hay coincidencias nuevas.",
+    "match": "{{percent}} % de afinidad",
+    "reason": {
+      "tag": "Etiqueta: {{name}}",
+      "writer": "Guion: {{name}}",
+      "director": "Dirección: {{name}}",
+      "seiyuu": "Voz: {{name}}",
+      "developer": "Estudio: {{name}}"
+    }
   }
 }

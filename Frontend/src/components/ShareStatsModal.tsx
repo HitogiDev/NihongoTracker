@@ -40,15 +40,16 @@ interface ShareStatsModalProps {
   onClose: () => void;
 }
 
-type RangeMode = 'total' | 'month' | 'year' | 'custom';
+type RangeMode = 'total' | 'week' | 'month' | 'year' | 'custom';
 
 const RANGE_OPTIONS: Array<{
   value: RangeMode;
   labelKey: ParseKeys<'stats'>;
 }> = [
-  { value: 'total', labelKey: 'share.allTime' },
+  { value: 'week', labelKey: 'share.thisWeek' },
   { value: 'month', labelKey: 'share.thisMonth' },
   { value: 'year', labelKey: 'share.thisYear' },
+  { value: 'total', labelKey: 'share.allTime' },
   { value: 'custom', labelKey: 'share.custom' },
 ];
 
@@ -106,6 +107,16 @@ const MEDIA_TYPE_KEYS: Record<string, string> = {
   other: 'other',
 };
 
+function startOfWeek(date: Date, weekStartsOn: 0 | 1): Date {
+  const back = (date.getDay() - weekStartsOn + 7) % 7;
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() - back,
+    12
+  );
+}
+
 function toQueryDate(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -129,6 +140,7 @@ export default function ShareStatsModal({
   const viewer = useUserDataStore((state) => state.user);
   const supporter = canCustomizeStatsCard(viewer);
   const { timezone, formatDate } = useDateFormatting();
+  const weekStartsOn = viewer?.settings?.weekStartsOn ?? 1;
   const [mode, setMode] = useState<RangeMode>('month');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -180,6 +192,21 @@ export default function ShareStatsModal({
             : '',
       };
     }
+    if (mode === 'week') {
+      const start = startOfWeek(now, weekStartsOn);
+      return {
+        statsParams: {
+          start: toQueryDate(start),
+          end: toQueryDate(now),
+          timezone,
+          topMedia: 5,
+        },
+        dateLabel: `${formatDate(start, DATE_ONLY_OPTS)} – ${formatDate(
+          now,
+          DATE_ONLY_OPTS
+        )}`,
+      };
+    }
     if (mode === 'month') {
       // Midday avoids the local-midnight -> user-timezone boundary crossing
       // (e.g. Jan 1 00:00 local rendering as Dec 31 in a western timezone).
@@ -206,7 +233,7 @@ export default function ShareStatsModal({
       statsParams: { timeRange: 'total', timezone, topMedia: 5 },
       dateLabel: t('share.allTime'),
     };
-  }, [mode, customStart, customEnd, timezone, formatDate, t]);
+  }, [mode, customStart, customEnd, timezone, weekStartsOn, formatDate, t]);
 
   const {
     data: profile,

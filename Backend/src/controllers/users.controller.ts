@@ -3076,6 +3076,7 @@ export async function getImmersionList(
           $group: {
             _id: { mediaId: '$mediaId', type: '$type' },
             lastLogDate: { $max: '$date' },
+            firstLogDate: { $min: '$date' },
             logCount: { $sum: 1 },
             totalXp: { $sum: '$xp' },
             totalChars: { $sum: { $ifNull: ['$chars', 0] } },
@@ -3106,6 +3107,7 @@ export async function getImmersionList(
         {
           $addFields: {
             'mediaDetails.lastLogDate': '$lastLogDate',
+            'mediaDetails.firstLogDate': '$firstLogDate',
             'mediaDetails.logCount': '$logCount',
             'mediaDetails.totalXp': '$totalXp',
             'mediaDetails.totalChars': '$totalChars',

@@ -1,5 +1,7 @@
+import type { UpdateQuery } from 'mongoose';
 import os from 'os';
 import path from 'path';
+import type { IMediaDocument } from '../types.js';
 import VndbDumpSyncState, {
   VNDB_DUMP_SYNC_STATE_ID,
   IVndbDumpSyncCounters,
@@ -31,8 +33,17 @@ import {
   parseVndbBirthday,
   parseVndbPositiveInt,
   parseVndbSpoiler,
+  TASTE_MAX_SEIYUU,
 } from './vndbFilterPolicy.js';
 import VnCharacter from '../models/vnCharacter.model.js';
+import VnTaste from '../models/vnTaste.model.js';
+import {
+  addTagVote,
+  vnTagsFromVotes,
+  type TagInfo,
+  type TagVoteTotal,
+  type TasteFeature,
+} from './vnTaste.js';
 import { addDocuments, deleteDocuments } from './meilisearch/meiliSearch.js';
 
 export type VndbSyncTrigger = 'manual' | 'scheduled';
@@ -532,6 +543,177 @@ async function syncVnCharacters(
   return written;
 }
 
+/** The rows of a dump table, or none when the dump does not have it. */
+async function* optionalTable(
+  dbDir: string,
+  table: string
+): AsyncGenerator<Record<string, string | null>> {
+  let headers: string[];
+  try {
+    headers = await readHeaderFile(path.join(dbDir, `${table}.header`));
+  } catch {
+    console.warn(`⚠️  VNDB: ${table} table not found in dump, skipping it for taste features`);
+    return;
+  }
+  yield* streamTsvRows(path.join(dbDir, table), headers);
+}
+
+/** Adds a feature once to the list of a VN. */
+function pushFeature(map: Map<string, TasteFeature[]>, vnId: string, feature: TasteFeature): void {
+  const list = map.get(vnId) ?? [];
+  if (list.length === 0) map.set(vnId, list);
+  if (!list.some((known) => known.id === feature.id)) list.push(feature);
+}
+
+/**
+ * Write the taste features of the imported VNs to the `vntastes` collection:
+ * tags from the raw tag votes, writers, directors, seiyuu, developers, and
+ * the VNDB vote count. Each document gets the start time of this run, so
+ * older documents are stale and removed.
+ */
+async function syncVnTaste(
+  dbDir: string,
+  allowedVnIds: Set<string>,
+  runStartedAt: Date
+): Promise<number> {
+  // Upserts by mediaId scan the whole collection without this index.
+  await VnTaste.collection.createIndex({ mediaId: 1 }, { unique: true, name: 'mediaId_1' });
+
+  const tagInfo = new Map<string, TagInfo>();
+  for await (const row of optionalTable(dbDir, 'tags')) {
+    if (!row.id || !row.name || !row.cat) continue;
+    tagInfo.set(row.id, { name: row.name, cat: row.cat, applicable: row.applicable !== 'f' });
+  }
+  const tagTotals = new Map<string, TagVoteTotal>();
+  for await (const row of optionalTable(dbDir, 'tags_vn')) {
+    if (!row.vid || !allowedVnIds.has(row.vid)) continue;
+    addTagVote(tagTotals, {
+      tag: row.tag,
+      vid: row.vid,
+      vote: row.vote,
+      spoiler: row.spoiler,
+      ignore: row.ignore,
+      lie: row.lie,
+    });
+  }
+  const tagsByVn = vnTagsFromVotes(tagTotals, tagInfo, allowedVnIds);
+  tagTotals.clear();
+
+  // Staff credits use alias IDs. The names come from staff_alias below.
+  const credits: { vnId: string; aid: string; kind: 'writer' | 'director' | 'seiyuu' }[] = [];
+  for await (const row of optionalTable(dbDir, 'vn_staff')) {
+    if (!row.id || !row.aid || !allowedVnIds.has(row.id)) continue;
+    if (row.role === 'scenario') credits.push({ vnId: row.id, aid: row.aid, kind: 'writer' });
+    else if (row.role === 'director') credits.push({ vnId: row.id, aid: row.aid, kind: 'director' });
+  }
+  for await (const row of optionalTable(dbDir, 'vn_seiyuu')) {
+    if (!row.id || !row.aid || !allowedVnIds.has(row.id)) continue;
+    credits.push({ vnId: row.id, aid: row.aid, kind: 'seiyuu' });
+  }
+  const wantedAliases = new Set(credits.map((credit) => credit.aid));
+  const aliases = new Map<string, { id: string; name: string }>();
+  for await (const row of optionalTable(dbDir, 'staff_alias')) {
+    if (!row.aid || !row.id || !wantedAliases.has(row.aid)) continue;
+    aliases.set(row.aid, { id: row.id, name: row.latin || row.name || row.id });
+  }
+  const writers = new Map<string, TasteFeature[]>();
+  const directors = new Map<string, TasteFeature[]>();
+  const seiyuu = new Map<string, TasteFeature[]>();
+  const targets = { writer: writers, director: directors, seiyuu };
+  for (const credit of credits) {
+    const person = aliases.get(credit.aid);
+    if (!person) continue;
+    const target = targets[credit.kind];
+    if (credit.kind === 'seiyuu' && (target.get(credit.vnId)?.length ?? 0) >= TASTE_MAX_SEIYUU) continue;
+    pushFeature(target, credit.vnId, { id: person.id, name: person.name, w: 1 });
+  }
+
+  // Developers are credited on releases, so map releases to VNs.
+  const developersByRelease = new Map<string, string[]>();
+  for await (const row of optionalTable(dbDir, 'releases_producers')) {
+    if (!row.id || !row.pid || row.developer !== 't') continue;
+    const list = developersByRelease.get(row.id) ?? [];
+    if (list.length === 0) developersByRelease.set(row.id, list);
+    list.push(row.pid);
+  }
+  const developerIdsByVn = new Map<string, Set<string>>();
+  if (developersByRelease.size > 0) {
+    for await (const row of optionalTable(dbDir, 'releases_vn')) {
+      if (!row.id || !row.vid || !allowedVnIds.has(row.vid)) continue;
+      const producers = developersByRelease.get(row.id);
+      if (!producers) continue;
+      const set = developerIdsByVn.get(row.vid) ?? new Set<string>();
+      if (set.size === 0) developerIdsByVn.set(row.vid, set);
+      for (const pid of producers) set.add(pid);
+    }
+  }
+  developersByRelease.clear();
+  const wantedProducers = new Set([...developerIdsByVn.values()].flatMap((set) => [...set]));
+  const producerNames = new Map<string, string>();
+  for await (const row of optionalTable(dbDir, 'producers')) {
+    if (!row.id || !wantedProducers.has(row.id)) continue;
+    producerNames.set(row.id, row.latin || row.name || row.id);
+  }
+
+  const votes = new Map<string, { votes: number | null; rating: number | null }>();
+  for await (const row of optionalTable(dbDir, 'vn')) {
+    if (!row.id || !allowedVnIds.has(row.id)) continue;
+    // The averages use the vote x 100 scale (100 to 1000). Stored as 10 to 100.
+    const rating = Number(row.c_rating);
+    votes.set(row.id, {
+      votes: row.c_votecount !== undefined && row.c_votecount !== null ? Number(row.c_votecount) || 0 : null,
+      rating: Number.isFinite(rating) && rating > 0 ? Math.round(rating / 10) : null,
+    });
+  }
+
+  const batchSize = 1000;
+  let operations: Parameters<typeof VnTaste.bulkWrite>[0] = [];
+  let written = 0;
+  const flush = async () => {
+    if (operations.length === 0) return;
+    await VnTaste.bulkWrite(operations, { ordered: false });
+    written += operations.length;
+    operations = [];
+  };
+  for (const vnId of allowedVnIds) {
+    const developers = [...(developerIdsByVn.get(vnId) ?? [])].map((pid) => ({
+      id: pid,
+      name: producerNames.get(pid) ?? pid,
+      w: 1,
+    }));
+    const doc = {
+      tags: tagsByVn.get(vnId) ?? [],
+      writers: writers.get(vnId) ?? [],
+      directors: directors.get(vnId) ?? [],
+      seiyuu: seiyuu.get(vnId) ?? [],
+      developers,
+    };
+    // A VN without any feature can never match, so it is not stored.
+    if (Object.values(doc).every((list) => list.length === 0)) continue;
+    const counts = votes.get(vnId);
+    operations.push({
+      updateOne: {
+        filter: { mediaId: vnId },
+        update: {
+          $set: {
+            ...doc,
+            votes: counts?.votes ?? null,
+            rating: counts?.rating ?? null,
+            syncedAt: runStartedAt,
+          },
+        },
+        upsert: true,
+      },
+    });
+    if (operations.length >= batchSize) await flush();
+  }
+  await flush();
+
+  const stale = await VnTaste.deleteMany({ syncedAt: { $lt: runStartedAt } });
+  console.log(`✅ VNDB: wrote taste features of ${written} VN(s), removed ${stale.deletedCount} stale`);
+  return written;
+}
+
 /**
  * Stream releases + releases_vn to build two sets:
  *   - japaneseVnIds: VNs with at least one release where olang = 'ja'
@@ -791,8 +973,9 @@ async function flushVnBatch(
 
   const operations = batch.map((item) => ({
     updateOne: {
-      filter: { type: 'vn', contentId: item.contentId },
-      update: { $set: item },
+      filter: { type: 'vn' as const, contentId: item.contentId },
+      // The stored VN fields use null for missing values. The model types use undefined.
+      update: { $set: item } as UpdateQuery<IMediaDocument>,
       upsert: true,
     },
   }));
@@ -1080,7 +1263,13 @@ async function runSyncProcess(
     );
 
     // ------------------------------------------------------------------
-    // 9. Finalize
+    // 9. Taste features for "For you" recommendations
+    // ------------------------------------------------------------------
+    await touchLockAndProgress('taste', 'Syncing VN taste features', counters);
+    await syncVnTaste(dbDir, allowedVnContentIds, runStartedAt);
+
+    // ------------------------------------------------------------------
+    // 10. Finalize
     // ------------------------------------------------------------------
     await finalizeRunSuccess('VNDB dump sync completed', counters, {
       lastDumpFileName: dumpFileName,

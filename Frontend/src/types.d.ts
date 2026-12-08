@@ -1330,6 +1330,8 @@ export interface IMediaDocument {
   jitenDifficulty?: number | null;
   jitenDeckId?: number | null;
   lastLogDate?: string;
+  /** Date of the first log of the requesting user for this media (immersion list only). */
+  firstLogDate?: string;
   /** Number of the requesting user's logs for this media (immersion list only). */
   logCount?: number;
   /** Total XP earned from those logs (immersion list only). */
@@ -2316,6 +2318,30 @@ export interface ILevelRecommendationsResponse {
   /** True when the user can use filters and hide titles. */
   canFilter: boolean;
   availableGenres?: string[];
+}
+
+export type TasteReasonKind = 'tag' | 'writer' | 'director' | 'seiyuu' | 'developer';
+
+export interface ITasteRecommendationItem {
+  contentId: string;
+  type: 'vn';
+  title: IMediaDocument['title'];
+  contentImage: string | null;
+  coverImage: string | null;
+  isAdult: boolean;
+  isAdultImage: boolean;
+  votes: number | null;
+  /** VNDB average from 10 to 100. */
+  rating: number | null;
+  /** Match from 0 to 100, relative to the best match of the list. */
+  match: number;
+  reasons: { kind: TasteReasonKind; name: string }[];
+}
+
+export interface ITasteRecommendationsResponse {
+  /** Logged VNs with taste data that the list is based on. */
+  basedOn: number;
+  items: ITasteRecommendationItem[];
 }
 
 export interface IMediaListEntry {

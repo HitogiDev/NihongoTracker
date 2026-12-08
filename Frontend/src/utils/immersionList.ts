@@ -57,3 +57,29 @@ export async function runMediaBatch(
   }
   return { succeeded, failed, firstError };
 }
+
+export type RandomPickScope = 'planning' | 'backlog';
+
+/** Statuses of each random pick scope. The backlog is every unfinished title that is not dropped. */
+export const RANDOM_PICK_STATUSES: Record<RandomPickScope, StatusFilter[]> = {
+  planning: ['planning'],
+  backlog: ['planning', 'in_progress', 'paused'],
+};
+
+/**
+ * A random title of the scope. `previous` is skipped when another title is
+ * available, so "Pick another" always changes the title.
+ */
+export function pickRandomMedia<T extends Pick<IMediaDocument, 'type' | 'contentId' | 'mediaStatus' | 'isCompleted'>>(
+  media: T[],
+  scope: RandomPickScope,
+  previous: string | null = null,
+  random: () => number = Math.random,
+): T | null {
+  const pool = media.filter((item) =>
+    RANDOM_PICK_STATUSES[scope].includes(getMediaStatus(item)),
+  );
+  const fresh = pool.length > 1 ? pool.filter((item) => mediaSelectionKey(item) !== previous) : pool;
+  if (fresh.length === 0) return null;
+  return fresh[Math.min(fresh.length - 1, Math.floor(random() * fresh.length))];
+}

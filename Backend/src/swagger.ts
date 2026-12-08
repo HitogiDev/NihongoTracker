@@ -1558,6 +1558,25 @@ const swaggerDocument = {
         },
       },
     },
+    '/media-recommendations/taste': {
+      get: {
+        tags: ['Media Social'],
+        summary: 'List unlogged visual novels that match the taste of the VNs the user logged',
+        description:
+          'Uses VNDB tags weighted by rarity, writers, directors, studios, and seiyuu from the VNDB dump. Titles hidden from level recommendations are left out. Free for all users.',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [
+          {
+            name: 'limit',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 30, default: 12 },
+          },
+        ],
+        responses: {
+          200: { description: 'Number of logged VNs used (basedOn) and the recommended VNs with their matching reasons' },
+        },
+      },
+    },
     '/media-recommendations/level/dismissals': {
       post: {
         tags: ['Media Social'],
@@ -2190,6 +2209,74 @@ const swaggerDocument = {
             },
           },
           404: { description: 'User not found' },
+        },
+      },
+    },
+    '/users/media/vndb-import/preview': {
+      post: {
+        tags: ['Users'],
+        summary: 'Preview the import of a public VNDB user list',
+        description:
+          'Reads the public labels of the VNDB list (Playing, Finished, Stalled, Dropped, Wishlist) and compares them with the immersion list. Limited to 5 requests every 10 minutes.',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['user'],
+                properties: {
+                  user: {
+                    type: 'string',
+                    description: 'VNDB username, user ID (u123), or profile link',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'The VNDB user, the matched VNs with their new, same, or conflict state, and the number of unmatched VNs' },
+          404: { description: 'VNDB user not found' },
+          502: { description: 'VNDB did not answer' },
+        },
+      },
+    },
+    '/users/media/vndb-import': {
+      post: {
+        tags: ['Users'],
+        summary: 'Write the statuses chosen from a VNDB import preview',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    maxItems: 2000,
+                    items: {
+                      type: 'object',
+                      required: ['mediaId', 'status'],
+                      properties: {
+                        mediaId: { type: 'string', example: 'v17' },
+                        status: { type: 'string', enum: ['completed', 'dropped', 'paused', 'in_progress', 'planning'] },
+                        finished: { type: 'string', format: 'date', nullable: true },
+                      },
+                    },
+                  },
+                  overwrite: { type: 'boolean', default: false },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Number of statuses written (imported) and skipped' },
         },
       },
     },
@@ -5570,6 +5657,8 @@ const PUBLICLY_HIDDEN_PATHS_EXACT = new Set([
   '/auth/reset-password/{token}',
   '/users',
   '/users/media/status',
+  '/users/media/vndb-import/preview',
+  '/users/media/vndb-import',
   '/users/settings/hidden-media',
   '/users/cleardata',
   '/users/export/csv',

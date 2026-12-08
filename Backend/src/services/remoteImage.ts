@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { get } from 'node:https';
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import { customError } from '../middlewares/errorMiddleware.js';
 import { getStoragePublicHost } from './storageConfig.js';
 
@@ -198,7 +198,7 @@ export async function downloadPostImage(value: string): Promise<Buffer> {
 export async function encodePostImageWithInfo(
   buffer: Buffer
 ): Promise<{ data: Buffer; width: number; height: number }> {
-  let metadata: sharp.Metadata;
+  let metadata: Metadata;
   try {
     metadata = await sharp(buffer, {
       limitInputPixels: POST_IMAGE_MAX_PIXELS,

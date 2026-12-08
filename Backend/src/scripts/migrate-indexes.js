@@ -245,6 +245,22 @@ const MIGRATIONS = [
     ],
   },
   {
+    collection: 'vntastes',
+    indexes: [
+      {
+        key: { mediaId: 1 },
+        name: 'mediaId_1',
+        description: 'One taste profile per visual novel',
+        unique: true,
+      },
+      {
+        key: { votes: -1 },
+        name: 'votes_-1',
+        description: 'Recommendation pool of VNs with enough votes',
+      },
+    ],
+  },
+  {
     collection: 'vnroutes',
     indexes: [
       {

@@ -229,3 +229,47 @@ export function cleanVndbDescription(raw: string | null): string | null {
     .trim();
   return text ? text.slice(0, MAX_VN_CHARACTER_DESCRIPTION) : null;
 }
+
+/** VNDB tag categories that describe content or technique. Sexual tags are not used for taste. */
+export const TASTE_TAG_CATEGORIES = ['cont', 'tech'] as const;
+
+/**
+ * Tags that almost every VN has, or that describe format rather than taste.
+ * They would match nearly everything, so recommendations ignore them.
+ * The names are lowercase VNDB tag names.
+ */
+export const NOT_A_TASTE = new Set([
+  'adv',
+  'nvl',
+  'kinetic novel',
+  'multiple endings',
+  'branching plot',
+  'male protagonist',
+  'female protagonist',
+  'protagonist with a face',
+  'protagonist with voice',
+  'voiced heroines',
+  'no sexual content',
+  'sexual content',
+  'only adult heroines',
+  'high school student protagonist',
+  'student protagonist',
+  'pantsu',
+  'mosaic censorship',
+  'no censorship',
+  'japanese',
+  'heroine with sexual experience',
+  'multiple heroines',
+]);
+
+/** A VN needs this many VNDB votes to be recommended. */
+export const TASTE_MIN_VOTES = 30;
+
+/** A tag counts for a VN when its average vote reaches this value (votes go from -3 to 3). */
+export const TASTE_MIN_TAG_SCORE = 1.2;
+
+/** Most tags kept for each VN, best first. */
+export const TASTE_MAX_TAGS = 25;
+
+/** Most seiyuu kept for each VN. Main roles come first in the dump order. */
+export const TASTE_MAX_SEIYUU = 12;

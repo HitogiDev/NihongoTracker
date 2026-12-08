@@ -377,5 +377,12 @@
     "tooMany": "Esta novela visual ya tiene {{max}} rutas",
     "deleteForbidden": "No puedes borrar esta ruta",
     "invalidForLog": "Esta ruta no pertenece a la novela visual del registro"
+  },
+  "vndbImport": {
+    "invalidUser": "Escribe un usuario, ID o enlace de perfil de VNDB",
+    "userNotFound": "Ningún usuario de VNDB tiene ese nombre",
+    "unavailable": "VNDB no respondió. Inténtalo más tarde.",
+    "rateLimited": "VNDB está limitando las solicitudes. Inténtalo en unos minutos.",
+    "invalidItems": "La lista de importación no es válida"
   }
 }

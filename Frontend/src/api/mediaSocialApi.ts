@@ -3,6 +3,7 @@ import {
   IMediaCommunityResponse,
   IMediaDocument,
   ILevelRecommendationsResponse,
+  ITasteRecommendationsResponse,
   IMediaRecommendation,
   LevelRecommendationCategory,
   MediaRecommendationStatus,
@@ -126,4 +127,14 @@ export async function restoreLevelRecommendationFn(
   await api.delete(
     `/media-recommendations/level/dismissals/${encodeURIComponent(mediaType)}/${encodeURIComponent(mediaId)}`
   );
+}
+
+export async function getTasteRecommendationsFn(
+  limit?: number
+): Promise<ITasteRecommendationsResponse> {
+  const { data } = await api.get<ITasteRecommendationsResponse>(
+    '/media-recommendations/taste',
+    { params: { limit } }
+  );
+  return data;
 }
