@@ -26,6 +26,7 @@
     "cancel": "Cancelar",
     "count": "{{count}}/1000",
     "delete": "Eliminar",
+    "deleteConfirm": "¿Eliminar este comentario? No se puede deshacer.",
     "edit": "Editar",
     "edited": "Editado",
     "empty": "Todavía no hay comentarios.",

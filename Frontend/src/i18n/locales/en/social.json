@@ -26,6 +26,7 @@
     "cancel": "Cancel",
     "count": "{{count}}/1000",
     "delete": "Delete",
+    "deleteConfirm": "Delete this comment? This cannot be undone.",
     "edit": "Edit",
     "edited": "Edited",
     "empty": "No comments yet.",

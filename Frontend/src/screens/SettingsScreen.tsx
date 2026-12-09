@@ -97,6 +97,7 @@ import ImageCropDialog, {
 import Wheel from '@uiw/react-color-wheel';
 import { getUserTimezone } from '../utils/timezone';
 import { getApiErrorMessage } from '../utils/apiError';
+import { confirmDialog } from '../utils/confirmDialog';
 import type { ParseKeys } from 'i18next';
 import { renderMarkdownWithSpoilers } from '../utils/markdown';
 import MarkdownContent from '../components/ui/MarkdownContent';
@@ -4537,7 +4538,18 @@ function SettingsScreen() {
                                   type="button"
                                   className="btn btn-ghost btn-sm text-error hover:bg-error/10"
                                   disabled={isDeletingKey}
-                                  onClick={() => deleteApiKey(key._id)}
+                                  onClick={async () => {
+                                    const confirmed = await confirmDialog(
+                                      t('apiKeys.revokeConfirm', {
+                                        name: key.name,
+                                      }),
+                                      {
+                                        destructive: true,
+                                        confirmLabel: t('apiKeys.revoke'),
+                                      },
+                                    );
+                                    if (confirmed) deleteApiKey(key._id);
+                                  }}
                                   title={t('apiKeys.revoke')}
                                 >
                                   <Trash2 className="h-4 w-4" />

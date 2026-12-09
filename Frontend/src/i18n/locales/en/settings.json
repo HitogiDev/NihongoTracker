@@ -112,6 +112,7 @@
     "introEnd": "to explore available endpoints.",
     "namePlaceholder": "Key name (e.g. My Script)",
     "revoke": "Revoke key",
+    "revokeConfirm": "Revoke the key \"{{name}}\"? Apps that use it stop working at once.",
     "title": "API Keys"
   },
   "common": {

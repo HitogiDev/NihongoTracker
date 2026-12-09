@@ -112,6 +112,7 @@
     "introEnd": "para ver los endpoints disponibles.",
     "namePlaceholder": "Nombre de la clave (p. ej. Mi script)",
     "revoke": "Revocar clave",
+    "revokeConfirm": "¿Revocar la clave «{{name}}»? Las aplicaciones que la usan dejan de funcionar al momento.",
     "title": "Claves de API"
   },
   "common": {

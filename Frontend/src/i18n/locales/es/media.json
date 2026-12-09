@@ -49,6 +49,7 @@
   },
   "comments": {
     "delete": "Eliminar el comentario",
+    "deleteConfirm": "¿Eliminar este comentario? No se puede deshacer.",
     "deleteFailed": "No se pudo eliminar el comentario",
     "empty": "Todavía no hay comentarios.",
     "loginPrompt": "<login>Inicia sesión</login> para comentar.",
@@ -293,6 +294,7 @@
       "cancel": "Cancelar",
       "copy": "Copiar lista",
       "delete": "Eliminar",
+      "deleteConfirm": "¿Eliminar la lista «{{name}}»? No se puede deshacer.",
       "editDetails": "Editar detalles",
       "empty": "Esta lista está vacía. Añade contenido desde la página de cualquier título.",
       "notePlaceholder": "¿Por qué está en la lista? (opcional)",

@@ -12,6 +12,7 @@ import {
 } from '../api/listsApi';
 import UserAvatar from './UserAvatar';
 import { displayNameOf } from '../utils/displayName';
+import { confirmDialog } from '../utils/confirmDialog';
 
 interface MediaListCommentsProps {
   listId: string;
@@ -140,7 +141,16 @@ function MediaListComments({
                       <button
                         type="button"
                         className="btn btn-ghost btn-xs ml-auto"
-                        onClick={() => deleteComment.mutate(comment._id)}
+                        onClick={async () => {
+                          const confirmed = await confirmDialog(
+                            t('comments.deleteConfirm'),
+                            {
+                              destructive: true,
+                              confirmLabel: t('comments.delete'),
+                            },
+                          );
+                          if (confirmed) deleteComment.mutate(comment._id);
+                        }}
                         aria-label={t('comments.delete')}
                       >
                         <Trash className="w-3.5 h-3.5" />

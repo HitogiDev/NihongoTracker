@@ -49,6 +49,7 @@
   },
   "comments": {
     "delete": "Delete comment",
+    "deleteConfirm": "Delete this comment? This cannot be undone.",
     "deleteFailed": "Could not delete the comment",
     "empty": "No comments yet.",
     "placeholder": "Leave a comment",
@@ -288,6 +289,7 @@
       "cancel": "Cancel",
       "copy": "Copy list",
       "delete": "Delete",
+      "deleteConfirm": "Delete the list \"{{name}}\"? This cannot be undone.",
       "editDetails": "Edit details",
       "empty": "This list is empty. Add media from any media page.",
       "notePlaceholder": "Why is this on the list? (optional)",

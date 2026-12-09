@@ -48,6 +48,7 @@ import MediaListFormModal, {
 } from '../components/MediaListFormModal';
 import Loader from '../components/Loader';
 import { displayNameOf } from '../utils/displayName';
+import { confirmDialog } from '../utils/confirmDialog';
 
 interface EntryRowProps {
   entry: IMediaListEntry;
@@ -392,7 +393,16 @@ function MediaListDetailScreen() {
                 <button
                   type="button"
                   className="btn btn-error btn-outline btn-sm"
-                  onClick={() => removeList.mutate()}
+                  onClick={async () => {
+                    const confirmed = await confirmDialog(
+                      t('lists.detail.deleteConfirm', { name: list.title }),
+                      {
+                        destructive: true,
+                        confirmLabel: t('lists.detail.delete'),
+                      },
+                    );
+                    if (confirmed) removeList.mutate();
+                  }}
                   disabled={removeList.isPending}
                 >
                   <Trash className="w-4 h-4" /> {t('lists.detail.delete')}

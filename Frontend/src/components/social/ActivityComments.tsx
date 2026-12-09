@@ -50,6 +50,7 @@ import { formatRelativeDateInTimezone } from '../../utils/timezone';
 import Spinner from '../ui/Spinner';
 import UserAvatar from '../UserAvatar';
 import { displayNameOf } from '../../utils/displayName';
+import { confirmDialog } from '../../utils/confirmDialog';
 
 interface ActivityCommentsProps {
   activityId: string;
@@ -725,9 +726,17 @@ export default function ActivityComments({
                             <li>
                               <button
                                 disabled={deleteMutation.isPending}
-                                onClick={() =>
-                                  deleteMutation.mutate(comment._id)
-                                }
+                                onClick={async () => {
+                                  const confirmed = await confirmDialog(
+                                    t('comments.deleteConfirm'),
+                                    {
+                                      destructive: true,
+                                      confirmLabel: t('comments.delete'),
+                                    },
+                                  );
+                                  if (confirmed)
+                                    deleteMutation.mutate(comment._id);
+                                }}
                                 className="flex items-center gap-2 text-sm text-error"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
