@@ -689,7 +689,9 @@ export default function LogCelebration({
                     right={{
                       username: duel.rival.username,
                       avatar: duel.rival.avatar,
-                      label: duel.rival.username,
+                      label: duel.others
+                        ? `${duel.rival.username} +${duel.others}`
+                        : duel.rival.username,
                       current: duel.rivalProgress,
                     }}
                     target={duel.target}

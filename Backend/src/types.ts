@@ -905,6 +905,8 @@ export interface ILogCelebration {
     target: number;
     mediaType: string | null;
     rival: { username: string; avatar?: string };
+    /** Number of other participants besides `rival`. */
+    others: number;
     gained: number;
     you: number;
     rivalProgress: number;
@@ -1462,7 +1464,13 @@ export interface IClubGoal {
   createdAt?: Date;
 }
 
-export const DUEL_METRICS = ['time', 'chars', 'pages', 'episodes'] as const;
+export const DUEL_METRICS = [
+  'time',
+  'chars',
+  'pages',
+  'episodes',
+  'streak'
+] as const;
 export type DuelMetric = (typeof DUEL_METRICS)[number];
 export const DUEL_STATUSES = [
   'pending',
@@ -1473,14 +1481,62 @@ export const DUEL_STATUSES = [
   'expired'
 ] as const;
 export type DuelStatus = (typeof DUEL_STATUSES)[number];
+/**
+ * What counts toward a duel. `types` limits logs to media types, `media` to
+ * works that all participants share, and `personal` to works that each
+ * participant chooses.
+ */
+export const DUEL_SCOPES = ['any', 'types', 'media', 'personal'] as const;
+export type DuelScope = (typeof DUEL_SCOPES)[number];
+export const DUEL_VISIBILITIES = ['private', 'public'] as const;
+export type DuelVisibility = (typeof DUEL_VISIBILITIES)[number];
+export const DUEL_PARTICIPANT_STATUSES = [
+  'invited',
+  'accepted',
+  'declined',
+  'forfeited',
+  'expired'
+] as const;
+export type DuelParticipantStatus = (typeof DUEL_PARTICIPANT_STATUSES)[number];
+
+export interface IDuelMedia {
+  mediaId: string;
+  mediaType: string;
+  title: {
+    contentTitleNative: string;
+    contentTitleRomaji?: string | null;
+    contentTitleEnglish?: string | null;
+  };
+  image?: string | null;
+  isAdult?: boolean;
+}
+
+export interface IDuelParticipant {
+  user: Types.ObjectId;
+  status: DuelParticipantStatus;
+  joinedAt?: Date;
+  respondedAt?: Date;
+  /** Works that this participant chose. Only the `personal` scope uses them. */
+  media: IDuelMedia[];
+}
 
 export interface IDuel extends Document {
   _id: Types.ObjectId;
+  /** The user who created the duel. */
   challenger: Types.ObjectId;
-  opponent: Types.ObjectId;
+  /** Legacy one-on-one opponent. New duels keep everyone in `participants`. */
+  opponent?: Types.ObjectId | null;
+  participants: IDuelParticipant[];
+  visibility: DuelVisibility;
+  scope?: DuelScope;
   metric: DuelMetric;
   target: number;
-  mediaType: string | null;
+  /** Legacy single media type. New duels use `mediaTypes`. */
+  mediaType?: string | null;
+  mediaTypes: string[];
+  /** Works that all participants share in the `media` scope. */
+  media: IDuelMedia[];
+  /** 0 means an open-ended streak duel. It has no `endDate`. */
   durationDays: number;
   status: DuelStatus;
   startDate?: Date;
@@ -1488,6 +1544,10 @@ export interface IDuel extends Document {
   acceptedAt?: Date;
   winner?: Types.ObjectId | null;
   isDraw: boolean;
+  /** Participants who share a draw. Legacy draws leave it empty, and then everyone drew. */
+  drawn: Types.ObjectId[];
+  /** Participants who agreed to call off an active duel. */
+  callOffVotes: Types.ObjectId[];
   finishedAt?: Date;
   rematchOf?: Types.ObjectId | null;
   /** Pending challenges expire at this instant. */
@@ -1662,6 +1722,11 @@ export const NOTIFICATION_TYPES = [
   'duel_won',
   'duel_lost',
   'duel_draw',
+  'duel_joined',
+  'duel_started',
+  'duel_call_off',
+  'duel_called_off',
+  'duel_forfeit',
   // Media requests
   'media_request_approved',
   'media_request_rejected',

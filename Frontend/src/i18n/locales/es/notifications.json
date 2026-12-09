@@ -63,7 +63,12 @@
     "insights.trendFlat_other": "Una inmersión similar a la del periodo anterior. Desbloqueaste {{count}} logros.",
     "insights.trendNew_zero": "Un nuevo comienzo. ¡Sigue así!",
     "insights.trendNew_one": "Un nuevo comienzo. ¡Sigue así! Desbloqueaste 1 logro.",
-    "insights.trendNew_other": "Un nuevo comienzo. ¡Sigue así! Desbloqueaste {{count}} logros."
+    "insights.trendNew_other": "Un nuevo comienzo. ¡Sigue así! Desbloqueaste {{count}} logros.",
+    "duel.joined": "{{username}} se ha unido a tu duelo",
+    "duel.started": "Tu duelo ha empezado",
+    "duel.callOff": "{{username}} quiere suspender vuestro duelo",
+    "duel.calledOff": "Vuestro duelo se ha suspendido",
+    "duel.forfeit": "{{username}} se ha rendido en vuestro duelo"
   },
   "list": {
     "empty": {

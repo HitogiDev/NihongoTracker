@@ -1,59 +1,134 @@
 {
   "actions": {
     "accept": "Aceptar",
+    "callOff": "Suspender",
     "cancel": "Cancelar reto",
     "decline": "Rechazar",
-    "rematch": "Revancha"
+    "forfeit": "Rendirse",
+    "join": "Unirse",
+    "leave": "Salir",
+    "rematch": "Revancha",
+    "start": "Empezar ya",
+    "withdrawCallOff": "Seguir jugando"
   },
   "card": {
-    "awaiting": "Esperando la respuesta de {{username}}",
+    "awaitingMany_one": "Esperando {{count}} respuesta",
+    "awaitingMany_other": "Esperando {{count}} respuestas",
+    "behind": "Te faltan {{gap}} {{metric}} para alcanzar a {{username}}",
+    "callOffVotes": "{{count}} de {{total}} quieren suspenderlo",
     "draw": "Empate",
     "ended": "Se acabó el tiempo",
+    "endlessStreak": "Racha sin fin",
     "expiresIn": "Expira en {{time}}",
+    "inDays_one": "en {{count}} día",
+    "inDays_other": "en {{count}} días",
     "incoming": "{{username}} te ha retado",
+    "leading": "Vas en cabeza por {{gap}} {{metric}}",
     "lost": "Perdiste",
+    "noEnd": "Sin fecha de fin",
+    "noProgress": "Aún nadie ha sumado. ¡Empieza tú!",
     "progress": "{{current}} / {{target}}",
+    "roomOpen_one": "{{count}} jugador en la sala",
+    "roomOpen_other": "{{count}} jugadores en la sala",
+    "standing_one": "{{count}} jugador sigue en pie",
+    "standing_other": "{{count}} jugadores siguen en pie",
+    "streakDays": "{{count}} / {{total}} días",
+    "streakGoal_one": "Racha de {{count}} día",
+    "streakGoal_other": "Racha de {{count}} días",
+    "tied": "Vas empatado en cabeza",
     "timeLeft": "Quedan {{time}}",
+    "waitingHost": "Esperando a que {{username}} empiece el duelo",
+    "winnerIs": "Ganó {{username}}",
     "won": "Ganaste",
-    "you": "Tú"
+    "you": "Tú",
+    "youBroke": "Rompiste tu racha"
+  },
+  "confirm": {
+    "forfeit": "Pierdes el duelo. Si solo queda un jugador, ese jugador gana.",
+    "forfeitTitle": "¿Rendirte en este duelo?"
   },
   "empty": {
     "active": "No hay duelos activos. Reta a alguien para empezar uno.",
     "history": "Todavía no hay duelos terminados.",
-    "pending": "No hay retos pendientes."
+    "pending": "No hay retos pendientes.",
+    "rooms": "No hay salas abiertas ahora mismo. Abre una y otros podrán unirse."
   },
   "h2h": {
     "chip": "Duelos: {{wins}} G, {{losses}} P, {{draws}} E",
     "title": "Tu récord de duelos contra {{username}}"
   },
+  "join": {
+    "submit": "Unirse al duelo",
+    "title": "Elige tus obras"
+  },
   "metrics": {
     "chars": "caracteres",
     "episodes": "episodios",
     "pages": "páginas",
+    "streak": "días",
+    "streakOption": "Racha (registrar cada día)",
     "time": "minutos"
   },
   "modal": {
-    "anyMedia": "Cualquier contenido",
+    "categories": {
+      "listening": "Escucha",
+      "reading": "Lectura"
+    },
     "challengeButton": "Duelo",
     "days": "{{count}} días",
     "duration": "Duración (días)",
-    "durationHint": "El reloj empieza cuando tu oponente acepta. Solo cuentan los registros desde ese momento.",
-    "mediaType": "Tipo de contenido",
+    "durationHint": "El reloj empieza cuando comienza el duelo. Solo cuentan los registros desde ese momento.",
+    "endless": "Sin fin (hasta que alguien rompa la racha)",
+    "inviteOptional": "Invitar (opcional)",
     "metric": "Métrica",
+    "noMediaResults": "No se encontraron obras",
     "noResults": "No se encontraron usuarios",
     "opponent": "Oponente",
+    "opponents": "Oponentes",
+    "personalHint": "Solo cuentan tus registros de estas obras. Cada jugador elige las suyas.",
+    "publicHint": "La sala aparece en Salas y cualquiera puede unirse hasta que empiece.",
+    "removeMedia": "Quitar {{title}}",
+    "removeOpponent": "Quitar a {{username}}",
+    "scope": "Qué cuenta",
+    "scopes": {
+      "any": "Cualquier inmersión",
+      "media": "Obras concretas",
+      "personal": "Las obras de cada jugador",
+      "types": "Tipos de contenido"
+    },
+    "searchMedia": "Busca una obra",
     "searchPlaceholder": "Busca un usuario",
+    "streakHint": "Registra cada día, empezando el día después de que comience el duelo. Quien falle un día queda fuera. Gana el último que quede.",
     "submit": "Enviar reto",
+    "submitRoom": "Abrir sala",
     "target": "Meta",
-    "title": "Retar a un duelo"
+    "title": "Retar a un duelo",
+    "visibility": "Quién puede unirse",
+    "visibilityOptions": {
+      "private": "Solo invitados",
+      "public": "Sala abierta"
+    },
+    "yourWorks": "Tus obras"
   },
   "page": {
     "loadFailed": "No se pudieron cargar los duelos.",
     "loadMore": "Cargar más",
     "newDuel": "Nuevo duelo",
     "retry": "Reintentar",
-    "subtitle": "Reta a otros estudiantes. Gana quien llegue primero a la meta.",
+    "subtitle": "Reta a otros estudiantes, solo o en grupo. Gana quien llegue primero a la meta.",
     "title": "Duelos"
+  },
+  "participant": {
+    "accepted": "Dentro",
+    "broken": "Fuera",
+    "declined": "Rechazó",
+    "expired": "Sin respuesta",
+    "forfeited": "Se rindió",
+    "host": "Anfitrión",
+    "invited": "Invitado"
+  },
+  "scope": {
+    "personal": "Las obras de cada jugador"
   },
   "stats": {
     "bestRival": "Mejor rival",
@@ -80,27 +155,34 @@
     "expired": "Expirado",
     "pending": "Pendiente"
   },
-  "summary": {
-    "any_one": "El primero en llegar a {{target}} {{metric}} en {{count}} día",
-    "any_other": "El primero en llegar a {{target}} {{metric}} en {{count}} días",
-    "media_one": "El primero en llegar a {{target}} {{metric}} de {{media}} en {{count}} día",
-    "media_other": "El primero en llegar a {{target}} {{metric}} de {{media}} en {{count}} días"
-  },
   "tabs": {
     "active": "Activos",
     "history": "Historial",
-    "pending": "Pendientes"
+    "pending": "Pendientes",
+    "rooms": "Salas"
   },
   "toasts": {
     "accepted": "Duelo aceptado. ¡Suerte!",
+    "callOffSent": "Los demás tienen que aceptar para suspenderlo",
+    "callOffWithdrawn": "Has retirado la suspensión",
+    "calledOff": "Duelo suspendido",
     "cancelled": "Reto cancelado",
     "declined": "Reto rechazado",
+    "duelEnded": "El duelo ha terminado",
+    "forfeited": "Te has rendido",
+    "joined": "Te has unido al duelo",
+    "left": "Has salido del duelo",
     "rematchSent": "Revancha enviada",
-    "sent": "Reto enviado"
+    "roomOpened": "Sala abierta",
+    "sent": "Reto enviado",
+    "started": "Duelo iniciado"
   },
   "validation": {
     "duration": "Elige una duración de entre 1 y 90 días",
+    "media": "Elige al menos una obra",
     "opponent": "Elige un oponente",
-    "target": "Introduce una meta mayor que 0"
+    "personalMedia": "Elige al menos una de tus obras",
+    "target": "Introduce una meta mayor que 0",
+    "types": "Elige al menos un tipo de contenido"
   }
 }

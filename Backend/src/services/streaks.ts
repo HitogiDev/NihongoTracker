@@ -57,6 +57,47 @@ function getDayKeyFromUTCDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** Adds a number of days to a YYYY-MM-DD day key. */
+export function addDaysToKey(dayKey: string, days: number): string {
+  const date = getUTCDateFromDayKey(dayKey);
+  date.setUTCDate(date.getUTCDate() + days);
+  return getDayKeyFromUTCDate(date);
+}
+
+/** Returns the instant at which a user's day starts, with the day start hour applied. */
+export function getDayKeyStartUtc(
+  dayKey: string,
+  timezone: string,
+  dayStartHour = 0
+): Date {
+  const [y, m, d] = dayKey.split('-').map((n) => parseInt(n, 10));
+  const hour = resolveDayStartHour(dayStartHour);
+  const utcGuess = Date.UTC(y, m - 1, d, hour);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date(utcGuess))
+      .map(({ type, value }) => [type, value])
+  );
+  const represented = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour),
+    Number(parts.minute),
+    Number(parts.second)
+  );
+  return new Date(utcGuess - (represented - utcGuess));
+}
+
 export function dayDiff(aKey: string, bKey: string): number {
   const a = getUTCDateFromDayKey(aKey).getTime();
   const b = getUTCDateFromDayKey(bKey).getTime();

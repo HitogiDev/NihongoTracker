@@ -1,59 +1,134 @@
 {
   "actions": {
     "accept": "Accept",
+    "callOff": "Call off",
     "cancel": "Cancel challenge",
     "decline": "Decline",
-    "rematch": "Rematch"
+    "forfeit": "Give up",
+    "join": "Join",
+    "leave": "Leave",
+    "rematch": "Rematch",
+    "start": "Start now",
+    "withdrawCallOff": "Keep playing"
   },
   "card": {
-    "awaiting": "Waiting for {{username}} to respond",
+    "awaitingMany_one": "Waiting for {{count}} answer",
+    "awaitingMany_other": "Waiting for {{count}} answers",
+    "behind": "{{gap}} {{metric}} behind {{username}}",
+    "callOffVotes": "{{count}} of {{total}} want to call it off",
     "draw": "Draw",
     "ended": "Time is up",
+    "endlessStreak": "Endless streak",
     "expiresIn": "Expires in {{time}}",
+    "inDays_one": "in {{count}} day",
+    "inDays_other": "in {{count}} days",
     "incoming": "{{username}} challenged you",
+    "leading": "You lead by {{gap}} {{metric}}",
     "lost": "You lost",
+    "noEnd": "No end date",
+    "noProgress": "No one has scored yet. Make the first move!",
     "progress": "{{current}} / {{target}}",
+    "roomOpen_one": "{{count}} player in the room",
+    "roomOpen_other": "{{count}} players in the room",
+    "standing_one": "{{count}} player still standing",
+    "standing_other": "{{count}} players still standing",
+    "streakDays": "{{count}} / {{total}} days",
+    "streakGoal_one": "{{count}}-day streak",
+    "streakGoal_other": "{{count}}-day streak",
+    "tied": "You are tied for the lead",
     "timeLeft": "{{time}} left",
+    "waitingHost": "Waiting for {{username}} to start the duel",
+    "winnerIs": "{{username}} won",
     "won": "You won",
-    "you": "You"
+    "you": "You",
+    "youBroke": "You broke your streak"
+  },
+  "confirm": {
+    "forfeit": "You lose the duel. If only one player is left, that player wins.",
+    "forfeitTitle": "Give up this duel?"
   },
   "empty": {
     "active": "No active duels. Challenge someone to start one.",
     "history": "No finished duels yet.",
-    "pending": "No pending challenges."
+    "pending": "No pending challenges.",
+    "rooms": "No open rooms right now. Open one and others can join."
   },
   "h2h": {
     "chip": "Duels: {{wins}} W, {{losses}} L, {{draws}} D",
     "title": "Your duel record against {{username}}"
   },
+  "join": {
+    "submit": "Join duel",
+    "title": "Choose your works"
+  },
   "metrics": {
     "chars": "characters",
     "episodes": "episodes",
     "pages": "pages",
+    "streak": "days",
+    "streakOption": "Streak (log every day)",
     "time": "minutes"
   },
   "modal": {
-    "anyMedia": "Any media",
+    "categories": {
+      "listening": "Listening",
+      "reading": "Reading"
+    },
     "challengeButton": "Duel",
     "days": "{{count}} days",
     "duration": "Duration (days)",
-    "durationHint": "The clock starts when your opponent accepts. Only logs from that moment count.",
-    "mediaType": "Media type",
+    "durationHint": "The clock starts when the duel begins. Only logs from that moment count.",
+    "endless": "No end (until someone breaks the streak)",
+    "inviteOptional": "Invite (optional)",
     "metric": "Metric",
+    "noMediaResults": "No works found",
     "noResults": "No users found",
     "opponent": "Opponent",
+    "opponents": "Opponents",
+    "personalHint": "Only your logs of these works count. Each player picks their own.",
+    "publicHint": "The room appears in Rooms and anyone can join until it starts.",
+    "removeMedia": "Remove {{title}}",
+    "removeOpponent": "Remove {{username}}",
+    "scope": "What counts",
+    "scopes": {
+      "any": "Any immersion",
+      "media": "Specific works",
+      "personal": "Each player's own works",
+      "types": "Media types"
+    },
+    "searchMedia": "Search a work",
     "searchPlaceholder": "Search a user",
+    "streakHint": "Log every day, starting the day after the duel begins. Whoever misses a day is out. The last one left wins.",
     "submit": "Send challenge",
+    "submitRoom": "Open room",
     "target": "Goal",
-    "title": "Challenge to a duel"
+    "title": "Challenge to a duel",
+    "visibility": "Who can join",
+    "visibilityOptions": {
+      "private": "Invite only",
+      "public": "Open room"
+    },
+    "yourWorks": "Your works"
   },
   "page": {
     "loadFailed": "Could not load duels.",
     "loadMore": "Load more",
     "newDuel": "New duel",
     "retry": "Retry",
-    "subtitle": "Challenge other learners. The first to reach the goal wins.",
+    "subtitle": "Challenge other learners alone or in groups. The first to reach the goal wins.",
     "title": "Duels"
+  },
+  "participant": {
+    "accepted": "Joined",
+    "broken": "Out",
+    "declined": "Declined",
+    "expired": "No answer",
+    "forfeited": "Gave up",
+    "host": "Host",
+    "invited": "Invited"
+  },
+  "scope": {
+    "personal": "Each player's own works"
   },
   "stats": {
     "bestRival": "Best rival",
@@ -80,27 +155,34 @@
     "expired": "Expired",
     "pending": "Pending"
   },
-  "summary": {
-    "any_one": "First to {{target}} {{metric}} in {{count}} day",
-    "any_other": "First to {{target}} {{metric}} in {{count}} days",
-    "media_one": "First to {{target}} {{metric}} of {{media}} in {{count}} day",
-    "media_other": "First to {{target}} {{metric}} of {{media}} in {{count}} days"
-  },
   "tabs": {
     "active": "Active",
     "history": "History",
-    "pending": "Pending"
+    "pending": "Pending",
+    "rooms": "Rooms"
   },
   "toasts": {
     "accepted": "Duel accepted. Good luck!",
+    "callOffSent": "Others must agree to call it off",
+    "callOffWithdrawn": "Call-off withdrawn",
+    "calledOff": "Duel called off",
     "cancelled": "Challenge cancelled",
     "declined": "Challenge declined",
+    "duelEnded": "The duel is over",
+    "forfeited": "You gave up the duel",
+    "joined": "You joined the duel",
+    "left": "You left the duel",
     "rematchSent": "Rematch sent",
-    "sent": "Challenge sent"
+    "roomOpened": "Room opened",
+    "sent": "Challenge sent",
+    "started": "Duel started"
   },
   "validation": {
     "duration": "Choose a duration between 1 and 90 days",
+    "media": "Choose at least one work",
     "opponent": "Choose an opponent",
-    "target": "Enter a goal greater than 0"
+    "personalMedia": "Choose at least one of your works",
+    "target": "Enter a goal greater than 0",
+    "types": "Choose at least one media type"
   }
 }

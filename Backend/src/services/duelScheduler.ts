@@ -1,6 +1,7 @@
 /**
- * Finishes duels whose deadline passed and expires unanswered challenges.
- * Duels that someone wins early finish when the winner logs, not here.
+ * Finishes duels whose deadline passed, and starts or expires unanswered
+ * challenges. Duels that someone wins early finish when the winner logs.
+ * Streak duels are checked on each run because a day can end without a log.
  * A run that overruns the interval is skipped rather than overlapped.
  */
 
@@ -22,9 +23,11 @@ export function initDuelScheduler(): void {
       }
       isRunning = true;
       finalizeExpiredDuels()
-        .then(({ expired, finished }) => {
-          if (expired > 0 || finished > 0) {
-            console.log(`⚔️ Duels: ${finished} finished, ${expired} expired`);
+        .then(({ expired, started, finished }) => {
+          if (expired > 0 || started > 0 || finished > 0) {
+            console.log(
+              `⚔️ Duels: ${finished} finished, ${started} started, ${expired} expired`
+            );
           }
         })
         .catch((error) => console.error('Duel finalization error:', error))

@@ -1985,6 +1985,11 @@ export type NotificationType =
   | 'duel_won'
   | 'duel_lost'
   | 'duel_draw'
+  | 'duel_joined'
+  | 'duel_started'
+  | 'duel_call_off'
+  | 'duel_called_off'
+  | 'duel_forfeit'
   | 'media_request_approved'
   | 'media_request_rejected'
   | 'achievement_unlocked'
@@ -2259,6 +2264,8 @@ export interface ILogCelebration {
     target: number;
     mediaType: string | null;
     rival: { username: string; avatar?: string };
+    /** Number of other participants besides `rival`. Older servers leave it out. */
+    others?: number;
     gained: number;
     you: number;
     rivalProgress: number;
@@ -2427,7 +2434,15 @@ export interface IMediaListComment {
   updatedAt?: string;
 }
 
-export type DuelMetric = 'time' | 'chars' | 'pages' | 'episodes';
+export type DuelMetric = 'time' | 'chars' | 'pages' | 'episodes' | 'streak';
+export type DuelScope = 'any' | 'types' | 'media' | 'personal';
+export type DuelVisibility = 'private' | 'public';
+export type DuelParticipantStatus =
+  | 'invited'
+  | 'accepted'
+  | 'declined'
+  | 'forfeited'
+  | 'expired';
 export type DuelStatus =
   | 'pending'
   | 'active'
@@ -2435,7 +2450,7 @@ export type DuelStatus =
   | 'declined'
   | 'cancelled'
   | 'expired';
-export type DuelListGroup = 'active' | 'pending' | 'history';
+export type DuelListGroup = 'active' | 'pending' | 'history' | 'rooms';
 
 export interface IDuelUser {
   _id: string;
@@ -2443,13 +2458,38 @@ export interface IDuelUser {
   avatar?: string;
 }
 
+export interface IDuelMedia {
+  mediaId: string;
+  mediaType: GoalMediaType;
+  title: IMediaTitle;
+  image?: string | null;
+  isAdult?: boolean;
+}
+
+export interface IDuelParticipant {
+  user: IDuelUser;
+  status: DuelParticipantStatus;
+  joinedAt?: string;
+  media: IDuelMedia[];
+  progress: number;
+  /** A streak participant who missed a day. */
+  broken: boolean;
+}
+
 export interface IDuel {
   _id: string;
   challenger: IDuelUser;
+  /** Legacy one-on-one field. Use `participants`. */
   opponent: IDuelUser;
+  participants: IDuelParticipant[];
+  visibility: DuelVisibility;
+  scope: DuelScope;
   metric: DuelMetric;
   target: number;
+  /** Legacy field. Use `mediaTypes`. */
   mediaType: GoalMediaType | null;
+  mediaTypes: GoalMediaType[];
+  media: IDuelMedia[];
   durationDays: number;
   status: DuelStatus;
   startDate?: string;
@@ -2459,8 +2499,11 @@ export interface IDuel {
   expiresAt: string;
   winner: string | null;
   isDraw: boolean;
+  drawn: string[];
+  callOffVotes: string[];
   rematchOf: string | null;
   createdAt: string;
+  /** Legacy one-on-one field. Use `participants`. */
   progress: { challenger: number; opponent: number };
 }
 
@@ -2497,11 +2540,20 @@ export interface IDuelStats extends IDuelRecord {
   mostFrequentRival: IDuelRival | null;
 }
 
+export interface IDuelMediaRef {
+  mediaId: string;
+  mediaType: GoalMediaType;
+}
+
 export interface ICreateDuelPayload {
-  opponentUsername: string;
+  opponentUsernames: string[];
+  visibility: DuelVisibility;
   metric: DuelMetric;
-  target: number;
-  mediaType: GoalMediaType | null;
+  target?: number;
+  scope: DuelScope;
+  mediaTypes?: GoalMediaType[];
+  media?: IDuelMediaRef[];
+  personalMedia?: IDuelMediaRef[];
   durationDays: number;
 }
 

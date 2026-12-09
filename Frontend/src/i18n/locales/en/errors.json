@@ -95,7 +95,17 @@
     "notPending": "This duel is no longer pending",
     "opponentRequired": "Choose an opponent",
     "self": "You cannot duel yourself",
-    "tooMany": "Too many open duels (maximum {{max}})"
+    "tooMany": "Too many open duels (maximum {{max}})",
+    "invalidMedia": "Choose up to {{max}} valid works",
+    "mediaRequired": "Choose at least one work",
+    "invalidScope": "Invalid duel scope",
+    "invalidVisibility": "Invalid duel visibility",
+    "full": "This duel is full (maximum {{max}} players)",
+    "private": "This duel is private",
+    "alreadyJoined": "You already joined this duel",
+    "creatorLeave": "Cancel the duel instead of leaving it",
+    "notEnoughParticipants": "At least two players must join",
+    "notActive": "This duel is not active"
   },
   "favorites": {
     "invalidAction": "The action must be add or remove",

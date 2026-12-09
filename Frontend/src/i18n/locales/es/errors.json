@@ -95,7 +95,17 @@
     "notPending": "Este duelo ya no está pendiente",
     "opponentRequired": "Elige un oponente",
     "self": "No puedes retarte a ti mismo",
-    "tooMany": "Demasiados duelos abiertos (máximo {{max}})"
+    "tooMany": "Demasiados duelos abiertos (máximo {{max}})",
+    "invalidMedia": "Elige hasta {{max}} obras válidas",
+    "mediaRequired": "Elige al menos una obra",
+    "invalidScope": "Alcance de duelo no válido",
+    "invalidVisibility": "Visibilidad de duelo no válida",
+    "full": "Este duelo está lleno (máximo {{max}} jugadores)",
+    "private": "Este duelo es privado",
+    "alreadyJoined": "Ya estás en este duelo",
+    "creatorLeave": "Cancela el duelo en lugar de salir",
+    "notEnoughParticipants": "Tienen que unirse al menos dos jugadores",
+    "notActive": "Este duelo no está activo"
   },
   "favorites": {
     "invalidAction": "La acción debe ser añadir o quitar",

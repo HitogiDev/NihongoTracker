@@ -406,6 +406,16 @@ const MIGRATIONS = [
         description: 'Duels a user received, by state',
       },
       {
+        key: { 'participants.user': 1, status: 1, endDate: 1 },
+        name: 'participants.user_1_status_1_endDate_1',
+        description: 'Duels a user takes part in, by state',
+      },
+      {
+        key: { visibility: 1, status: 1, createdAt: -1 },
+        name: 'visibility_1_status_1_createdAt_-1',
+        description: 'Open public duel rooms',
+      },
+      {
         key: { status: 1, endDate: 1 },
         name: 'status_1_endDate_1',
         description: 'Finalization of overdue duels',

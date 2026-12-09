@@ -5,6 +5,7 @@ import type {
   IDuel,
   IDuelCounts,
   IDuelListResponse,
+  IDuelMediaRef,
   IDuelRecord,
   IDuelStats,
 } from '../types';
@@ -14,9 +15,10 @@ export async function getDuelsFn(
   page = 1,
   limit = 20
 ): Promise<IDuelListResponse> {
-  const { data } = await api.get<IDuelListResponse>('/duels', {
-    params: { status, page, limit },
-  });
+  const { data } = await api.get<IDuelListResponse>(
+    status === 'rooms' ? '/duels/rooms' : '/duels',
+    { params: status === 'rooms' ? { page, limit } : { status, page, limit } }
+  );
   return data;
 }
 
@@ -30,11 +32,34 @@ export async function createDuelFn(payload: ICreateDuelPayload): Promise<IDuel> 
   return data;
 }
 
+export type DuelAction =
+  | 'accept'
+  | 'join'
+  | 'decline'
+  | 'cancel'
+  | 'start'
+  | 'forfeit'
+  | 'rematch';
+
 export async function respondToDuelFn(
   duelId: string,
-  action: 'accept' | 'decline' | 'cancel' | 'rematch'
+  action: DuelAction,
+  media?: IDuelMediaRef[]
 ): Promise<IDuel> {
-  const { data } = await api.post<IDuel>(`/duels/${duelId}/${action}`);
+  const { data } = await api.post<IDuel>(
+    `/duels/${duelId}/${action}`,
+    media ? { media } : undefined
+  );
+  return data;
+}
+
+export async function voteDuelCallOffFn(
+  duelId: string,
+  agree: boolean
+): Promise<IDuel> {
+  const { data } = await api.post<IDuel>(`/duels/${duelId}/call-off`, {
+    agree,
+  });
   return data;
 }
 

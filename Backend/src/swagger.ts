@@ -34,7 +34,7 @@ const swaggerDocument = {
     { name: 'Media', description: 'Media search, details & reviews' },
     { name: 'Goals', description: 'Daily and custom period goals' },
     { name: 'Clubs', description: 'Club management & media votings' },
-    { name: 'Duels', description: 'Immersion duels between two users' },
+    { name: 'Duels', description: 'Immersion duels and duel rooms between users' },
     {
       name: 'VN Routes',
       description: 'Characters of visual novels and community routes, voted like VNDB tags',
@@ -3544,9 +3544,9 @@ const swaggerDocument = {
       },
       post: {
         tags: ['Duels'],
-        summary: 'Challenge a user to a duel',
+        summary: 'Challenge users to a duel, or open a duel room',
         description:
-          'The duel starts when the opponent accepts. Only logs made after that moment count.',
+          'A private duel starts when every invited user answered and at least two players joined. A public room starts when its creator starts it or when the invitations expire. Only logs made after the start count. A streak duel has no goal: each player must log on every day after the start day, and a player who misses a day is out.',
         security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
         requestBody: {
           required: true,
@@ -3554,16 +3554,65 @@ const swaggerDocument = {
             'application/json': {
               schema: {
                 type: 'object',
-                required: ['opponentUsername', 'metric', 'target', 'durationDays'],
+                required: ['metric', 'durationDays'],
                 properties: {
-                  opponentUsername: { type: 'string' },
+                  opponentUsernames: {
+                    type: 'array',
+                    maxItems: 9,
+                    items: { type: 'string' },
+                    description: 'Required for private duels.',
+                  },
+                  opponentUsername: {
+                    type: 'string',
+                    description: 'Legacy single opponent.',
+                  },
+                  visibility: { type: 'string', enum: ['private', 'public'] },
                   metric: {
                     type: 'string',
-                    enum: ['time', 'chars', 'pages', 'episodes'],
+                    enum: ['time', 'chars', 'pages', 'episodes', 'streak'],
                   },
-                  target: { type: 'number', minimum: 1 },
+                  target: {
+                    type: 'number',
+                    minimum: 1,
+                    description: 'Ignored for streak duels.',
+                  },
+                  scope: {
+                    type: 'string',
+                    enum: ['any', 'types', 'media', 'personal'],
+                  },
+                  mediaTypes: { type: 'array', items: goalMediaTypeSchema },
                   mediaType: { ...goalMediaTypeSchema, nullable: true },
-                  durationDays: { type: 'integer', minimum: 1, maximum: 90 },
+                  media: {
+                    type: 'array',
+                    maxItems: 10,
+                    description: 'Shared works for the media scope.',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        mediaId: { type: 'string' },
+                        mediaType: goalMediaTypeSchema,
+                      },
+                    },
+                  },
+                  personalMedia: {
+                    type: 'array',
+                    maxItems: 5,
+                    description: 'The creator works for the personal scope.',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        mediaId: { type: 'string' },
+                        mediaType: goalMediaTypeSchema,
+                      },
+                    },
+                  },
+                  durationDays: {
+                    type: 'integer',
+                    minimum: 0,
+                    maximum: 90,
+                    description:
+                      'Days the duel lasts. 0 makes an open-ended streak duel, which only the streak metric accepts.',
+                  },
                 },
               },
             },
@@ -3574,6 +3623,18 @@ const swaggerDocument = {
           400: { description: 'Invalid duel or dueling yourself' },
           409: { description: 'Too many open duels' },
         },
+      },
+    },
+    '/duels/rooms': {
+      get: {
+        tags: ['Duels'],
+        summary: 'List public duel rooms that are open to join',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', maximum: 50 } },
+        ],
+        responses: { 200: { description: 'Open rooms' } },
       },
     },
     '/duels/counts': {
@@ -3644,7 +3705,7 @@ const swaggerDocument = {
     '/duels/{duelId}/accept': {
       post: {
         tags: ['Duels'],
-        summary: 'Accept a challenge and start the duel',
+        summary: 'Accept a challenge. The duel starts when every invited user answered.',
         security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
         parameters: [
           {
@@ -3665,7 +3726,7 @@ const swaggerDocument = {
     '/duels/{duelId}/decline': {
       post: {
         tags: ['Duels'],
-        summary: 'Decline a challenge',
+        summary: 'Decline a challenge, or leave a duel before it starts',
         security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
         parameters: [
           {
@@ -3692,6 +3753,109 @@ const swaggerDocument = {
           },
         ],
         responses: { 200: { description: 'Cancelled duel' } },
+      },
+    },
+    '/duels/{duelId}/join': {
+      post: {
+        tags: ['Duels'],
+        summary: 'Join a public duel room before it starts',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [
+          {
+            name: 'duelId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+        ],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  media: {
+                    type: 'array',
+                    maxItems: 5,
+                    description: 'Your works, required for the personal scope.',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        mediaId: { type: 'string' },
+                        mediaType: goalMediaTypeSchema,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'Duel with you as a player' }, 403: { description: 'The duel is private' }, 409: { description: 'The duel is full or started' } },
+      },
+    },
+    '/duels/{duelId}/start': {
+      post: {
+        tags: ['Duels'],
+        summary: 'Start a pending duel with the players who joined (creator only)',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [
+          {
+            name: 'duelId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+        ],
+        responses: { 200: { description: 'Active duel' }, 409: { description: 'Fewer than two players joined' } },
+      },
+    },
+    '/duels/{duelId}/call-off': {
+      post: {
+        tags: ['Duels'],
+        summary: 'Vote to call off an active duel without a result',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [
+          {
+            name: 'duelId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+        ],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  agree: {
+                    type: 'boolean',
+                    default: true,
+                    description: 'Send false to withdraw your vote.',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: { 200: { description: 'The duel, cancelled when every player agreed' } },
+      },
+    },
+    '/duels/{duelId}/forfeit': {
+      post: {
+        tags: ['Duels'],
+        summary: 'Give up an active duel',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [
+          {
+            name: 'duelId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+        ],
+        responses: { 200: { description: 'The duel. The last player left wins.' } },
       },
     },
     '/duels/{duelId}/rematch': {

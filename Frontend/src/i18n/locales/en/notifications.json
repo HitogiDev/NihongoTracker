@@ -62,7 +62,12 @@
     "insights.trendFlat_other": "About the same immersion as the period before. You unlocked {{count}} achievements.",
     "insights.trendNew_zero": "A fresh start. Keep it going!",
     "insights.trendNew_one": "A fresh start. Keep it going! You unlocked 1 achievement.",
-    "insights.trendNew_other": "A fresh start. Keep it going! You unlocked {{count}} achievements."
+    "insights.trendNew_other": "A fresh start. Keep it going! You unlocked {{count}} achievements.",
+    "duel.joined": "{{username}} joined your duel",
+    "duel.started": "Your duel has started",
+    "duel.callOff": "{{username}} wants to call off your duel",
+    "duel.calledOff": "Your duel was called off",
+    "duel.forfeit": "{{username}} gave up your duel"
   },
   "list": {
     "empty": {

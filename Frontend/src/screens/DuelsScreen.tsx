@@ -11,7 +11,7 @@ import Spinner from '../components/ui/Spinner';
 import { BTN } from '../components/ui/buttons';
 import type { DuelListGroup } from '../types';
 
-const TABS: DuelListGroup[] = ['active', 'pending', 'history'];
+const TABS: DuelListGroup[] = ['active', 'pending', 'rooms', 'history'];
 
 export default function DuelsScreen() {
   const { t } = useTranslation('duels');
@@ -28,7 +28,7 @@ export default function DuelsScreen() {
     queryFn: ({ pageParam }) => getDuelsFn(tab, pageParam),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    refetchInterval: tab === 'active' ? 60_000 : false,
+    refetchInterval: tab === 'active' || tab === 'rooms' ? 60_000 : false,
   });
   const duels = duelsQuery.data?.pages.flatMap((page) => page.duels) ?? [];
   const incoming = countsQuery.data?.incoming ?? 0;

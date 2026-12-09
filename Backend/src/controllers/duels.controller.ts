@@ -10,10 +10,17 @@ import {
   cancelDuel,
   createDuel,
   declineDuel,
+  duelIncomingFilter,
+  duelMemberFilter,
+  forfeitDuel,
   getDuelStats,
   getHeadToHead,
+  joinDuel,
+  MAX_DUEL_PARTICIPANTS,
   rematchDuel,
   serializeDuels,
+  startDuelNow,
+  voteCallOff,
 } from '../services/duels.service.js';
 import { DuelStatus, IDuel } from '../types.js';
 
@@ -44,18 +51,33 @@ export async function createDuelHandler(
 ) {
   try {
     const user = res.locals.user;
-    const { opponentUsername, metric, target, mediaType, durationDays } =
-      req.body as Record<string, unknown>;
-    if (typeof opponentUsername !== 'string' || !opponentUsername.trim()) {
+    const body = req.body as Record<string, unknown>;
+    // Older app builds send one `opponentUsername`.
+    let usernames: unknown[] = [];
+    if (Array.isArray(body.opponentUsernames)) usernames = body.opponentUsernames;
+    else if (body.opponentUsername !== undefined) usernames = [body.opponentUsername];
+    if (usernames.length > MAX_DUEL_PARTICIPANTS - 1) {
+      throw apiError('duel.full', 409, 'This duel is full', {
+        max: MAX_DUEL_PARTICIPANTS,
+      });
+    }
+    if (usernames.some((name) => typeof name !== 'string' || !name.trim())) {
       throw apiError('duel.opponentRequired', 400, 'Choose an opponent');
     }
-    const opponent = await findSocialUser(opponentUsername.trim());
+    const invitees = await Promise.all(
+      (usernames as string[]).map((name) => findSocialUser(name.trim()))
+    );
     const duel = await createDuel(user, {
-      opponentId: opponent._id,
-      metric,
-      target,
-      mediaType,
-      durationDays,
+      invitees: invitees.map((invitee) => invitee._id),
+      visibility: body.visibility,
+      metric: body.metric,
+      target: body.target,
+      scope: body.scope,
+      mediaType: body.mediaType,
+      mediaTypes: body.mediaTypes,
+      media: body.media,
+      personalMedia: body.personalMedia,
+      durationDays: body.durationDays,
     });
     const [serialized] = await serializeDuels([duel]);
     return res.status(201).json(serialized);
@@ -82,7 +104,7 @@ export async function listDuels(
 
     const duels = await Duel.find({
       status: { $in: statuses },
-      $or: [{ challenger: userId }, { opponent: userId }],
+      ...duelMemberFilter(userId),
     })
       .sort(
         group === 'history'
@@ -111,11 +133,8 @@ export async function getDuelCounts(
   try {
     const userId = res.locals.user._id as Types.ObjectId;
     const [active, incoming, outgoing] = await Promise.all([
-      Duel.countDocuments({
-        status: 'active',
-        $or: [{ challenger: userId }, { opponent: userId }],
-      }),
-      Duel.countDocuments({ status: 'pending', opponent: userId }),
+      Duel.countDocuments({ status: 'active', ...duelMemberFilter(userId) }),
+      Duel.countDocuments(duelIncomingFilter(userId)),
       Duel.countDocuments({ status: 'pending', challenger: userId }),
     ]);
     return res.status(200).json({ active, incoming, outgoing });
@@ -131,11 +150,13 @@ export async function getDuel(
 ) {
   try {
     const userId = res.locals.user._id as Types.ObjectId;
-    const duel = await Duel.findById(parseDuelId(req.params.duelId));
-    if (
-      !duel ||
-      !(duel.challenger.equals(userId) || duel.opponent.equals(userId))
-    ) {
+    const duelId = parseDuelId(req.params.duelId);
+    // Anyone can open a public room. Other duels are visible to their members.
+    const duel = await Duel.findOne({
+      _id: duelId,
+      $or: [{ visibility: 'public' }, duelMemberFilter(userId)],
+    });
+    if (!duel) {
       throw apiError('duel.notFound', 404, 'Duel not found');
     }
     const [serialized] = await serializeDuels([duel]);
@@ -145,16 +166,50 @@ export async function getDuel(
   }
 }
 
+export async function listDuelRooms(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const page = parsePage(req.query.page, 1, 1000);
+    const limit = parsePage(req.query.limit, 20, 50);
+    const rooms = await Duel.find({
+      visibility: 'public',
+      status: 'pending',
+      expiresAt: { $gt: new Date() },
+    })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit + 1);
+    return res.status(200).json({
+      duels: await serializeDuels(rooms.slice(0, limit)),
+      page,
+      hasMore: rooms.length > limit,
+    });
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
 type DuelActor = { _id: Types.ObjectId; username: string; avatar?: string };
 
 function respondWithDuel(
-  action: (duelId: Types.ObjectId, user: DuelActor) => Promise<IDuel>,
+  action: (
+    duelId: Types.ObjectId,
+    user: DuelActor,
+    body: Record<string, unknown>
+  ) => Promise<IDuel>,
   status = 200
 ) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const duelId = parseDuelId(req.params.duelId);
-      const duel = await action(duelId, res.locals.user);
+      const duel = await action(
+        duelId,
+        res.locals.user,
+        (req.body ?? {}) as Record<string, unknown>
+      );
       const [serialized] = await serializeDuels([duel]);
       return res.status(status).json(serialized);
     } catch (error) {
@@ -163,11 +218,23 @@ function respondWithDuel(
   };
 }
 
-export const acceptDuelHandler = respondWithDuel((duelId, user) =>
-  acceptDuel(duelId, user._id)
+export const acceptDuelHandler = respondWithDuel((duelId, user, body) =>
+  acceptDuel(duelId, user, { media: body.media })
+);
+export const joinDuelHandler = respondWithDuel((duelId, user, body) =>
+  joinDuel(duelId, user, { media: body.media })
 );
 export const declineDuelHandler = respondWithDuel((duelId, user) =>
-  declineDuel(duelId, user._id)
+  declineDuel(duelId, user)
+);
+export const startDuelHandler = respondWithDuel((duelId, user) =>
+  startDuelNow(duelId, user._id)
+);
+export const callOffDuelHandler = respondWithDuel((duelId, user, body) =>
+  voteCallOff(duelId, user, body.agree !== false)
+);
+export const forfeitDuelHandler = respondWithDuel((duelId, user) =>
+  forfeitDuel(duelId, user)
 );
 export const cancelDuelHandler = respondWithDuel((duelId, user) =>
   cancelDuel(duelId, user._id)

@@ -19,9 +19,16 @@ interface UserPickerProps {
   value: PickedUser | null;
   onChange: (user: PickedUser | null) => void;
   id?: string;
+  /** Usernames to leave out of the results, such as users already chosen. */
+  exclude?: string[];
 }
 
-export default function UserPicker({ value, onChange, id }: UserPickerProps) {
+export default function UserPicker({
+  value,
+  onChange,
+  id,
+  exclude = [],
+}: UserPickerProps) {
   const { t } = useTranslation('duels');
   const currentUsername = useUserDataStore((state) => state.user?.username);
   const [query, setQuery] = useState('');
@@ -33,8 +40,13 @@ export default function UserPicker({ value, onChange, id }: UserPickerProps) {
     staleTime: 60_000,
     meta: { persist: false },
   });
+  const excluded = new Set(
+    [currentUsername, ...exclude]
+      .filter((name): name is string => !!name)
+      .map((name) => name.toLowerCase())
+  );
   const results = (searchQuery.data ?? []).filter(
-    (user) => user.username.toLowerCase() !== currentUsername?.toLowerCase()
+    (user) => !excluded.has(user.username.toLowerCase())
   );
 
   if (value) {

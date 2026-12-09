@@ -23,6 +23,7 @@ interface ClubLogMetricInput {
   endDate?: Date;
   mediaId?: string;
   mediaType?: string;
+  mediaTypes?: string[];
   media?: Pick<IClubMedia, 'mediaId' | 'mediaType'>[];
   privacyCategory?: 'statistics' | 'immersionActivity';
 }
@@ -89,6 +90,7 @@ export async function aggregateVisibleLogMetricByUser(
       : {}),
     ...(input.mediaId ? { mediaId: input.mediaId } : {}),
     ...(input.mediaType ? { type: input.mediaType } : {}),
+    ...(input.mediaTypes?.length ? { type: { $in: input.mediaTypes } } : {}),
     ...(mediaClauses ? { $and: [{ $or: mediaClauses }] } : {}),
   };
 

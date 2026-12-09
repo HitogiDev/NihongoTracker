@@ -187,7 +187,8 @@ export default function DuelVersus({
         aria-hidden="true"
         data-duel-vs
       >
-        VS
+        {/* The italic slant moves the ink right of the advance box. */}
+        <span className="inline-block -translate-x-px">VS</span>
       </div>
       <Side
         side={right}

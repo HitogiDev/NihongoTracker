@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Types } from 'mongoose';
 import {
+  decideStreak,
+  duelResultFor,
   evaluateDuelsForUser,
   finalizeExpiredDuels,
+  forfeitDuel,
   getDuelStats,
+  type StreakDay,
 } from '../services/duels.service.js';
 
 const mocks = vi.hoisted(() => ({
   duelFind: vi.fn(),
+  duelFindById: vi.fn(),
   duelUpdateMany: vi.fn(),
   duelFindOneAndUpdate: vi.fn(),
   duelCountDocuments: vi.fn(),
@@ -22,12 +27,14 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../models/duel.model.js', () => ({
   default: {
     find: mocks.duelFind,
+    findById: mocks.duelFindById,
     updateMany: mocks.duelUpdateMany,
     findOneAndUpdate: mocks.duelFindOneAndUpdate,
     countDocuments: mocks.duelCountDocuments,
   },
 }));
 vi.mock('../models/log.model.js', () => ({ default: { find: mocks.logFind } }));
+vi.mock('../models/media.model.js', () => ({ MediaBase: { find: vi.fn() } }));
 vi.mock('../models/user.model.js', () => ({
   default: { find: mocks.userFind },
 }));
@@ -36,7 +43,7 @@ vi.mock('../services/clubLogMetrics.service.js', () => ({
 }));
 vi.mock('../services/notifications.service.js', () => ({
   createNotification: mocks.createNotification,
-  removeNotifications: vi.fn(),
+  removeNotifications: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('../services/activity.service.js', () => ({
   createActivity: mocks.createActivity,
@@ -171,13 +178,14 @@ describe('duel evaluation', () => {
 describe('duel expiry', () => {
   it('expires unanswered challenges and ends overdue duels by progress', async () => {
     mocks.duelFind
-      .mockReturnValueOnce({ select: () => Promise.resolve([]) })
-      .mockResolvedValueOnce([makeDuel()]);
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([makeDuel()])
+      .mockResolvedValueOnce([]);
     progressFor({ [String(challenger)]: 3, [String(opponent)]: 7 });
 
     const result = await finalizeExpiredDuels();
 
-    expect(result).toEqual({ expired: 0, finished: 1 });
+    expect(result).toEqual({ expired: 0, started: 0, finished: 1 });
     expect(mocks.duelFindOneAndUpdate).toHaveBeenCalledWith(
       expect.anything(),
       { $set: expect.objectContaining({ winner: opponent, isDraw: false }) },
@@ -187,8 +195,9 @@ describe('duel expiry', () => {
 
   it('records a draw when both participants have equal progress', async () => {
     mocks.duelFind
-      .mockReturnValueOnce({ select: () => Promise.resolve([]) })
-      .mockResolvedValueOnce([makeDuel()]);
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([makeDuel()])
+      .mockResolvedValueOnce([]);
     progressFor({ [String(challenger)]: 4, [String(opponent)]: 4 });
 
     await finalizeExpiredDuels();
@@ -238,5 +247,200 @@ describe('duel stats', () => {
     });
     expect(stats.bestRival?.user.username).toBe('bob');
     expect(stats.mostFrequentRival?.user.username).toBe('rex');
+  });
+});
+
+const third = new Types.ObjectId();
+
+function groupDuel(overrides: Record<string, unknown> = {}) {
+  return makeDuel({
+    participants: [
+      { user: challenger, status: 'accepted', media: [] },
+      { user: opponent, status: 'accepted', media: [] },
+      { user: third, status: 'accepted', media: [] },
+    ],
+    ...overrides,
+  });
+}
+
+describe('group duels', () => {
+  it('declares the only participant who reached the target the winner', async () => {
+    mocks.duelFind.mockResolvedValue([groupDuel()]);
+    progressFor({
+      [String(challenger)]: 2,
+      [String(opponent)]: 4,
+      [String(third)]: 10,
+    });
+
+    await evaluateDuelsForUser(third);
+
+    expect(mocks.duelFindOneAndUpdate).toHaveBeenCalledWith(
+      expect.anything(),
+      { $set: expect.objectContaining({ winner: third, isDraw: false }) },
+      { new: true }
+    );
+    expect(mocks.createNotification).toHaveBeenCalledTimes(3);
+  });
+
+  it('records a draw only between the leaders at the deadline', async () => {
+    mocks.duelFind
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([groupDuel()])
+      .mockResolvedValueOnce([]);
+    progressFor({
+      [String(challenger)]: 6,
+      [String(opponent)]: 6,
+      [String(third)]: 1,
+    });
+
+    await finalizeExpiredDuels();
+
+    expect(mocks.duelFindOneAndUpdate).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        $set: expect.objectContaining({
+          winner: null,
+          isDraw: true,
+          drawn: [challenger, opponent],
+        }),
+      },
+      { new: true }
+    );
+  });
+
+  it('gives each participant the right result', () => {
+    const duel = { winner: null, isDraw: true, drawn: [challenger, opponent] };
+    expect(duelResultFor(duel, challenger)).toBe('draw');
+    expect(duelResultFor(duel, third)).toBe('lost');
+    expect(duelResultFor({ winner: null, isDraw: true, drawn: [] }, third)).toBe(
+      'draw'
+    );
+    expect(
+      duelResultFor({ winner: third, isDraw: false, drawn: [] }, third)
+    ).toBe('won');
+  });
+
+  it('gives the win to the last player when the other forfeits', async () => {
+    const duel = makeDuel({
+      participants: [
+        { user: challenger, status: 'accepted', media: [] },
+        { user: opponent, status: 'accepted', media: [] },
+      ],
+      callOffVotes: [],
+    });
+    mocks.duelFindById.mockResolvedValue(duel);
+    const afterForfeit = {
+      ...duel,
+      participants: [
+        { user: challenger, status: 'accepted', media: [] },
+        { user: opponent, status: 'forfeited', media: [] },
+      ],
+    };
+    mocks.duelFindOneAndUpdate
+      .mockResolvedValueOnce(afterForfeit)
+      .mockImplementationOnce(
+        (_filter: unknown, update: { $set: Record<string, unknown> }) =>
+          Promise.resolve({ ...afterForfeit, ...update.$set })
+      );
+
+    const result = await forfeitDuel(duel._id, { _id: opponent, username: 'bob' });
+
+    expect(result).toMatchObject({ status: 'completed', winner: challenger });
+    expect(mocks.createActivity).toHaveBeenCalledWith(
+      expect.objectContaining({ actor: challenger, type: 'duel_won' })
+    );
+  });
+});
+
+describe('streak duels', () => {
+  const player = (user: Types.ObjectId, days: StreakDay[]) => ({ user, days });
+
+  it('waits while a deciding day is still open', () => {
+    expect(
+      decideStreak([
+        player(challenger, ['logged', 'missed']),
+        player(opponent, ['logged', 'open']),
+      ])
+    ).toBeNull();
+  });
+
+  it('gives the win to the player who kept the streak', () => {
+    expect(
+      decideStreak([
+        player(challenger, ['logged', 'missed', 'open']),
+        player(opponent, ['logged', 'logged', 'open']),
+      ])
+    ).toEqual({ winner: opponent, isDraw: false, drawn: [] });
+  });
+
+  it('records a draw when both players break on the same day', () => {
+    expect(
+      decideStreak([
+        player(challenger, ['logged', 'missed']),
+        player(opponent, ['logged', 'missed']),
+      ])
+    ).toEqual({ winner: null, isDraw: true, drawn: [challenger, opponent] });
+  });
+
+  it('records a draw when every player keeps the streak', () => {
+    expect(
+      decideStreak([
+        player(challenger, ['logged', 'logged']),
+        player(opponent, ['logged', 'logged']),
+      ])
+    ).toEqual({ winner: null, isDraw: true, drawn: [challenger, opponent] });
+  });
+
+  it('keeps a group duel running after one player goes out', () => {
+    expect(
+      decideStreak([
+        player(challenger, ['missed', 'open']),
+        player(opponent, ['logged', 'open']),
+        player(third, ['logged', 'open']),
+      ])
+    ).toBeNull();
+    expect(
+      decideStreak([
+        player(challenger, ['missed', 'open']),
+        player(opponent, ['logged', 'missed']),
+        player(third, ['logged', 'logged']),
+      ])
+    ).toEqual({ winner: third, isDraw: false, drawn: [] });
+  });
+
+  it('keeps an open-ended duel running while every player keeps the streak', () => {
+    expect(
+      decideStreak(
+        [
+          player(challenger, ['logged', 'logged']),
+          player(opponent, ['logged', 'logged']),
+        ],
+        true
+      )
+    ).toBeNull();
+  });
+
+  it('ends an open-ended duel when the first player breaks the streak', () => {
+    expect(
+      decideStreak(
+        [
+          player(challenger, ['logged', 'logged', 'logged', 'missed', 'open']),
+          player(opponent, ['logged', 'logged', 'logged', 'logged', 'open']),
+        ],
+        true
+      )
+    ).toEqual({ winner: opponent, isDraw: false, drawn: [] });
+  });
+
+  it('records a draw when both players break an open-ended streak on the same day', () => {
+    expect(
+      decideStreak(
+        [
+          player(challenger, ['logged', 'missed']),
+          player(opponent, ['logged', 'missed']),
+        ],
+        true
+      )
+    ).toEqual({ winner: null, isDraw: true, drawn: [challenger, opponent] });
   });
 });
