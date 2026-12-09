@@ -45,3 +45,6 @@ dist-ssr
 *.sw?
 skills-lock.json
 *.tsbuildinfo
+
+# Local planning notes
+PLAN_MIGRACION_ANILIST.md
