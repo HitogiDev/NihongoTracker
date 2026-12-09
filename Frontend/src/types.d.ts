@@ -226,7 +226,24 @@ export interface ISocialPrivacySettings {
   immersionActivity: SocialVisibility;
   statistics: SocialVisibility;
   commenting?: CommentPermission;
+  /** A missing value means true. */
+  immersionPresence?: boolean;
 }
+
+/** The current Desktop Companion or extension session, from `GET /users/:username/immersion-presence`. */
+export type IImmersionPresence =
+  | { active: false }
+  | {
+      active: true;
+      source: 'desktop' | 'extension';
+      /** Null when the client hid the title (adult, unlinked, or private work). */
+      mediaTitle: string | null;
+      mediaType: string;
+      mediaId: string | null;
+      startedAt: string;
+      elapsedSeconds: number;
+      updatedAt: string;
+    };
 
 export interface ICustomTheme {
   background: string;

@@ -1197,7 +1197,9 @@ export async function updateSocialPrivacy(
   next: NextFunction
 ) {
   const { socialPrivacy } = req.body as {
-    socialPrivacy?: Partial<Record<keyof typeof SOCIAL_PRIVACY_DEFAULTS, unknown>>;
+    socialPrivacy?: Partial<
+      Record<keyof typeof SOCIAL_PRIVACY_DEFAULTS | 'immersionPresence', unknown>
+    >;
   };
 
   try {
@@ -1229,6 +1231,22 @@ export async function updateSocialPrivacy(
       }
     }
 
+    const { immersionPresence } = socialPrivacy;
+    if (
+      immersionPresence !== undefined &&
+      typeof immersionPresence !== 'boolean'
+    ) {
+      throw apiError(
+        'privacy.invalidVisibility',
+        400,
+        'Invalid value for immersionPresence',
+        { field: 'immersionPresence' }
+      );
+    }
+
+    const user = await User.findById(res.locals.user._id);
+    if (!user) throw apiError('user.notFound', 404, 'User not found');
+
     const nextPrivacy: ISocialPrivacySettings = {
       profile: (socialPrivacy.profile ?? 'public') as SocialVisibility,
       immersionActivity: (socialPrivacy.immersionActivity ??
@@ -1237,10 +1255,12 @@ export async function updateSocialPrivacy(
       commenting: (socialPrivacy.commenting ?? 'everyone') as NonNullable<
         ISocialPrivacySettings['commenting']
       >,
+      // Clients without this field keep the stored value.
+      immersionPresence:
+        immersionPresence ??
+        user.settings?.socialPrivacy?.immersionPresence ??
+        true,
     };
-
-    const user = await User.findById(res.locals.user._id);
-    if (!user) throw apiError('user.notFound', 404, 'User not found');
 
     user.settings = user.settings ?? { blurAdultContent: true };
     user.settings.socialPrivacy = nextPrivacy;

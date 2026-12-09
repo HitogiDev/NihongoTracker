@@ -24,6 +24,7 @@ const DEFAULTS: ISocialPrivacySettings = {
   immersionActivity: 'public',
   statistics: 'public',
   commenting: 'everyone',
+  immersionPresence: true,
 };
 
 const FIELDS: PrivacyKey[] = [
@@ -120,6 +121,29 @@ export default function SocialPrivacySettings() {
           </DropdownSelect>
         </fieldset>
       ))}
+
+      <label className="flex max-w-md cursor-pointer items-start justify-between gap-4">
+        <span className="space-y-1">
+          <span className="block font-medium">
+            {t('privacy.fields.immersionPresence.label')}
+          </span>
+          <span className="block text-sm text-base-content/70">
+            {t('privacy.fields.immersionPresence.help')}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          className="toggle toggle-primary shrink-0"
+          checked={privacy.immersionPresence ?? true}
+          disabled={mutation.isPending}
+          onChange={(event) =>
+            setPrivacy((current) => ({
+              ...current,
+              immersionPresence: event.target.checked,
+            }))
+          }
+        />
+      </label>
 
       <div className="card-actions justify-end">
         <button className="btn btn-primary" disabled={mutation.isPending}>

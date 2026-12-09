@@ -116,6 +116,21 @@
     "shareStatsTitle": "Share stats as an image",
     "avatarAlt": "{{username}} avatar"
   },
+  "presence": {
+    "verbs": {
+      "reading": "Reading",
+      "watching": "Watching",
+      "listening": "Listening",
+      "playing": "Playing",
+      "immersing": "Immersing"
+    },
+    "minutes": "{{minutes}} min",
+    "hours": "{{hours}} h {{minutes}} min",
+    "sourceDesktop": "Desktop Companion",
+    "sourceExtension": "browser extension",
+    "label": "{{verb}} {{title}} now, {{duration}} (via {{source}})",
+    "labelHidden": "{{verb}} now, {{duration}} (via {{source}})"
+  },
   "privateProfile": {
     "title": "This profile is private",
     "description": "{{username}} has chosen to keep their profile private.",

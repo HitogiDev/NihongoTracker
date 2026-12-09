@@ -39,6 +39,7 @@ import {
 import { getAchievementName } from '../utils/achievementText';
 import BannerEffectOverlay from './BannerEffectOverlay';
 import UserAvatar from './UserAvatar';
+import ImmersionPresence from './ImmersionPresence';
 import { useOfflineImage } from '../hooks/useOfflineImage';
 import { useUserDataStore } from '../store/userData';
 import Spinner from './ui/Spinner';
@@ -258,6 +259,9 @@ export default function ProfileHeader() {
                       : signatureStat.value.toLocaleString(),
                   })}
                 </p>
+              )}
+              {!isLoadingUser && user?.username && (
+                <ImmersionPresence username={user.username} />
               )}
               {!isLoadingUser && user?.social && (
                 <div className="mt-2 flex items-center justify-center gap-4 text-sm text-white/90 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)] sm:justify-start">

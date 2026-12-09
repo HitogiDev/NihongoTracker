@@ -52,7 +52,11 @@ import {
 } from '../controllers/follow.controller.js';
 import { socialRateLimit } from '../middlewares/socialRateLimit.js';
 import { getCurrentUser } from '../controllers/currentUser.controller.js';
-import { getFriendsCompanionPresence, updateCompanionPresence } from '../controllers/companionPresence.controller.js';
+import {
+  getFriendsCompanionPresence,
+  getUserImmersionPresence,
+  updateCompanionPresence,
+} from '../controllers/companionPresence.controller.js';
 
 const router = Router();
 const followRateLimit = socialRateLimit({
@@ -129,6 +133,11 @@ router.get(
   getImmersionListStats
 );
 router.get('/:username/current-media', optionalProtect, getCurrentMedia);
+router.get(
+  '/:username/immersion-presence',
+  optionalProtect,
+  getUserImmersionPresence
+);
 router.get('/:username/wrapped', optionalProtect, getWrapped);
 
 router.get('/:username/gantt', optionalProtect, getGanttData);

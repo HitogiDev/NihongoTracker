@@ -468,6 +468,10 @@
       "commenting": {
         "help": "Existing comments remain visible.",
         "label": "Comments on my logs"
+      },
+      "immersionPresence": {
+        "help": "Only people who can see your immersion activity see it.",
+        "label": "Show what I am immersing in right now on my profile"
       }
     },
     "save": "Save privacy settings",

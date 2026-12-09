@@ -133,6 +133,7 @@ const SettingsSchema = new Schema<IUserSettings>(
             enum: COMMENT_PERMISSIONS,
             default: 'everyone',
           },
+          immersionPresence: { type: Boolean, default: true },
         },
         { _id: false }
       ),

@@ -468,6 +468,10 @@
       "commenting": {
         "help": "Los comentarios existentes seguirán visibles.",
         "label": "Comentarios en mis registros"
+      },
+      "immersionPresence": {
+        "help": "Solo lo ve quien puede ver tu actividad de inmersión.",
+        "label": "Mostrar en mi perfil lo que estoy inmersando ahora"
       }
     },
     "save": "Guardar ajustes de privacidad",

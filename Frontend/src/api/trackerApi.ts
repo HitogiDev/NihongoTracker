@@ -68,6 +68,7 @@ import {
   IXpCalculatorRequest,
   IXpCalculatorResponse,
   ISocialPrivacySettings,
+  IImmersionPresence,
 } from '../types';
 
 const api = axiosInstance;
@@ -530,6 +531,13 @@ export async function getImmersionListStatsFn(username: string) {
 export async function getCurrentMediaFn(username: string) {
   const { data } = await api.get<ICurrentMediaItem[]>(
     `users/${username}/current-media`
+  );
+  return data;
+}
+
+export async function getImmersionPresenceFn(username: string) {
+  const { data } = await api.get<IImmersionPresence>(
+    `users/${encodeURIComponent(username)}/immersion-presence`
   );
   return data;
 }

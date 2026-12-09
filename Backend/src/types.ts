@@ -606,6 +606,8 @@ export interface ISocialPrivacySettings {
   immersionActivity: SocialVisibility;
   statistics: SocialVisibility;
   commenting?: CommentPermission;
+  /** Show the current Desktop Companion or extension session on the profile. A missing value means true. */
+  immersionPresence?: boolean;
 }
 
 export const ACTIVITY_REACTIONS = ['like'] as const;
