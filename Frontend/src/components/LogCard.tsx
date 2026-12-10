@@ -226,9 +226,23 @@ function LogCard({
   const { formatRelativeDate, formatDateTime, formatNumber } =
     useDateFormatting();
   const { timezone } = useTimezone();
-  const renderedDescription = description
-    ? renderMarkdownWithSpoilers(description)
-    : '';
+  const mediaTitles =
+    media && typeof media === 'object' && media.title
+      ? [
+          media.title.contentTitleNative,
+          media.title.contentTitleRomaji,
+          media.title.contentTitleEnglish,
+        ]
+      : [];
+  // Imports and older logs store the media title in the description.
+  // Titles can contain markdown characters, such as tildes, so show them as text.
+  const descriptionIsTitle =
+    !!description &&
+    mediaTitles.some((title) => title?.trim() === description.trim());
+  const renderedDescription =
+    description && !descriptionIsTitle
+      ? renderMarkdownWithSpoilers(description)
+      : '';
 
   /** "1h 30m" in English, "1 h 30 min" in Spanish. */
   const formatDuration = (minutes: number) =>
@@ -882,11 +896,17 @@ function LogCard({
               media.title?.contentTitleEnglish
             ) ||
               description !== media.title.contentTitleEnglish) && (
-              <MarkdownContent
-                inlineOnly
-                className="prose prose-sm max-w-none text-base-content/80 mt-2 leading-snug line-clamp-3 [&>*]:my-0 [&_p]:my-0"
-                html={renderedDescription}
-              />
+              descriptionIsTitle ? (
+                <p className="text-sm text-base-content/80 mt-2 leading-snug line-clamp-3">
+                  {description}
+                </p>
+              ) : (
+                <MarkdownContent
+                  inlineOnly
+                  className="prose prose-sm max-w-none text-base-content/80 mt-2 leading-snug line-clamp-3 [&>*]:my-0 [&_p]:my-0"
+                  html={renderedDescription}
+                />
+              )
             )}
 
           {(quantityInfo.length > 0 || (log.tags && log.tags.length > 0)) && (
@@ -1052,10 +1072,14 @@ function LogCard({
                       <span className="font-medium">
                         {t('details.descriptionLabel')}
                       </span>
-                      <MarkdownContent
-                        className="prose prose-sm max-w-none text-base-content mt-1"
-                        html={renderedDescription}
-                      />
+                      {descriptionIsTitle ? (
+                        <p className="text-base-content mt-1">{description}</p>
+                      ) : (
+                        <MarkdownContent
+                          className="prose prose-sm max-w-none text-base-content mt-1"
+                          html={renderedDescription}
+                        />
+                      )}
                     </div>
                   )}
 
