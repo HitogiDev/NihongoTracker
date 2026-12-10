@@ -34,6 +34,7 @@ import { searchAnilist } from '../services/searchAnilist.js';
 import { getYouTubeChannelInfo } from '../services/searchYoutube.js';
 import { evaluateAutoCompleteForUserMedia } from '../services/autoComplete.js';
 import { recalculateAllUsersXpV3 } from '../services/xpMigration.js';
+import { LISTENING_TYPES, READING_TYPES } from '../services/xp.js';
 import { addMediaToIndex } from '../services/meilisearch/mediaIndex.js';
 import {
   checkAchievements,
@@ -527,8 +528,6 @@ export async function getDashboardHours(
       previousMonthActualDateLocal.getTime() + offsetNow
     );
 
-    const readingTypes = ['light-novel', 'reading', 'manga', 'vn', 'game'];
-    const listeningTypes = ['anime', 'audio', 'video'];
 
     const currentMonthStats = await Log.aggregate([
       {
@@ -564,7 +563,7 @@ export async function getDashboardHours(
           },
           readingTime: {
             $sum: {
-              $cond: [{ $in: ['$type', readingTypes] }, '$time', 0],
+              $cond: [{ $in: ['$type', READING_TYPES] }, '$time', 0],
             },
           },
           listeningTime: {
@@ -585,7 +584,7 @@ export async function getDashboardHours(
                 },
                 { $multiply: ['$episodes', 24] },
                 {
-                  $cond: [{ $in: ['$type', listeningTypes] }, '$time', 0],
+                  $cond: [{ $in: ['$type', LISTENING_TYPES] }, '$time', 0],
                 },
               ],
             },
@@ -628,7 +627,7 @@ export async function getDashboardHours(
           },
           readingTime: {
             $sum: {
-              $cond: [{ $in: ['$type', readingTypes] }, '$time', 0],
+              $cond: [{ $in: ['$type', READING_TYPES] }, '$time', 0],
             },
           },
           listeningTime: {
@@ -649,7 +648,7 @@ export async function getDashboardHours(
                 },
                 { $multiply: ['$episodes', 24] },
                 {
-                  $cond: [{ $in: ['$type', listeningTypes] }, '$time', 0],
+                  $cond: [{ $in: ['$type', LISTENING_TYPES] }, '$time', 0],
                 },
               ],
             },
@@ -3058,12 +3057,8 @@ export async function getUserStats(
     const readingSpeedData =
       type === 'all' ||
       (Array.isArray(type) &&
-        type.some((t) =>
-          ['light-novel', 'reading', 'manga', 'vn', 'game'].includes(t)
-        )) ||
-      ['light-novel', 'reading', 'manga', 'vn', 'game'].includes(
-        type as string
-      )
+        type.some((t) => READING_TYPES.includes(t as ILog['type']))) ||
+      READING_TYPES.includes(type as ILog['type'])
         ? await Log.aggregate([
             {
               $match: {
@@ -3071,7 +3066,7 @@ export async function getUserStats(
                 private: { $ne: true },
                 ...dateFilter,
                 unknownDate: { $ne: true },
-                type: { $in: ['light-novel', 'reading', 'manga', 'vn', 'game'] },
+                type: { $in: READING_TYPES },
                 time: { $ne: null, $gt: 0 },
                 $or: [
                   { chars: { $ne: null, $gt: 0 } },

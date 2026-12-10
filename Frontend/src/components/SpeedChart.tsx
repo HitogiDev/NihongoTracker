@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { getLogTypeLabelKey } from '../utils/logTypes';
 
 type TimeframeType = 'total' | 'today' | 'week' | 'month' | 'year';
-type ReadingType = 'reading' | 'light-novel' | 'vn' | 'game' | 'manga';
+type ReadingType = 'reading' | 'light-novel' | 'vn' | 'game' | 'manga' | 'book';
 
 // Updated to include the readingSpeedData format from IUserStats
 interface SpeedChartProps {
@@ -53,6 +53,7 @@ const READING_TYPES = [
   'vn',
   'game',
   'manga',
+  'book',
 ] as const satisfies ReadingType[];
 
 function SpeedChart({

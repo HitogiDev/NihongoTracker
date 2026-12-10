@@ -89,6 +89,8 @@ const ACHIEVEMENT_ICON_BY_KEY: Record<string, string> = {
   'light_novel_hours_50': 'black-book',
   'reading_hours_10': 'newspaper',
   'reading_hours_50': 'papers',
+  'book_hours_10': 'white-book',
+  'book_hours_50': 'secret-book',
   'vn_hours_10': 'drama-masks',
   'vn_hours_100': 'conversation',
   'audio_hours_10': 'audio-cassette',

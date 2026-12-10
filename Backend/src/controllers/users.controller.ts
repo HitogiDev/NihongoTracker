@@ -1803,7 +1803,7 @@ export async function getRanking(
                         {
                           $in: [
                             '$type',
-                            ['light-novel', 'reading', 'manga', 'vn', 'game'],
+                            READING_TYPES,
                           ],
                         },
                         '$xp',
@@ -1848,7 +1848,7 @@ export async function getRanking(
                         {
                           $in: [
                             '$type',
-                            ['light-novel', 'reading', 'manga', 'vn', 'game'],
+                            READING_TYPES,
                           ],
                         },
                         { $ifNull: ['$time', 0] },
@@ -1976,7 +1976,7 @@ export async function getRanking(
                         {
                           $in: [
                             '$type',
-                            ['light-novel', 'reading', 'manga', 'vn', 'game'],
+                            READING_TYPES,
                           ],
                         },
                         '$xp',
@@ -2026,7 +2026,7 @@ export async function getRanking(
                         {
                           $in: [
                             '$type',
-                            ['light-novel', 'reading', 'manga', 'vn', 'game'],
+                            READING_TYPES,
                           ],
                         },
                         { $ifNull: ['$time', 0] },

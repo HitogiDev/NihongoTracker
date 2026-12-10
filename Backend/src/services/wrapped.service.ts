@@ -16,7 +16,7 @@ const TOP_GENRE_LIMIT = 14;
 const GENRE_MEDIA_LIMIT = 300;
 const PERCENTILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const WATCH_TYPES = ['anime', 'tv show', 'movie'];
-const READ_TYPES = ['manga', 'light-novel', 'vn', 'game'];
+const READ_TYPES = ['manga', 'light-novel', 'vn', 'game', 'book'];
 /** Log types that link to a media document. Video links to channels, so it is left out. */
 const MEDIA_TYPES = [...WATCH_TYPES, ...READ_TYPES];
 

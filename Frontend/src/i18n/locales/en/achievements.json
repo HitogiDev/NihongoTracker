@@ -31,7 +31,7 @@
       "name": "Completionist"
     },
     "bookworm_hours": {
-      "description": "Log 50 hours of reading (manga and novels combined).",
+      "description": "Log 50 hours of reading (manga, novels, and books combined).",
       "name": "Bookworm"
     },
     "century_club": {
@@ -405,6 +405,14 @@
     "reading_hours_50": {
       "name": "Stack of Pages",
       "description": "Log 50 hours of free-form reading."
+    },
+    "book_hours_10": {
+      "name": "Cover to Cover",
+      "description": "Log 10 hours of books."
+    },
+    "book_hours_50": {
+      "name": "Well Read",
+      "description": "Log 50 hours of books."
     },
     "vn_hours_10": {
       "name": "First Route",

@@ -97,6 +97,15 @@ describe('evaluateMediaTypeHours', () => {
     expect(result.progress).toBe(50);
   });
 
+  it('reading_combined counts book logs', async () => {
+    vi.mocked(Log.aggregate).mockResolvedValue([]);
+    await evaluateMediaTypeHours(new Types.ObjectId(), 'reading_combined', 50);
+    const pipeline = vi.mocked(Log.aggregate).mock.lastCall?.[0] as unknown as [
+      { $match: { type: { $in: string[] } } },
+    ];
+    expect(pipeline[0].$match.type.$in).toContain('book');
+  });
+
   it('meets Gamer (50h vn) threshold', async () => {
     vi.mocked(Log.aggregate).mockResolvedValue([{ totalMinutes: 3600 }]); // 60h
     const result = await evaluateMediaTypeHours(new Types.ObjectId(), 'vn', 50);

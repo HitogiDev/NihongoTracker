@@ -32,7 +32,7 @@
       "name": "Completista"
     },
     "bookworm_hours": {
-      "description": "Loguea 50 horas de lectura (manga y novelas juntos).",
+      "description": "Loguea 50 horas de lectura (manga, novelas y libros juntos).",
       "name": "Ratón de biblioteca"
     },
     "century_club": {
@@ -406,6 +406,14 @@
     "reading_hours_50": {
       "name": "Pila de páginas",
       "description": "Registra 50 horas de lectura libre."
+    },
+    "book_hours_10": {
+      "name": "De tapa a tapa",
+      "description": "Registra 10 horas de libros."
+    },
+    "book_hours_50": {
+      "name": "Muy leído",
+      "description": "Registra 50 horas de libros."
     },
     "vn_hours_10": {
       "name": "Primera ruta",

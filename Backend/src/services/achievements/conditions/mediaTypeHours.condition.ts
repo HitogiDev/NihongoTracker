@@ -8,7 +8,7 @@ import {
 /**
  * Sums logged time (in minutes) for a specific media type
  * and checks whether total hours >= threshold.
- * For 'reading', combines manga + reading + vn for "reading hours" intent.
+ * For 'reading_combined', combines manga, light novels, free-form reading, and books.
  *
  * Episode-only anime logs count as 24 min/episode, matching the profile stats.
  */
@@ -17,10 +17,9 @@ export async function evaluateMediaTypeHours(
   mediaType: string,
   threshold: number
 ): Promise<{ met: boolean; progress: number }> {
-  // Special case: 'reading_combined' groups manga + reading for Bookworm
   const matchTypes =
     mediaType === 'reading_combined'
-      ? { $in: ['manga', 'light-novel', 'reading'] }
+      ? { $in: ['manga', 'light-novel', 'reading', 'book'] }
       : mediaType;
 
   const result = await Log.aggregate([
