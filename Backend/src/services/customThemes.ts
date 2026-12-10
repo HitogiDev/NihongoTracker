@@ -24,6 +24,59 @@ export function canShowProfileTheme(
   return isAdmin || Boolean(hasActiveTier(patreon) && patreon?.tier === 'consumer');
 }
 
+// Keep this list aligned with the built-in themes in Frontend ThemeSwitcher.
+export const PROFILE_BASE_THEMES = [
+  'light',
+  'dark',
+  'winter',
+  'cupcake',
+  'bumblebee',
+  'emerald',
+  'corporate',
+  'valentine',
+  'garden',
+  'cmyk',
+  'retro',
+  'forest',
+  'synthwave',
+  'halloween',
+  'dracula',
+  'night',
+  'dim',
+  'sunset',
+  'abyss',
+] as const;
+
+// A built-in profile theme is stored as `builtin:<name>`.
+// Custom theme IDs cannot contain a colon, so the two never collide.
+const BASE_THEME_PREFIX = 'builtin:';
+
+export function getProfileBaseTheme(
+  profileThemeId: unknown,
+): string | undefined {
+  if (
+    typeof profileThemeId !== 'string' ||
+    !profileThemeId.startsWith(BASE_THEME_PREFIX)
+  )
+    return undefined;
+  const name = profileThemeId.slice(BASE_THEME_PREFIX.length);
+  return (PROFILE_BASE_THEMES as readonly string[]).includes(name)
+    ? name
+    : undefined;
+}
+
+export function isValidProfileThemeId(
+  profileThemeId: unknown,
+  themes: IUserCustomTheme[],
+): boolean {
+  if (profileThemeId === null) return true;
+  if (typeof profileThemeId !== 'string') return false;
+  return (
+    getProfileBaseTheme(profileThemeId) !== undefined ||
+    themes.some((theme) => theme.id === profileThemeId)
+  );
+}
+
 const COLOR_KEYS = [
   'background',
   'foreground',
@@ -114,4 +167,8 @@ export function getPublicProfileTheme(settings?: IUserSettings) {
   if (!theme) return undefined;
   const { background, foreground, primary, secondary, accent } = theme;
   return { background, foreground, primary, secondary, accent };
+}
+
+export function getPublicProfileBaseTheme(settings?: IUserSettings) {
+  return getProfileBaseTheme(settings?.profileThemeId);
 }

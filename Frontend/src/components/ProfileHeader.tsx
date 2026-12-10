@@ -100,9 +100,15 @@ export default function ProfileHeader() {
 
   useLayoutEffect(() => {
     const profileTheme = isPrivateProfile ? undefined : user?.profileTheme;
-    if (!profileTheme) return;
+    const profileBaseTheme = isPrivateProfile
+      ? undefined
+      : user?.profileBaseTheme;
+    if (!profileTheme && !profileBaseTheme) return;
 
-    const applyProfileTheme = () => applyAppTheme('custom', profileTheme);
+    const applyProfileTheme = () =>
+      profileTheme
+        ? applyAppTheme('custom', profileTheme)
+        : applyAppTheme(profileBaseTheme as string);
     applyProfileTheme();
     window.addEventListener('themeChange', applyProfileTheme);
 
@@ -116,7 +122,7 @@ export default function ProfileHeader() {
           : undefined,
       );
     };
-  }, [isPrivateProfile, user?.profileTheme, currentUser]);
+  }, [isPrivateProfile, user?.profileTheme, user?.profileBaseTheme, currentUser]);
 
   useEffect(() => {
     if (!userError || isPrivateProfile) return;
@@ -172,7 +178,7 @@ export default function ProfileHeader() {
     // is selected. A full theme is applied to the document for this route.
     <div
       className="flex flex-col justify-center bg-base-200 text-base-content"
-      style={user?.profileTheme
+      style={user?.profileTheme || user?.profileBaseTheme
         ? undefined
         : getProfileAccentStyle(customization)}
     >

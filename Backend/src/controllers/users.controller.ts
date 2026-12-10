@@ -49,7 +49,9 @@ import { apiError } from '../i18n/errorCodes.js';
 import {
   canManageCustomThemes,
   canShowProfileTheme,
+  getPublicProfileBaseTheme,
   getPublicProfileTheme,
+  isValidProfileThemeId,
   parseCustomThemes,
 } from '../services/customThemes.js';
 import { deleteFile, FileUploadBatch } from '../services/uploadFile.js';
@@ -1501,8 +1503,7 @@ export async function updateCustomThemes(
     }
     const themes = parseCustomThemes(req.body?.themes);
     const profileThemeId: unknown = req.body?.profileThemeId ?? null;
-    if (!themes || (profileThemeId !== null &&
-      (typeof profileThemeId !== 'string' || !themes.some((theme) => theme.id === profileThemeId)))) {
+    if (!themes || !isValidProfileThemeId(profileThemeId, themes)) {
       throw apiError(
         'customization.invalidValue',
         400,
@@ -1609,6 +1610,9 @@ export async function getUser(req: Request, res: Response, next: NextFunction) {
     customization: visibleCustomization,
     profileTheme: canShowProfileTheme(userFound.patreon, hasAdminRole(userFound))
       ? getPublicProfileTheme(userFound.settings)
+      : undefined,
+    profileBaseTheme: canShowProfileTheme(userFound.patreon, hasAdminRole(userFound))
+      ? getPublicProfileBaseTheme(userFound.settings)
       : undefined,
     // Resolved server-side because hours/chars/log counts are not on the user
     // document. Costs an aggregation only when the owner equipped one of those.

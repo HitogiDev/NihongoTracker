@@ -9,7 +9,39 @@ export const DEFAULT_CUSTOM_THEME: ICustomTheme = {
   accent: '#00cdb7',
 };
 
-type ThemeAccessUser = Pick<IUser, 'patreon' | 'roles'> | null;
+export const FREE_THEMES = ['system', 'light', 'dark'];
+export const PATREON_THEMES = [
+  'winter',
+  'cupcake',
+  'bumblebee',
+  'emerald',
+  'corporate',
+  'valentine',
+  'garden',
+  'cmyk',
+  'retro',
+  'forest',
+  'synthwave',
+  'halloween',
+  'dracula',
+  'night',
+  'dim',
+  'sunset',
+  'abyss',
+];
+// Keep aligned with PROFILE_BASE_THEMES in Backend services/customThemes.ts.
+export const PROFILE_BASE_THEMES = ['light', 'dark', ...PATREON_THEMES];
+const BASE_THEME_PREFIX = 'builtin:';
+
+export function toProfileBaseThemeId(theme: string): string {
+  return `${BASE_THEME_PREFIX}${theme}`;
+}
+
+export function formatThemeName(theme: string): string {
+  return theme.charAt(0).toUpperCase() + theme.slice(1);
+}
+
+type ThemeAccessUser =Pick<IUser, 'patreon' | 'roles'> | null;
 
 export function canManageCustomThemes(user?: ThemeAccessUser): boolean {
   return Boolean(

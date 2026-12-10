@@ -11,30 +11,16 @@ import {
   canManageCustomThemes,
   canShowProfileTheme,
   DEFAULT_CUSTOM_THEME,
+  FREE_THEMES,
+  formatThemeName,
   getSavedCustomThemes,
+  PATREON_THEMES,
+  PROFILE_BASE_THEMES,
+  toProfileBaseThemeId,
 } from '../utils/appTheme';
+import DropdownSelect from './ui/DropdownSelect';
 import Field from './ui/Field';
 
-const freeThemes = ['system', 'light', 'dark'];
-const patreonThemes = [
-  'winter',
-  'cupcake',
-  'bumblebee',
-  'emerald',
-  'corporate',
-  'valentine',
-  'garden',
-  'cmyk',
-  'retro',
-  'forest',
-  'synthwave',
-  'halloween',
-  'dracula',
-  'night',
-  'dim',
-  'sunset',
-  'abyss',
-];
 const colorKeys = [
   'background',
   'foreground',
@@ -212,14 +198,14 @@ export default function ThemeSwitcher() {
                 savedThemes.find((item) => item.id === selectedId) ??
                 savedThemes[0]
               )?.name ?? 'Custom')
-            : theme.charAt(0).toUpperCase() + theme.slice(1)}
+            : formatThemeName(theme)}
         </div>
         <ul
           tabIndex={0}
           className="dropdown-content surface-raised z-50 w-56 max-h-72 overflow-y-auto p-2"
         >
-          {[...freeThemes, ...patreonThemes].map((item) => {
-            const locked = !hasPatreonAccess && patreonThemes.includes(item);
+          {[...FREE_THEMES, ...PATREON_THEMES].map((item) => {
+            const locked = !hasPatreonAccess && PATREON_THEMES.includes(item);
             return (
               <li key={item}>
                 <button
@@ -247,6 +233,31 @@ export default function ThemeSwitcher() {
             ))}
         </ul>
       </div>
+
+      {hasProfileThemeAccess && (
+        <Field label={t('preferences.profileTheme.label')}>
+          <DropdownSelect
+            className="w-full"
+            value={profileThemeId ?? ''}
+            disabled={saving}
+            onChange={(event) =>
+              void persistThemes(savedThemes, event.target.value || null)
+            }
+          >
+            <option value="">{t('preferences.profileTheme.none')}</option>
+            {PROFILE_BASE_THEMES.map((item) => (
+              <option key={item} value={toProfileBaseThemeId(item)}>
+                {formatThemeName(item)}
+              </option>
+            ))}
+            {savedThemes.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </DropdownSelect>
+        </Field>
+      )}
 
       {hasCustomAccess && (
         <div className="surface-muted space-y-4 p-4">
@@ -286,23 +297,6 @@ export default function ThemeSwitcher() {
                   >
                     {t('preferences.customTheme.edit')}
                   </button>
-                  {hasProfileThemeAccess && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      disabled={saving}
-                      onClick={() =>
-                        void persistThemes(
-                          savedThemes,
-                          profileThemeId === item.id ? null : item.id,
-                        )
-                      }
-                    >
-                      {profileThemeId === item.id
-                        ? t('preferences.customTheme.removeProfile')
-                        : t('preferences.customTheme.showProfile')}
-                    </button>
-                  )}
                   <button
                     type="button"
                     className="btn btn-error btn-outline btn-sm"

@@ -426,6 +426,10 @@
       "label": "Language"
     },
     "theme": "Theme",
+    "profileTheme": {
+      "label": "Profile theme",
+      "none": "None"
+    },
     "customTheme": {
       "title": "Custom themes",
       "name": "Theme name",
@@ -433,8 +437,6 @@
       "use": "Use",
       "edit": "Edit",
       "delete": "Delete",
-      "showProfile": "Show on profile",
-      "removeProfile": "Remove from profile",
       "cancel": "Cancel",
       "background": "Background",
       "foreground": "Text",

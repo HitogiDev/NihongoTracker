@@ -177,6 +177,7 @@ export interface IUser {
   favorites?: IFavoriteEntry[];
   customization?: IUserCustomization;
   profileTheme?: ICustomTheme;
+  profileBaseTheme?: string;
   /** Resolved server-side from `customization.signatureStat` (profile reads). */
   signature?: { stat: SignatureStat; value: number } | null;
   social?: ISocialSummary;

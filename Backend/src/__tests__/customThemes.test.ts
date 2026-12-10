@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   canManageCustomThemes,
   canShowProfileTheme,
+  getPublicProfileBaseTheme,
   getPublicProfileTheme,
   getSavedCustomThemes,
+  isValidProfileThemeId,
   parseCustomThemes,
 } from '../services/customThemes.js';
 
@@ -73,6 +75,7 @@ describe('custom themes', () => {
     expect(
       getPublicProfileTheme({ ...settings, profileThemeId: null }),
     ).toBeUndefined();
+    expect(getPublicProfileBaseTheme(settings)).toBeUndefined();
     expect(
       getSavedCustomThemes({ blurAdultContent: true, customTheme: theme })[0],
     ).toMatchObject({
@@ -80,5 +83,23 @@ describe('custom themes', () => {
       name: 'My theme',
       background: theme.background,
     });
+  });
+
+  it('accepts a built-in theme as the profile theme', () => {
+    expect(isValidProfileThemeId('builtin:dracula', [])).toBe(true);
+    expect(isValidProfileThemeId('builtin:custom', [])).toBe(false);
+    expect(isValidProfileThemeId('builtin:system', [])).toBe(false);
+    expect(isValidProfileThemeId('one', [theme])).toBe(true);
+    expect(isValidProfileThemeId('two', [theme])).toBe(false);
+    expect(isValidProfileThemeId(null, [])).toBe(true);
+    expect(isValidProfileThemeId(5, [])).toBe(false);
+
+    const settings = {
+      blurAdultContent: true,
+      customThemes: [theme],
+      profileThemeId: 'builtin:dracula',
+    };
+    expect(getPublicProfileBaseTheme(settings)).toBe('dracula');
+    expect(getPublicProfileTheme(settings)).toBeUndefined();
   });
 });
