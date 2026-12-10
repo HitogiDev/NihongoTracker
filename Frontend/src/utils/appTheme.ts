@@ -37,24 +37,33 @@ export function toProfileBaseThemeId(theme: string): string {
   return `${BASE_THEME_PREFIX}${theme}`;
 }
 
+export function getProfileBaseThemeName(
+  profileThemeId?: string | null,
+): string | undefined {
+  if (!profileThemeId?.startsWith(BASE_THEME_PREFIX)) return undefined;
+  const name = profileThemeId.slice(BASE_THEME_PREFIX.length);
+  return PROFILE_BASE_THEMES.includes(name) ? name : undefined;
+}
+
 export function formatThemeName(theme: string): string {
   return theme.charAt(0).toUpperCase() + theme.slice(1);
 }
 
-type ThemeAccessUser =Pick<IUser, 'patreon' | 'roles'> | null;
+type ThemeAccessUser = Pick<IUser, 'patreon' | 'roles'> | null;
 
 export function canManageCustomThemes(user?: ThemeAccessUser): boolean {
   return Boolean(
     user?.roles?.includes('admin') ||
-    (user?.patreon?.isActive &&
-      (user.patreon.tier === 'enthusiast' || user.patreon.tier === 'consumer')),
+      (user?.patreon?.isActive &&
+        (user.patreon.tier === 'enthusiast' ||
+          user.patreon.tier === 'consumer')),
   );
 }
 
 export function canShowProfileTheme(user?: ThemeAccessUser): boolean {
   return Boolean(
     user?.roles?.includes('admin') ||
-    (user?.patreon?.isActive && user.patreon.tier === 'consumer'),
+      (user?.patreon?.isActive && user.patreon.tier === 'consumer'),
   );
 }
 
@@ -121,7 +130,11 @@ function readableText(hex: string): string {
     : '#ffffff';
 }
 
-function mixHex(background: string, foreground: string, weight: number): string {
+function mixHex(
+  background: string,
+  foreground: string,
+  weight: number,
+): string {
   const channels = [1, 3, 5].map((index) => {
     const base = parseInt(background.slice(index, index + 2), 16);
     const text = parseInt(foreground.slice(index, index + 2), 16);
@@ -161,7 +174,10 @@ export function applyAppTheme(theme: string, customTheme?: ICustomTheme) {
     for (const [name, value] of Object.entries(
       getCustomThemeStyle(customTheme),
     )) {
-      root.style.setProperty(name === 'colorScheme' ? 'color-scheme' : name, value);
+      root.style.setProperty(
+        name === 'colorScheme' ? 'color-scheme' : name,
+        value,
+      );
     }
     return;
   }

@@ -13,12 +13,12 @@ import {
   DEFAULT_CUSTOM_THEME,
   FREE_THEMES,
   formatThemeName,
+  getProfileBaseThemeName,
   getSavedCustomThemes,
   PATREON_THEMES,
   PROFILE_BASE_THEMES,
   toProfileBaseThemeId,
 } from '../utils/appTheme';
-import DropdownSelect from './ui/DropdownSelect';
 import Field from './ui/Field';
 
 const colorKeys = [
@@ -109,16 +109,21 @@ export default function ThemeSwitcher() {
   ) {
     setSaving(true);
     try {
-      const data = await saveOfflineSetting('customThemes', { themes: nextThemes, profileThemeId: nextProfileId }, async () => {
-      const { data } = await api.put<{
-        themes: ISavedCustomTheme[];
-        profileThemeId: string | null;
-      }>('users/me/custom-themes', {
-        themes: nextThemes,
-        profileThemeId: nextProfileId,
-      });
-      return data;
-      }, { themes: nextThemes, profileThemeId: nextProfileId });
+      const data = await saveOfflineSetting(
+        'customThemes',
+        { themes: nextThemes, profileThemeId: nextProfileId },
+        async () => {
+          const { data } = await api.put<{
+            themes: ISavedCustomTheme[];
+            profileThemeId: string | null;
+          }>('users/me/custom-themes', {
+            themes: nextThemes,
+            profileThemeId: nextProfileId,
+          });
+          return data;
+        },
+        { themes: nextThemes, profileThemeId: nextProfileId },
+      );
       if (user) {
         setUser({
           ...user,
@@ -188,76 +193,111 @@ export default function ThemeSwitcher() {
     }
   }
 
+  const profileBaseTheme = getProfileBaseThemeName(profileThemeId);
+  const profileThemeLabel = profileBaseTheme
+    ? formatThemeName(profileBaseTheme)
+    : (savedThemes.find((item) => item.id === profileThemeId)?.name ??
+      t('preferences.profileTheme.none'));
+
   return (
     <div className="w-full space-y-4">
-      <div className="dropdown w-full">
-        <div tabIndex={0} role="button" className="btn w-full">
-          {t('preferences.theme')}:{' '}
-          {theme === 'custom'
-            ? ((
-                savedThemes.find((item) => item.id === selectedId) ??
-                savedThemes[0]
-              )?.name ?? 'Custom')
-            : formatThemeName(theme)}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="dropdown w-full">
+          <div tabIndex={0} role="button" className="btn w-full">
+            {t('preferences.theme')}:{' '}
+            {theme === 'custom'
+              ? ((
+                  savedThemes.find((item) => item.id === selectedId) ??
+                  savedThemes[0]
+                )?.name ?? 'Custom')
+              : formatThemeName(theme)}
+          </div>
+          <ul
+            tabIndex={0}
+            className="dropdown-content surface-raised z-50 w-56 max-h-72 overflow-y-auto p-2"
+          >
+            {[...FREE_THEMES, ...PATREON_THEMES].map((item) => {
+              const locked = !hasPatreonAccess && PATREON_THEMES.includes(item);
+              return (
+                <li key={item}>
+                  <button
+                    type="button"
+                    className="w-full rounded-field p-2 text-left hover:bg-base-200 disabled:opacity-50"
+                    disabled={locked}
+                    onClick={() => chooseTheme(item)}
+                  >
+                    {item}
+                  </button>
+                </li>
+              );
+            })}
+            {hasCustomAccess &&
+              savedThemes.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="w-full rounded-field p-2 text-left hover:bg-base-200"
+                    onClick={() => chooseTheme('custom', item.id)}
+                  >
+                    {item.name}
+                  </button>
+                </li>
+              ))}
+          </ul>
         </div>
-        <ul
-          tabIndex={0}
-          className="dropdown-content surface-raised z-50 w-56 max-h-72 overflow-y-auto p-2"
-        >
-          {[...FREE_THEMES, ...PATREON_THEMES].map((item) => {
-            const locked = !hasPatreonAccess && PATREON_THEMES.includes(item);
-            return (
-              <li key={item}>
+
+        {hasProfileThemeAccess && (
+          <div className="dropdown w-full">
+            <div tabIndex={0} role="button" className="btn w-full">
+              {t('preferences.profileTheme.label')}: {profileThemeLabel}
+            </div>
+            <ul
+              tabIndex={0}
+              className="dropdown-content surface-raised z-50 w-56 max-h-72 overflow-y-auto p-2"
+            >
+              <li>
                 <button
                   type="button"
                   className="w-full rounded-field p-2 text-left hover:bg-base-200 disabled:opacity-50"
-                  disabled={locked}
-                  onClick={() => chooseTheme(item)}
+                  disabled={saving}
+                  onClick={() => void persistThemes(savedThemes, null)}
                 >
-                  {item}
+                  {t('preferences.profileTheme.none')}
                 </button>
               </li>
-            );
-          })}
-          {hasCustomAccess &&
-            savedThemes.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className="w-full rounded-field p-2 text-left hover:bg-base-200"
-                  onClick={() => chooseTheme('custom', item.id)}
-                >
-                  {item.name}
-                </button>
-              </li>
-            ))}
-        </ul>
+              {PROFILE_BASE_THEMES.map((item) => (
+                <li key={item}>
+                  <button
+                    type="button"
+                    className="w-full rounded-field p-2 text-left hover:bg-base-200 disabled:opacity-50"
+                    disabled={saving}
+                    onClick={() =>
+                      void persistThemes(
+                        savedThemes,
+                        toProfileBaseThemeId(item),
+                      )
+                    }
+                  >
+                    {item}
+                  </button>
+                </li>
+              ))}
+              {savedThemes.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="w-full rounded-field p-2 text-left hover:bg-base-200 disabled:opacity-50"
+                    disabled={saving}
+                    onClick={() => void persistThemes(savedThemes, item.id)}
+                  >
+                    {item.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
-
-      {hasProfileThemeAccess && (
-        <Field label={t('preferences.profileTheme.label')}>
-          <DropdownSelect
-            className="w-full"
-            value={profileThemeId ?? ''}
-            disabled={saving}
-            onChange={(event) =>
-              void persistThemes(savedThemes, event.target.value || null)
-            }
-          >
-            <option value="">{t('preferences.profileTheme.none')}</option>
-            {PROFILE_BASE_THEMES.map((item) => (
-              <option key={item} value={toProfileBaseThemeId(item)}>
-                {formatThemeName(item)}
-              </option>
-            ))}
-            {savedThemes.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </DropdownSelect>
-        </Field>
-      )}
 
       {hasCustomAccess && (
         <div className="surface-muted space-y-4 p-4">
