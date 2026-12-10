@@ -201,7 +201,8 @@ function TasteGrid({
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
         {data.map((item) => {
           const image = item.contentImage || item.coverImage;
-          const shouldBlur = blurAdult && (item.isAdultImage || item.isAdult);
+          const shouldBlur =
+            blurAdult && (item.type === 'vn' ? item.isAdultImage : item.isAdult);
           return (
             <Link
               key={item.contentId}

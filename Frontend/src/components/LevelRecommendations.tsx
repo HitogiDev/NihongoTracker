@@ -370,7 +370,8 @@ function LevelRecommendations({
     <div className={gridClass}>
       {data.items.map((item) => {
         const image = item.contentImage || item.coverImage;
-        const shouldBlur = blurAdult && (item.isAdultImage || item.isAdult);
+        const shouldBlur =
+          blurAdult && (item.type === 'vn' ? item.isAdultImage : item.isAdult);
         const path = `/${encodeURIComponent(item.type)}/${encodeURIComponent(item.contentId)}`;
         return (
           <div
