@@ -117,6 +117,85 @@ describe('planVnEndingSeed', () => {
     expect(result.skippedByReason.support).toBe(1);
   });
 
+  it('updates the kind, order, and route of a changed guide ending', () => {
+    const result = plan([ending({ kind: 'true', order: 2 })], {
+      existingEndings: [
+        {
+          id: 'e1',
+          mediaId: 'v94',
+          normalizedName: '茜エンド',
+          characterId: AKANE,
+          source: 'guide',
+          kind: 'main',
+          order: 0,
+          route: null,
+        },
+      ],
+    });
+    expect(result.create).toEqual([]);
+    expect(result.update).toEqual([{ id: 'e1', kind: 'true', order: 2, route: AKANE_ROUTE }]);
+    expect(result.prune).toEqual([]);
+  });
+
+  it('never updates a user ending', () => {
+    const result = plan([ending({ kind: 'bad' })], {
+      existingEndings: [
+        {
+          id: 'e1',
+          mediaId: 'v94',
+          normalizedName: '茜エンド',
+          characterId: AKANE,
+          source: 'user',
+          kind: 'main',
+          order: 0,
+          route: null,
+        },
+      ],
+    });
+    expect(result.update).toEqual([]);
+    expect(result.skippedByReason.duplicate).toBe(1);
+  });
+
+  it('lists unchanged guide endings as duplicates', () => {
+    const result = plan([ending()], {
+      existingEndings: [
+        {
+          id: 'e1',
+          mediaId: 'v94',
+          normalizedName: '茜エンド',
+          characterId: AKANE,
+          source: 'guide',
+          kind: 'main',
+          order: 0,
+          route: AKANE_ROUTE,
+        },
+      ],
+    });
+    expect(result.update).toEqual([]);
+    expect(result.skippedByReason.duplicate).toBe(1);
+  });
+
+  it('prunes only guide endings that no line keeps', () => {
+    const existing = (id: string, name: string, source: string) => ({
+      id,
+      mediaId: 'v94',
+      normalizedName: name,
+      characterId: AKANE,
+      source,
+      kind: 'main' as const,
+      order: 0,
+      route: AKANE_ROUTE,
+    });
+    const result = plan([ending()], {
+      existingEndings: [
+        existing('kept', '茜エンド', 'guide'),
+        existing('old', '茜trueエンド', 'guide'),
+        existing('mine', '茜妊娠エンド', 'user'),
+      ],
+    });
+    expect(result.prune).toEqual(['old']);
+  });
+
   it('counts the created endings by kind', () => {
     const result = plan([
       ending(),

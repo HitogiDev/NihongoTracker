@@ -48,6 +48,26 @@ export const VN_ENDING_SEED_SKIP_REASONS = [
 ] as const;
 export type VnEndingSeedSkipReason = (typeof VN_ENDING_SEED_SKIP_REASONS)[number];
 
+/** An ending in the database. The seed changes only endings with `source: guide`. */
+export interface IVnEndingSeedExisting {
+  id?: string;
+  mediaId: string;
+  normalizedName: string;
+  characterId: string | null;
+  source?: string;
+  kind?: VnEndingKind;
+  order?: number;
+  route?: string | null;
+}
+
+/** New values for a guide ending that the seed file changed. */
+export interface IVnEndingSeedUpdate {
+  id: string;
+  kind: VnEndingKind;
+  order: number;
+  route: string | null;
+}
+
 export interface IVnEndingSeedPlanInput {
   records: { line: number; record: IVnEndingSeedRecord | null }[];
   /** contentId of every VN that exists in MediaBase */
@@ -55,7 +75,7 @@ export interface IVnEndingSeedPlanInput {
   /** Character IDs that exist in VnCharacter, by mediaId */
   characters: ReadonlyMap<string, ReadonlySet<string>>;
   /** Endings that already exist in the VNs of the seed */
-  existingEndings: readonly { mediaId: string; normalizedName: string; characterId: string | null }[];
+  existingEndings: readonly IVnEndingSeedExisting[];
   /** Route ID of each character, by `vnEndingCharacterKey` */
   routes: ReadonlyMap<string, string>;
   minSupport: number;
@@ -63,6 +83,9 @@ export interface IVnEndingSeedPlanInput {
 
 export interface IVnEndingSeedPlan {
   create: IVnEndingSeedEnding[];
+  update: IVnEndingSeedUpdate[];
+  /** IDs of guide endings that no line of the file keeps */
+  prune: string[];
   skipped: { line: number; mediaId: string | null; name: string | null; reason: VnEndingSeedSkipReason }[];
   skippedByReason: Record<VnEndingSeedSkipReason, number>;
   createdByKind: Record<VnEndingKind, number>;
@@ -113,13 +136,17 @@ export function parseVnEndingSeedRecord(value: unknown): IVnEndingSeedRecord | n
 }
 
 /**
- * Decide which seed endings to create. The function reads no database.
+ * Decide which seed endings to create, update, and prune. The function reads no database.
  * An ending is a duplicate when its VN already has an ending with the same normalized name and character.
+ * A duplicate guide ending gets the kind, order, and route of the file. User endings never change.
  * Each ending links to the route of its character. Endings without a character or a route get no route.
  */
 export function planVnEndingSeed(input: IVnEndingSeedPlanInput): IVnEndingSeedPlan {
-  const taken = new Set(input.existingEndings.map(vnEndingKey));
+  const existingByKey = new Map(input.existingEndings.map((ending) => [vnEndingKey(ending), ending]));
+  const taken = new Set(existingByKey.keys());
+  const kept = new Set<string>();
   const create: IVnEndingSeedEnding[] = [];
+  const update: IVnEndingSeedUpdate[] = [];
   const skipped: IVnEndingSeedPlan['skipped'] = [];
   const vnIds = new Set<string>();
 
@@ -156,7 +183,20 @@ export function planVnEndingSeed(input: IVnEndingSeedPlanInput): IVnEndingSeedPl
     ) {
       skip('characterNotFound');
     } else if (taken.has(vnEndingKey(ending))) {
-      skip('duplicate');
+      const existing = existingByKey.get(vnEndingKey(ending));
+      const changed =
+        existing?.id &&
+        existing.source === 'guide' &&
+        !kept.has(existing.id) &&
+        (existing.kind !== ending.kind ||
+          existing.order !== ending.order ||
+          (existing.route ?? null) !== ending.route);
+      if (existing?.id) kept.add(existing.id);
+      if (changed && existing.id) {
+        update.push({ id: existing.id, kind: ending.kind, order: ending.order, route: ending.route });
+      } else {
+        skip('duplicate');
+      }
     } else {
       taken.add(vnEndingKey(ending));
       create.push(ending);
@@ -168,7 +208,11 @@ export function planVnEndingSeed(input: IVnEndingSeedPlanInput): IVnEndingSeedPl
   const createdByKind = countBy(VN_ENDING_KINDS);
   for (const ending of create) createdByKind[ending.kind] += 1;
 
-  return { create, skipped, skippedByReason, createdByKind, vnCount: vnIds.size };
+  const prune = input.existingEndings.flatMap((ending) =>
+    ending.id && ending.source === 'guide' && !kept.has(ending.id) ? [ending.id] : []
+  );
+
+  return { create, update, prune, skipped, skippedByReason, createdByKind, vnCount: vnIds.size };
 }
 
 export interface IVnEndingView {
