@@ -4,6 +4,7 @@ import VnRoute, { IVnRoute } from '../models/vnRoute.model.js';
 import VnRouteVote from '../models/vnRouteVote.model.js';
 import VnRouteCompletion from '../models/vnRouteCompletion.model.js';
 import VnCharacter, { IVnCharacter } from '../models/vnCharacter.model.js';
+import VnEnding from '../models/vnEnding.model.js';
 import Log from '../models/log.model.js';
 import { apiError } from '../i18n/errorCodes.js';
 import { IUser, userRoles } from '../types.js';
@@ -16,6 +17,7 @@ import {
   normalizeVnRouteName,
   summarizeVnRouteVotes,
 } from './vnRouteVotes.js';
+import { IVnEndingsResponse, groupVnEndings } from './vnEndings.js';
 
 /** Limit the routes of one VN so a single user cannot flood it. */
 export const MAX_ROUTES_PER_VN = 60;
@@ -424,7 +426,20 @@ export async function deleteVnRoute(
     VnRouteVote.deleteMany({ route: routeId }),
     VnRouteCompletion.deleteMany({ route: routeId }),
     Log.updateMany({ vnRoute: routeId }, { $set: { vnRoute: null } }),
+    VnEnding.updateMany(
+      { mediaId: route.mediaId, route: routeId },
+      { $set: { route: null } }
+    ),
   ]);
+}
+
+/** Endings of one VN, grouped by character with the count of each kind. */
+export async function listVnEndings(mediaId: string): Promise<IVnEndingsResponse> {
+  await assertVnExists(mediaId);
+  const endings = await VnEnding.find({ mediaId })
+    .select('characterId route name kind order spoiler')
+    .lean();
+  return groupVnEndings(endings);
 }
 
 /** Remove the votes and completions of a user, then refresh the routes they touched. */
@@ -460,5 +475,6 @@ export async function deleteVnRouteDataForUser(userId: Types.ObjectId) {
   await Promise.all([
     VnRoute.deleteMany({ _id: { $in: removable } }),
     Log.updateMany({ vnRoute: { $in: removable } }, { $set: { vnRoute: null } }),
+    VnEnding.updateMany({ route: { $in: removable } }, { $set: { route: null } }),
   ]);
 }

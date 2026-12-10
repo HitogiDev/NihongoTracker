@@ -721,8 +721,8 @@
     "markDone": "Marcar como terminada",
     "voteUp": "Esta ruta existe",
     "voteDown": "Esta ruta no existe",
-    "editVote": "Votar tipo",
-    "saveVote": "Guardar voto",
+    "editVote": "Sugerir cambio",
+    "saveVote": "Enviar sugerencia",
     "delete": "Borrar ruta",
     "deleteConfirm": "¿Borrar la ruta {{name}}?",
     "showSpoilers": "Mostrar spoilers",
@@ -760,6 +760,24 @@
     "hiddenSpoilers_one": "{{count}} personaje está oculto porque es un spoiler.",
     "hiddenSpoilers_other": "{{count}} personajes están ocultos porque son spoilers.",
     "source": "Datos de personajes de VNDB."
+  },
+  "endings": {
+    "title": "Finales",
+    "otherEndings": "Otros finales",
+    "show": "Mostrar finales",
+    "hide": "Ocultar finales",
+    "of": "Finales de {{name}}",
+    "count_one": "{{count}} final",
+    "count_other": "{{count}} finales",
+    "kinds": {
+      "main": "Principal",
+      "good": "Good",
+      "true": "True",
+      "normal": "Normal",
+      "bad": "Bad",
+      "harem": "Harem",
+      "other": "Otro"
+    }
   },
   "tasteRecommendations": {
     "tab": "Para ti",

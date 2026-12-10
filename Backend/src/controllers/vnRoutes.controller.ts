@@ -3,6 +3,7 @@ import { customError } from '../middlewares/errorMiddleware.js';
 import {
   createVnRoute,
   deleteVnRoute,
+  listVnEndings,
   listVnRoutes,
   parseVnRouteId,
   removeVnRouteVote,
@@ -13,6 +14,14 @@ import {
 export async function getVnRoutes(req: Request, res: Response, next: NextFunction) {
   try {
     return res.json(await listVnRoutes(String(req.params.mediaId), res.locals.user));
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function getVnEndings(req: Request, res: Response, next: NextFunction) {
+  try {
+    return res.json(await listVnEndings(String(req.params.mediaId)));
   } catch (error) {
     return next(error as customError);
   }

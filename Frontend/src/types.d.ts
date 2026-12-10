@@ -1286,6 +1286,30 @@ export interface IVnRoutesResponse {
   myLastRouteId: string | null;
 }
 
+export type VnEndingKind = 'main' | 'good' | 'true' | 'normal' | 'bad' | 'harem' | 'other';
+
+export interface IVnEnding {
+  _id: string;
+  name: string;
+  kind: VnEndingKind;
+  order: number;
+  /** 0 none, 1 minor, 2 major. Ending names are usually spoilers. */
+  spoiler: number;
+  route: string | null;
+}
+
+export interface IVnEndingGroup {
+  /** Null for the endings of the whole VN. */
+  characterId: string | null;
+  counts: Record<VnEndingKind, number>;
+  endings: IVnEnding[];
+}
+
+export interface IVnEndingsResponse {
+  groups: IVnEndingGroup[];
+  total: number;
+}
+
 export interface IVnRouteCreateResponse extends IVnRoutesResponse {
   routeId: string;
 }

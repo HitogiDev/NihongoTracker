@@ -4,6 +4,7 @@ import { socialRateLimit } from '../middlewares/socialRateLimit.js';
 import {
   deleteVnRouteCompletion,
   deleteVnRouteVote,
+  getVnEndings,
   getVnRoutes,
   postVnRoute,
   putVnRouteCompletion,
@@ -24,6 +25,7 @@ const voteRateLimit = socialRateLimit({
 });
 
 router.get('/media/:mediaId', optionalProtect, getVnRoutes);
+router.get('/media/:mediaId/endings', getVnEndings);
 router.post('/media/:mediaId', protect, createRateLimit, postVnRoute);
 router.put('/:routeId/vote', protect, voteRateLimit, putVnRouteVote);
 router.delete('/:routeId/vote', protect, voteRateLimit, deleteVnRouteVote);

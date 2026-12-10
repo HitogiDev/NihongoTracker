@@ -706,8 +706,8 @@
     "markDone": "Mark as finished",
     "voteUp": "This route exists",
     "voteDown": "This route does not exist",
-    "editVote": "Vote type",
-    "saveVote": "Save vote",
+    "editVote": "Suggest edit",
+    "saveVote": "Send suggestion",
     "delete": "Delete route",
     "deleteConfirm": "Delete the route {{name}}?",
     "showSpoilers": "Show spoilers",
@@ -745,6 +745,24 @@
     "hiddenSpoilers_one": "{{count}} character is hidden because it is a spoiler.",
     "hiddenSpoilers_other": "{{count}} characters are hidden because they are spoilers.",
     "source": "Character data from VNDB."
+  },
+  "endings": {
+    "title": "Endings",
+    "otherEndings": "Other endings",
+    "show": "Show endings",
+    "hide": "Hide endings",
+    "of": "Endings of {{name}}",
+    "count_one": "{{count}} ending",
+    "count_other": "{{count}} endings",
+    "kinds": {
+      "main": "Main",
+      "good": "Good",
+      "true": "True",
+      "normal": "Normal",
+      "bad": "Bad",
+      "harem": "Harem",
+      "other": "Other"
+    }
   },
   "tasteRecommendations": {
     "tab": "For you",

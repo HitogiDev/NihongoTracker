@@ -14,6 +14,8 @@
     "migrate:indexes:prod": "node src/scripts/migrate-indexes.js --production",
     "verify:indexes": "node src/scripts/verify-indexes.js",
     "seed:achievements": "tsx src/scripts/seedAchievements.ts",
+    "seed:vn-routes": "tsx src/scripts/seedVnRoutes.ts",
+    "seed:vn-endings": "tsx src/scripts/seedVnEndings.ts",
     "backfill:achievements": "tsx src/scripts/backfillAchievements.ts",
     "backfill:ranks": "tsx src/scripts/backfillRankAchievements.ts",
     "migrate:xp": "tsx src/scripts/recalcXpV3.ts",

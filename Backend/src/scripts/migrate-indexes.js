@@ -299,6 +299,17 @@ const MIGRATIONS = [
     ],
   },
   {
+    collection: 'vnendings',
+    indexes: [
+      {
+        key: { mediaId: 1, normalizedName: 1, characterId: 1 },
+        name: 'mediaId_1_normalizedName_1_characterId_1',
+        description: 'One ending per name, character, and visual novel',
+        unique: true,
+      },
+    ],
+  },
+  {
     collection: 'vnroutevotes',
     indexes: [
       {

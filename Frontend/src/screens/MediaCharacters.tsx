@@ -3,8 +3,15 @@ import { Navigate, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, Eye, EyeOff, Plus } from 'lucide-react';
 import { useUserDataStore } from '../store/userData';
-import { useVnRoutes, VN_ROUTE_BADGE, VN_ROUTE_TYPES, VN_SPOILER_LEVELS } from '../hooks/useVnRoutes';
+import {
+  useVnEndings,
+  useVnRoutes,
+  VN_ROUTE_BADGE,
+  VN_ROUTE_TYPES,
+  VN_SPOILER_LEVELS,
+} from '../hooks/useVnRoutes';
 import VnCharacterModal from '../components/vn/VnCharacterModal';
+import { VnEndingBadges, VnEndingsSection } from '../components/vn/VnEndings';
 import VnRouteControls from '../components/vn/VnRouteControls';
 import { vnRouteLabel } from '../utils/vnRoutes';
 import Button from '../components/ui/Button';
@@ -15,6 +22,7 @@ import QueryError from '../components/ui/QueryError';
 import DropdownSelect from '../components/ui/DropdownSelect';
 import type {
   IVnCharacter,
+  IVnEndingGroup,
   IVnRoute,
   OutletMediaContextType,
   VnCharacterRole,
@@ -40,9 +48,11 @@ export default function MediaCharacters() {
   const isVn = mediaDocument?.type === 'vn';
   const actions = useVnRoutes(isVn ? mediaDocument?.contentId : undefined);
   const { data, isLoading, isError, refetch } = actions.query;
+  const endingsQuery = useVnEndings(isVn ? mediaDocument?.contentId : undefined);
 
   const [showSpoilers, setShowSpoilers] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [endingsOpen, setEndingsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [draft, setDraft] = useState({ name: '', type: 'true' as VnRouteType, spoiler: 0 });
   const [nameError, setNameError] = useState<string | null>(null);
@@ -55,6 +65,20 @@ export default function MediaCharacters() {
     }
     return map;
   }, [data]);
+
+  const endingsByCharacter = useMemo(() => {
+    const map = new Map<string, IVnEndingGroup>();
+    for (const group of endingsQuery.data?.groups ?? []) {
+      if (group.characterId) map.set(group.characterId, group);
+    }
+    return map;
+  }, [endingsQuery.data]);
+  const vnEndings = endingsQuery.data?.groups.find((group) => group.characterId === null);
+
+  const openCharacter = (characterId: string, withEndings: boolean) => {
+    setEndingsOpen(withEndings);
+    setSelectedId(characterId);
+  };
 
   if (mediaDocument && !isVn) return <Navigate to=".." replace />;
   if (isLoading || !mediaDocument) return <PageLoader />;
@@ -92,12 +116,13 @@ export default function MediaCharacters() {
   const renderCard = (character: IVnCharacter) => {
     const route = bestRoute(routesByCharacter.get(character.characterId) ?? []);
     const hasRoute = route && route.score > 0 && (showSpoilers || route.spoiler === 0);
+    const endings = endingsByCharacter.get(character.characterId);
     return (
-      <li key={character.characterId}>
+      <li key={character.characterId} className="flex flex-col gap-1">
         <button
           type="button"
           className="group flex w-full flex-col gap-2 text-left"
-          onClick={() => setSelectedId(character.characterId)}
+          onClick={() => openCharacter(character.characterId, false)}
         >
           <div className="relative aspect-3/4 w-full overflow-hidden rounded-box bg-base-300">
             {character.image ? (
@@ -135,6 +160,16 @@ export default function MediaCharacters() {
             )}
           </div>
         </button>
+        {endings && (
+          <button
+            type="button"
+            className="w-fit text-left"
+            aria-label={t('endings.of', { name: character.name })}
+            onClick={() => openCharacter(character.characterId, true)}
+          >
+            <VnEndingBadges counts={endings.counts} />
+          </button>
+        )}
       </li>
     );
   };
@@ -219,6 +254,17 @@ export default function MediaCharacters() {
           </section>
         )}
 
+        {vnEndings && (
+          <section>
+            <VnEndingsSection
+              group={vnEndings}
+              title={t('endings.otherEndings')}
+              showSpoilers={showSpoilers}
+              heading="h2"
+            />
+          </section>
+        )}
+
         <p className="text-xs text-base-content/70">{t('characters.source')}</p>
       </div>
 
@@ -226,6 +272,8 @@ export default function MediaCharacters() {
         key={selected?.characterId}
         character={selected}
         routes={selected ? (routesByCharacter.get(selected.characterId) ?? []) : []}
+        endings={selected ? endingsByCharacter.get(selected.characterId) : undefined}
+        endingsOpen={endingsOpen}
         actions={actions}
         loggedIn={loggedIn}
         showSpoilers={showSpoilers}

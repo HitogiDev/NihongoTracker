@@ -5,9 +5,10 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import DropdownSelect from '../ui/DropdownSelect';
 import VnRouteControls from './VnRouteControls';
+import { VnEndingsSection } from './VnEndings';
 import { vnRouteLabel } from '../../utils/vnRoutes';
 import { VN_ROUTE_TYPES, type VnRouteActions } from '../../hooks/useVnRoutes';
-import type { IVnCharacter, IVnRoute, VnRouteType } from '../../types';
+import type { IVnCharacter, IVnEndingGroup, IVnRoute, VnRouteType } from '../../types';
 
 const SPOILER_PATTERN = /\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi;
 
@@ -32,6 +33,9 @@ export function VndbText({ text, revealed }: { text: string; revealed: boolean }
 interface VnCharacterModalProps {
   character: IVnCharacter | null;
   routes: IVnRoute[];
+  endings?: IVnEndingGroup;
+  /** Open the ending list at once, when the user chose the ending badges */
+  endingsOpen?: boolean;
   actions: VnRouteActions;
   loggedIn: boolean;
   showSpoilers: boolean;
@@ -42,6 +46,8 @@ interface VnCharacterModalProps {
 export default function VnCharacterModal({
   character,
   routes,
+  endings,
+  endingsOpen = false,
   actions,
   loggedIn,
   showSpoilers,
@@ -148,6 +154,18 @@ export default function VnCharacterModal({
               </div>
             )}
           </div>
+
+          {endings && (
+            <>
+              <div className="divider my-0" />
+              <VnEndingsSection
+                group={endings}
+                title={t('endings.title')}
+                showSpoilers={showSpoilers}
+                defaultOpen={endingsOpen}
+              />
+            </>
+          )}
         </div>
       )}
     </Modal>

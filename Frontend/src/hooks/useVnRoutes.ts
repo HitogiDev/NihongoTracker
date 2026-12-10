@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import {
   createVnRouteFn,
   deleteVnRouteFn,
+  getVnEndingsFn,
   getVnRoutesFn,
   removeVnRouteVoteFn,
   setVnRouteCompletionFn,
@@ -79,3 +80,13 @@ export function useVnRoutes(mediaId: string | undefined) {
 }
 
 export type VnRouteActions = ReturnType<typeof useVnRoutes>;
+
+/** Endings of one VN, grouped by character. */
+export function useVnEndings(mediaId: string | undefined) {
+  return useQuery({
+    queryKey: ['vnEndings', mediaId],
+    queryFn: () => getVnEndingsFn(mediaId as string),
+    enabled: Boolean(mediaId),
+    staleTime: 5 * 60_000,
+  });
+}
