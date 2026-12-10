@@ -13,6 +13,7 @@ export const CURRENT_MEDIA_TYPES = [
   'game',
   'movie',
   'tv show',
+  'book',
 ] as const;
 export type CurrentMediaType = (typeof CURRENT_MEDIA_TYPES)[number];
 
@@ -21,10 +22,16 @@ const RECENT_WINDOW_DAYS = 30;
 /** Extra candidates, because completed or paused media are removed after the query. */
 const CANDIDATE_LIMIT = 20;
 const INACTIVE_STATUSES = new Set(['completed', 'dropped', 'paused', 'planning']);
-const CHARACTER_TYPES = new Set<CurrentMediaType>(['manga', 'light-novel', 'vn', 'game']);
+const CHARACTER_TYPES = new Set<CurrentMediaType>([
+  'manga',
+  'light-novel',
+  'vn',
+  'game',
+  'book',
+]);
 
 export interface CurrentMediaProgress {
-  unit: 'episodes' | 'chars' | 'minutes';
+  unit: 'episodes' | 'chars' | 'pages' | 'minutes';
   current: number;
   total: number;
 }
@@ -32,6 +39,7 @@ export interface CurrentMediaProgress {
 export interface CurrentMediaTotals {
   episodes: number;
   chars: number;
+  pages: number;
   time: number;
 }
 
@@ -39,6 +47,7 @@ interface MediaTotalsSource {
   episodes?: number | null;
   characters?: number | null;
   runtime?: number | null;
+  pageCount?: number | null;
 }
 
 /** Return progress only when a total is known for the unit of the media type. */
@@ -62,6 +71,11 @@ export function computeMediaProgress(
     case 'vn':
     case 'game':
       return pick('chars', totals.chars, media.characters);
+    case 'book':
+      return (
+        pick('chars', totals.chars, media.characters) ??
+        pick('pages', totals.pages, media.pageCount)
+      );
     case 'movie':
       return pick('minutes', totals.time, media.runtime);
     default:
@@ -139,7 +153,7 @@ export async function getCurrentMedia(
       $or: pairs.map(({ mediaId, type }) => ({ contentId: mediaId, type })),
     })
       .select(
-        'contentId type title contentImage coverImage isAdult isAdultImage episodes characters runtime'
+        'contentId type title contentImage coverImage isAdult isAdultImage episodes characters runtime pageCount'
       )
       .lean(),
     Log.aggregate<{ _id: CandidateGroup['_id'] } & CurrentMediaTotals>([
@@ -149,6 +163,7 @@ export async function getCurrentMedia(
           _id: { mediaId: '$mediaId', type: '$type' },
           episodes: { $sum: { $ifNull: ['$episodes', 0] } },
           chars: { $sum: { $ifNull: ['$chars', 0] } },
+          pages: { $sum: { $ifNull: ['$pages', 0] } },
           time: { $sum: { $ifNull: ['$time', 0] } },
         },
       },
@@ -179,7 +194,7 @@ export async function getCurrentMedia(
     const progress = computeMediaProgress(
       _id.type,
       { ...media, characters: await resolveCharacterTotal(_id, media) },
-      totalsByKey.get(key) ?? { episodes: 0, chars: 0, time: 0 }
+      totalsByKey.get(key) ?? { episodes: 0, chars: 0, pages: 0, time: 0 }
     );
     if (
       progress &&

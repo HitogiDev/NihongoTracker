@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeMediaProgress } from '../services/currentMedia.service.js';
 
-const totals = { episodes: 5, chars: 12000, time: 45 };
+const totals = { episodes: 5, chars: 12000, pages: 80, time: 45 };
 
 describe('computeMediaProgress', () => {
   it('uses episodes for anime and TV shows', () => {
@@ -26,6 +26,18 @@ describe('computeMediaProgress', () => {
       current: 45,
       total: 120,
     });
+  });
+
+  it('uses characters for books, then pages', () => {
+    expect(
+      computeMediaProgress('book', { characters: 90000, pageCount: 300 }, totals)
+    ).toEqual({ unit: 'chars', current: 12000, total: 90000 });
+    expect(computeMediaProgress('book', { pageCount: 300 }, totals)).toEqual({
+      unit: 'pages',
+      current: 80,
+      total: 300,
+    });
+    expect(computeMediaProgress('book', {}, totals)).toBeNull();
   });
 
   it('returns null without a known total', () => {

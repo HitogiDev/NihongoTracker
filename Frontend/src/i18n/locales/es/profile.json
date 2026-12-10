@@ -83,6 +83,7 @@
     "title": "Contenido actual",
     "episodes": "{{current}} / {{total}} episodios",
     "chars": "{{current}} / {{total}} caracteres",
+    "pages": "{{current}} / {{total}} páginas",
     "minutes": "{{current}} / {{total}} min",
     "lastLogged": "Último registro: {{date}}"
   },

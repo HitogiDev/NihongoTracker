@@ -17,6 +17,7 @@ const TYPE_LABELS: Record<ICurrentMediaItem['type'], ParseKeys<'profile'>> = {
   game: 'favoritesWidget.types.game',
   movie: 'favoritesWidget.types.movie',
   'tv show': 'favoritesWidget.types.tvShow',
+  book: 'favoritesWidget.types.book',
 };
 
 const PROGRESS_LABELS: Record<
@@ -25,6 +26,7 @@ const PROGRESS_LABELS: Record<
 > = {
   episodes: 'currentMediaWidget.episodes',
   chars: 'currentMediaWidget.chars',
+  pages: 'currentMediaWidget.pages',
   minutes: 'currentMediaWidget.minutes',
 };
 

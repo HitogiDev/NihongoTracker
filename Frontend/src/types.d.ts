@@ -1083,7 +1083,15 @@ export interface IMediaTitle {
 /** A recently logged work that the user has not finished, from `GET /users/:username/current-media`. */
 export interface ICurrentMediaItem {
   mediaId: string;
-  type: 'anime' | 'manga' | 'light-novel' | 'vn' | 'game' | 'movie' | 'tv show';
+  type:
+    | 'anime'
+    | 'manga'
+    | 'light-novel'
+    | 'vn'
+    | 'game'
+    | 'movie'
+    | 'tv show'
+    | 'book';
   title: IMediaTitle;
   contentImage?: string;
   coverImage?: string;
@@ -1091,7 +1099,7 @@ export interface ICurrentMediaItem {
   isAdultImage: boolean;
   lastLogDate: string;
   progress: {
-    unit: 'episodes' | 'chars' | 'minutes';
+    unit: 'episodes' | 'chars' | 'pages' | 'minutes';
     current: number;
     total: number;
   } | null;
