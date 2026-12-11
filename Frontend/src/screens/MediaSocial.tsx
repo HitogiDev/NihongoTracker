@@ -39,6 +39,7 @@ import { getApiErrorMessage } from '../utils/apiError';
 import { numberWithCommas } from '../utils/utils';
 import ActivityCard from '../components/social/ActivityCard';
 import UserAvatar from '../components/UserAvatar';
+import SupporterBadge from '../components/SupporterBadge';
 import Modal from '../components/ui/Modal';
 import Field from '../components/ui/Field';
 import Spinner from '../components/ui/Spinner';
@@ -199,12 +200,15 @@ function PeopleProgressList({
                   textClassName="text-sm font-semibold"
                 />
                 <div className="list-col-grow min-w-0">
-                  <Link
-                    to={`/user/${encodeURIComponent(person.user.username)}`}
-                    className="link link-hover truncate font-medium"
-                  >
-                    {displayNameOf(person.user)}
-                  </Link>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Link
+                      to={`/user/${encodeURIComponent(person.user.username)}`}
+                      className="link link-hover truncate font-medium"
+                    >
+                      {displayNameOf(person.user)}
+                    </Link>
+                    <SupporterBadge username={person.user.username} />
+                  </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-base-content/70">
                     <span>{getProgressText(person)}</span>
                     {getStatus(person.status) && (

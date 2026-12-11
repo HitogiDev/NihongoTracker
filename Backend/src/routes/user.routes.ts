@@ -52,6 +52,7 @@ import {
 } from '../controllers/follow.controller.js';
 import { socialRateLimit } from '../middlewares/socialRateLimit.js';
 import { getCurrentUser } from '../controllers/currentUser.controller.js';
+import { getUserCosmetics } from '../controllers/userCosmetics.controller.js';
 import {
   getFriendsCompanionPresence,
   getUserImmersionPresence,
@@ -73,6 +74,7 @@ const upload = multer({
 });
 
 router.get('/search', searchUsers);
+router.get('/cosmetics', getUserCosmetics);
 
 // Registered before `/:username` so "me" is never treated as a username.
 router.get('/me', protect, getCurrentUser);

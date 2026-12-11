@@ -1211,6 +1211,7 @@ function SettingsScreen() {
       void queryClient.invalidateQueries({
         queryKey: ['user'],
       });
+      void queryClient.invalidateQueries({ queryKey: ['userCosmetics'] });
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
@@ -1383,6 +1384,7 @@ function SettingsScreen() {
       void queryClient.invalidateQueries({
         queryKey: ['user'],
       });
+      void queryClient.invalidateQueries({ queryKey: ['userCosmetics'] });
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
@@ -1404,6 +1406,7 @@ function SettingsScreen() {
         void queryClient.invalidateQueries({
           queryKey: ['user'],
         });
+        void queryClient.invalidateQueries({ queryKey: ['userCosmetics'] });
       },
       onError: (error) => {
         if (error instanceof AxiosError) {
@@ -1433,6 +1436,7 @@ function SettingsScreen() {
           });
         }
         void queryClient.invalidateQueries({ queryKey: ['user'] });
+        void queryClient.invalidateQueries({ queryKey: ['userCosmetics'] });
       },
       onError: (error, _next, previous) => {
         setHideBadge(previous ?? false);

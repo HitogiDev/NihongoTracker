@@ -112,6 +112,7 @@ export default function CustomizationSettings() {
         setUser({ ...user, customization: result.customization });
       }
       void queryClient.invalidateQueries({ queryKey: ['customization'] });
+      void queryClient.invalidateQueries({ queryKey: ['userCosmetics'] });
       void queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === 'user',
       });

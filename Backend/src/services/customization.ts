@@ -696,6 +696,18 @@ export async function computeSignatureValue(
   return { stat, value: values[stat] };
 }
 
+/** Patreon fields that any viewer can see. The supporter badge uses them. */
+export function getPublicPatreonProfile(patreon: IUser['patreon']) {
+  return {
+    isActive: patreon?.isActive ?? false,
+    tier: patreon?.tier ?? null,
+    customBadgeText: patreon?.customBadgeText,
+    badgeColor: patreon?.badgeColor,
+    badgeTextColor: patreon?.badgeTextColor,
+    hideBadge: patreon?.hideBadge ?? false,
+  };
+}
+
 /** Cheap capability check for display paths that must not hit the DB. */
 export function getDisplayCapabilities(
   patreon: IUser['patreon']

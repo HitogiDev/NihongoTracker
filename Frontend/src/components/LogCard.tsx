@@ -12,6 +12,7 @@ import DatePickerInput from './ui/DatePickerInput';
 import { Link } from 'react-router-dom';
 import type { ILog, ILogSocial, IUpdateLogRequest } from '../types';
 import UserAvatar from './UserAvatar';
+import SupporterBadge from './SupporterBadge';
 import {
   ensureLogActivityFn,
   pinActivityFn,
@@ -770,6 +771,7 @@ function LogCard({
                   <span className="link-hover truncate text-sm font-semibold text-primary">
                     {displayNameOf(actor)}
                   </span>
+                  <SupporterBadge username={actor.username} />
                 </Link>
               )}
               {log.offlineStatus && (

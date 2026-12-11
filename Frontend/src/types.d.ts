@@ -478,6 +478,23 @@ export interface IUserCustomization {
   bannerEffect?: BannerEffect;
 }
 
+/** Public avatar frame and supporter badge, from `GET /users/cosmetics`. */
+export interface IUserCosmetics {
+  username: string;
+  customization: Pick<
+    IUserCustomization,
+    'avatarFrame' | 'frameColor1' | 'frameColor2' | 'frameColor3' | 'frameText'
+  >;
+  patreon: {
+    isActive: boolean;
+    tier: 'donator' | 'enthusiast' | 'consumer' | null;
+    customBadgeText?: string;
+    badgeColor?: string;
+    badgeTextColor?: string;
+    hideBadge?: boolean;
+  };
+}
+
 export type CustomizationLockReason =
   | 'none'
   | 'patreon'

@@ -47,6 +47,7 @@ import { formatRelativeDateInTimezone } from "../../utils/timezone";
 import { getMediaTypeClasses } from "../../constants/mediaColors";
 import { getLogTypeLabelKey } from "../../utils/logTypes";
 import UserAvatar from "../UserAvatar";
+import SupporterBadge from "../SupporterBadge";
 import ActivityComments from "./ActivityComments";
 import FeedCard from "./FeedCard";
 import SocialActions from "./SocialActions";
@@ -447,6 +448,7 @@ export default function ActivityCard({
                       <UserAvatar
                         username={activity.actor.username}
                         avatar={activity.actor.avatar}
+                        cosmetics={false}
                         containerClassName="h-8 w-8 overflow-hidden rounded-full"
                         imageClassName="h-full w-full object-cover"
                         fallbackClassName="flex h-full w-full items-center justify-center bg-base-300"
@@ -476,12 +478,15 @@ export default function ActivityCard({
                     {displayNameOf(activity.actor)}
                   </span>
                 ) : (
-                  <Link
-                    to={`/user/${encodeURIComponent(activity.actor.username)}`}
-                    className="link link-hover min-w-0 truncate text-sm font-semibold text-primary"
-                  >
-                    {displayNameOf(activity.actor)}
-                  </Link>
+                  <>
+                    <Link
+                      to={`/user/${encodeURIComponent(activity.actor.username)}`}
+                      className="link link-hover min-w-0 truncate text-sm font-semibold text-primary"
+                    >
+                      {displayNameOf(activity.actor)}
+                    </Link>
+                    <SupporterBadge username={activity.actor.username} />
+                  </>
                 )}
               </div>
               <div

@@ -1164,6 +1164,24 @@ const swaggerDocument = {
         },
       },
     },
+    '/users/cosmetics': {
+      get: {
+        tags: ['Users'],
+        summary: 'Avatar frames and supporter badges of several users',
+        parameters: [
+          {
+            name: 'usernames',
+            in: 'query',
+            required: true,
+            schema: { type: 'string' },
+            description: 'Comma-separated usernames, at most 100',
+          },
+        ],
+        responses: {
+          200: { description: 'Public cosmetics for each user found' },
+        },
+      },
+    },
     '/users/compare': {
       get: {
         tags: ['Users'],

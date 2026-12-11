@@ -74,6 +74,7 @@ import {
   computeSignatureValue,
   computeSignatureValues,
   getDisplayCapabilities,
+  getPublicPatreonProfile,
   listCustomizationOptions,
   resolveCustomizationUpdate,
   sanitizeCustomizationForDisplay,
@@ -183,16 +184,6 @@ function sanitizeRankingCosmetics<
   }));
 }
 
-function getPublicPatreonProfile(patreon: IUser['patreon']) {
-  return {
-    isActive: patreon?.isActive ?? false,
-    tier: patreon?.tier ?? null,
-    customBadgeText: patreon?.customBadgeText,
-    badgeColor: patreon?.badgeColor,
-    badgeTextColor: patreon?.badgeTextColor,
-    hideBadge: patreon?.hideBadge ?? false,
-  };
-}
 
 export async function updateUser(
   req: Request,

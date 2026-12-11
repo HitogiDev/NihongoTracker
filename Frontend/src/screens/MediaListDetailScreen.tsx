@@ -42,6 +42,7 @@ import { useUserDataStore } from '../store/userData';
 import { getMediaDisplayTitle } from '../utils/mediaTitle';
 import { getLogTypeLabelKey } from '../utils/logTypes';
 import UserAvatar from '../components/UserAvatar';
+import SupporterBadge from '../components/SupporterBadge';
 import MediaListComments from '../components/MediaListComments';
 import MediaListFormModal, {
   MediaListFormValues,
@@ -338,6 +339,9 @@ function MediaListDetailScreen() {
             >
               {displayNameOf(list.user)}
             </Link>
+            {list.user?.username && (
+              <SupporterBadge username={list.user.username} />
+            )}
             <span className="text-sm text-base-content/70">
               · {t('lists.entries', { count: list.entryCount })}
             </span>

@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom';
 import { getClubMemberRankingsFn } from '../../api/clubApi';
 import { numberWithCommas } from '../../utils/utils';
 import UserAvatar from '../UserAvatar';
+import SupporterBadge from '../SupporterBadge';
 import DropdownSelect from '../ui/DropdownSelect';
 import Spinner from '../ui/Spinner';
 import { displayNameOf } from '../../utils/displayName';
@@ -308,6 +309,10 @@ export default function ClubRankingsTab({
                             >
                               {displayNameOf(entry.user)}
                             </Link>
+                            <SupporterBadge
+                              username={entry.user.username}
+                              className="hidden sm:inline-flex"
+                            />
                           </div>
                         </td>
                         <td className="hidden text-center sm:table-cell">

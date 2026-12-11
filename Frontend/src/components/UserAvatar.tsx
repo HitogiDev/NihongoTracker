@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getAvatarInitials } from '../utils/avatar';
 import AvatarFrame from './AvatarFrame';
 import OfflineImage from './OfflineImage';
+import { useUserCosmetics } from '../hooks/useUserCosmetics';
 import type { AvatarFrame as Frame, IUserCustomization } from '../types';
 
 interface UserAvatarProps {
@@ -16,6 +17,11 @@ interface UserAvatarProps {
   /** Equipped cosmetic ring drawn around the avatar. */
   frame?: Frame | null;
   customization?: IUserCustomization;
+  /**
+   * Load the frame by username when neither `frame` nor `customization` is set.
+   * Set it to false for avatars that must not show a frame.
+   */
+  cosmetics?: boolean;
 }
 
 export default function UserAvatar({
@@ -29,8 +35,14 @@ export default function UserAvatar({
   loading = 'lazy',
   frame,
   customization,
+  cosmetics = true,
 }: UserAvatarProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const loaded = useUserCosmetics(
+    username,
+    cosmetics && frame === undefined && customization === undefined
+  );
+  const resolvedCustomization = customization ?? loaded?.customization;
 
   useEffect(() => {
     setImageFailed(false);
@@ -56,5 +68,12 @@ export default function UserAvatar({
     </div>
   );
 
-  return <AvatarFrame frame={frame ?? customization?.avatarFrame} customization={customization}>{inner}</AvatarFrame>;
+  return (
+    <AvatarFrame
+      frame={frame ?? resolvedCustomization?.avatarFrame}
+      customization={resolvedCustomization}
+    >
+      {inner}
+    </AvatarFrame>
+  );
 }

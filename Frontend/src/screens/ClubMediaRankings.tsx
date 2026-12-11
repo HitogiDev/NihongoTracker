@@ -7,6 +7,7 @@ import { getClubMediaRankingsFn } from '../api/clubApi';
 import { OutletClubMediaContextType } from '../types';
 import { useState } from 'react';
 import UserAvatar from '../components/UserAvatar';
+import SupporterBadge from '../components/SupporterBadge';
 import { useTranslation } from 'react-i18next';
 import { displayNameOf } from '../utils/displayName';
 
@@ -147,9 +148,12 @@ export default function ClubMediaRankings() {
                         />
                       </div>
                       <div>
-                        <h4 className="font-semibold">
-                          {displayNameOf(ranking.user)}
-                        </h4>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-semibold">
+                            {displayNameOf(ranking.user)}
+                          </h4>
+                          <SupporterBadge username={ranking.user.username} />
+                        </div>
                         <div className="flex gap-4 text-xs text-base-content/70">
                           <span>{ranking.totalLogs} logs</span>
                           {ranking.totalEpisodes > 0 && (

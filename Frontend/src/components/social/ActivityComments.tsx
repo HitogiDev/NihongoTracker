@@ -49,6 +49,7 @@ import { MentionButton } from '../mentions/MentionPicker';
 import { formatRelativeDateInTimezone } from '../../utils/timezone';
 import Spinner from '../ui/Spinner';
 import UserAvatar from '../UserAvatar';
+import SupporterBadge from '../SupporterBadge';
 import { displayNameOf } from '../../utils/displayName';
 import { confirmDialog } from '../../utils/confirmDialog';
 
@@ -663,6 +664,7 @@ export default function ActivityComments({
                             >
                               {displayNameOf(comment.user)}
                             </Link>
+                            <SupporterBadge username={comment.user.username} />
                             {comment.editedAt && (
                               <span>{t('comments.edited')}</span>
                             )}
@@ -676,6 +678,7 @@ export default function ActivityComments({
                           >
                             {displayNameOf(comment.user)}
                           </Link>
+                          <SupporterBadge username={comment.user.username} />
                           {comment.editedAt && (
                             <span>{t('comments.edited')}</span>
                           )}

@@ -9,6 +9,8 @@ import { useDateFormatting } from '../../hooks/useDateFormatting';
 import { getAchievementName } from '../../utils/achievementText';
 import { getAchievementIconSlug } from '../../utils/achievementIcon';
 import { displayNameOf } from '../../utils/displayName';
+import UserAvatar from '../UserAvatar';
+import SupporterBadge from '../SupporterBadge';
 
 interface AchievementFeedItemProps {
   item: IPendingAchievement;
@@ -60,17 +62,15 @@ export default function AchievementFeedItem({
           onClick={(e) => e.stopPropagation()}
           className="shrink-0"
         >
-          <div className="w-10 h-10 rounded-full bg-base-300 flex items-center justify-center text-sm font-bold overflow-hidden border border-base-300">
-            {user.avatar ? (
-              <img
-                src={user.avatar}
-                alt={user.username}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span>{user.username[0]?.toUpperCase()}</span>
-            )}
-          </div>
+          <UserAvatar
+            username={user.username}
+            avatar={user.avatar}
+            alt={user.username}
+            containerClassName="w-10 h-10 overflow-hidden rounded-full border border-base-300"
+            imageClassName="w-full h-full object-cover"
+            fallbackClassName="w-full h-full bg-base-300 flex items-center justify-center"
+            textClassName="text-sm font-bold"
+          />
         </Link>
       )}
 
@@ -97,6 +97,9 @@ export default function AchievementFeedItem({
             >
               {displayNameOf(user)}
             </Link>
+          ) : null}
+          {showUser && user?.username ? (
+            <SupporterBadge username={user.username} />
           ) : null}
           <span className="text-base-content/70 text-xs">
             {showUser ? t('feed.earned') : t('feed.unlocked')}

@@ -20,6 +20,7 @@ import {
   ICreateLog,
   ILog,
   IUser,
+  IUserCosmetics,
   IRankingResponse,
   IRankingParams,
   ILogsParams,
@@ -158,6 +159,16 @@ export async function searchUsersFn(
 > {
   const { data } = await api.get('users/search', { params: { q: query } });
   return data;
+}
+
+export async function getUserCosmeticsFn(
+  usernames: string[]
+): Promise<IUserCosmetics[]> {
+  const { data } = await api.get<{ users: IUserCosmetics[] }>(
+    'users/cosmetics',
+    { params: { usernames: usernames.join(',') } }
+  );
+  return data.users;
 }
 
 export async function updateUserFn(updateValues: FormData): Promise<ILoginResponse> {

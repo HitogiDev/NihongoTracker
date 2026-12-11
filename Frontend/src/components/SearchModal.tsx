@@ -13,7 +13,6 @@ import type { ParseKeys } from 'i18next';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
-  User,
   Play,
   Book,
   Gamepad,
@@ -32,6 +31,7 @@ import { useUserDataStore } from '../store/userData';
 import { isMobileApp } from '../utils/nativeRuntime';
 import DropdownSelect from './ui/DropdownSelect';
 import { displayNameOf } from '../utils/displayName';
+import UserAvatar from './UserAvatar';
 
 type SearchTab = 'all' | 'users' | 'media';
 type MediaTypeFilter = 'all' | string;
@@ -348,17 +348,14 @@ function UserResultRow({
       )}
 
       <div className="relative z-10 flex items-center gap-3 w-full">
-        <div className="avatar">
-          <div className="w-9 h-9 rounded-full ring-1 ring-base-content/10">
-            {user.avatar ? (
-              <img src={user.avatar} alt={user.username} loading="lazy" />
-            ) : (
-              <div className="flex items-center justify-center w-full h-full bg-base-300">
-                <User className="w-4 h-4 text-base-content/70" />
-              </div>
-            )}
-          </div>
-        </div>
+        <span className="shrink-0">
+          <UserAvatar
+            username={user.username}
+            avatar={user.avatar}
+            alt={user.username}
+            containerClassName="w-9 h-9 rounded-full ring-1 ring-base-content/10"
+          />
+        </span>
         <div className="flex-1 text-left min-w-0">
           <p className="font-semibold text-sm truncate">{displayNameOf(user)}</p>
           {user.stats?.xp != null && (

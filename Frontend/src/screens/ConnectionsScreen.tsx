@@ -4,7 +4,8 @@ import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getConnectionsFn } from "../api/trackerApi";
 import { useState } from "react";
-import { getAvatarInitials } from "../utils/avatar";
+import UserAvatar from "../components/UserAvatar";
+import SupporterBadge from "../components/SupporterBadge";
 import { displayNameOf } from '../utils/displayName';
 
 interface ConnectionsScreenProps {
@@ -62,27 +63,20 @@ export default function ConnectionsScreen({
             <ul className="list">
               {data.users.map((person) => (
                 <li key={person._id} className="list-row px-0">
-                  <div className="avatar avatar-placeholder">
-                    <div className="w-11 rounded-full bg-base-300">
-                      {person.avatar ? (
-                        <img
-                          src={person.avatar}
-                          alt={t("header.avatarAlt", {
-                            username: person.username,
-                          })}
-                        />
-                      ) : (
-                        <span>{getAvatarInitials(person.username)}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="list-col-grow self-center">
+                  <UserAvatar
+                    username={person.username}
+                    avatar={person.avatar}
+                    alt={t("header.avatarAlt", { username: person.username })}
+                    containerClassName="h-11 w-11 rounded-full"
+                  />
+                  <div className="list-col-grow flex flex-wrap items-center gap-2 self-center">
                     <Link
                       to={`/user/${encodeURIComponent(person.username)}`}
                       className="link link-hover font-medium"
                     >
                       {displayNameOf(person)}
                     </Link>
+                    <SupporterBadge username={person.username} />
                   </div>
                 </li>
               ))}

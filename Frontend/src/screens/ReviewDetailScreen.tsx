@@ -28,6 +28,7 @@ import { renderMarkdownWithSpoilers } from '../utils/markdown';
 import MarkdownContent from '../components/ui/MarkdownContent';
 import { useTranslation } from 'react-i18next';
 import { displayNameOf } from '../utils/displayName';
+import SupporterBadge from '../components/SupporterBadge';
 
 function getMediaTitle(mediaTitle?: {
   contentTitleEnglish?: string;
@@ -270,7 +271,12 @@ function ReviewDetailScreen() {
                 className="link link-hover font-semibold text-neutral-content"
               >
                 {displayNameOf(review.user)}
-              </Link>
+              </Link>{' '}
+              <SupporterBadge
+                username={review.user.username}
+                size="sm"
+                className="align-middle"
+              />
             </p>
           </div>
 

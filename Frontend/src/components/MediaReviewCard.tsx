@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import LikeButton from './LikeButton';
 import { IMediaReview } from '../types';
 import UserAvatar from './UserAvatar';
+import SupporterBadge from './SupporterBadge';
 import { displayNameOf } from '../utils/displayName';
 
 interface MediaReviewCardProps {
@@ -85,12 +86,15 @@ function MediaReviewCard({
               </div>
             </Link>
             <div>
-              <Link
-                to={`/user/${encodeURIComponent(review.user.username)}`}
-                className="link link-hover"
-              >
-                <h4 className="font-semibold">{displayNameOf(review.user)}</h4>
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/user/${encodeURIComponent(review.user.username)}`}
+                  className="link link-hover"
+                >
+                  <h4 className="font-semibold">{displayNameOf(review.user)}</h4>
+                </Link>
+                <SupporterBadge username={review.user.username} />
+              </div>
               <p className="text-xs text-base-content/70">
                 {new Date(review.createdAt!).toLocaleDateString()}
                 {review.editedAt && (

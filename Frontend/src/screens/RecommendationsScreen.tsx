@@ -11,6 +11,7 @@ import { IMediaRecommendation, MediaRecommendationStatus } from '../types';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatRelativeDateInTimezone } from '../utils/timezone';
 import UserAvatar from '../components/UserAvatar';
+import SupporterBadge from '../components/SupporterBadge';
 import PageContainer from '../components/ui/PageContainer';
 import Spinner from '../components/ui/Spinner';
 import LevelRecommendations from '../components/LevelRecommendations';
@@ -167,6 +168,7 @@ export default function RecommendationsScreen() {
                         >
                           {displayNameOf(person)}
                         </Link>
+                        <SupporterBadge username={person.username} />
                         <span className={STATUS_CLASS[recommendation.status]}>
                           {t(`recommendations.status.${recommendation.status}`)}
                         </span>
