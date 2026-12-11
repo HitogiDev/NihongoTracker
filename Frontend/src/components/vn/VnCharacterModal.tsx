@@ -8,7 +8,13 @@ import VnRouteControls from './VnRouteControls';
 import { VnEndingsSection } from './VnEndings';
 import { vnRouteLabel } from '../../utils/vnRoutes';
 import { VN_ROUTE_TYPES, type VnRouteActions } from '../../hooks/useVnRoutes';
-import type { IVnCharacter, IVnEndingGroup, IVnRoute, VnRouteType } from '../../types';
+import type {
+  IVnCharacter,
+  IVnEnding,
+  IVnEndingGroup,
+  IVnRoute,
+  VnRouteType,
+} from '../../types';
 
 const SPOILER_PATTERN = /\[spoiler\]([\s\S]*?)\[\/spoiler\]/gi;
 
@@ -36,6 +42,11 @@ interface VnCharacterModalProps {
   endings?: IVnEndingGroup;
   /** Open the ending list at once, when the user chose the ending badges */
   endingsOpen?: boolean;
+  /** Open the ending form for this character. Set for signed-in users. */
+  onAddEnding?: (characterId: string) => void;
+  addEndingLabel?: string;
+  /** Set for moderators */
+  onDeleteEnding?: (ending: IVnEnding) => void;
   actions: VnRouteActions;
   loggedIn: boolean;
   showSpoilers: boolean;
@@ -48,6 +59,9 @@ export default function VnCharacterModal({
   routes,
   endings,
   endingsOpen = false,
+  onAddEnding,
+  addEndingLabel,
+  onDeleteEnding,
   actions,
   loggedIn,
   showSpoilers,
@@ -155,15 +169,31 @@ export default function VnCharacterModal({
             )}
           </div>
 
-          {endings && (
+          {(endings || onAddEnding) && (
             <>
               <div className="divider my-0" />
-              <VnEndingsSection
-                group={endings}
-                title={t('endings.title')}
-                showSpoilers={showSpoilers}
-                defaultOpen={endingsOpen}
-              />
+              {endings ? (
+                <VnEndingsSection
+                  group={endings}
+                  title={t('endings.title')}
+                  showSpoilers={showSpoilers}
+                  defaultOpen={endingsOpen}
+                  onDelete={onDeleteEnding}
+                />
+              ) : (
+                <h4 className="font-semibold">{t('endings.title')}</h4>
+              )}
+              {onAddEnding && (
+                <Button
+                  size="sm"
+                  appearance="outline"
+                  className="self-start"
+                  onClick={() => onAddEnding(character.characterId)}
+                >
+                  <Plus className="w-4 h-4" />
+                  {addEndingLabel}
+                </Button>
+              )}
             </>
           )}
         </div>

@@ -1730,6 +1730,9 @@ export const NOTIFICATION_TYPES = [
   // Media requests
   'media_request_approved',
   'media_request_rejected',
+  // VN endings
+  'vn_ending_approved',
+  'vn_ending_rejected',
   // Progression
   'achievement_unlocked',
   'level_up',

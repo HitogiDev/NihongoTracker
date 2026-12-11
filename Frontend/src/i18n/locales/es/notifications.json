@@ -26,6 +26,8 @@
     "changelog.available": "Ya está disponible la versión {{version}}",
     "club.joinApproved": "Te han aceptado en {{clubName}}",
     "club.joinRejected": "Tu solicitud para unirte a {{clubName}} ha sido rechazada",
+    "vnEnding.approved": "Tu final «{{name}}» de {{mediaTitle}} ha sido aprobado",
+    "vnEnding.rejected": "Tu final «{{name}}» de {{mediaTitle}} ha sido rechazado",
     "club.joinRequestMany": "Tienes nuevas solicitudes para unirse a {{clubName}}",
     "club.joinRequestSingle": "{{username}} quiere unirse a {{clubName}}",
     "club.memberRemoved": "Te han quitado de {{clubName}}",

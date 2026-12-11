@@ -5,6 +5,9 @@ import {
   deleteVnRouteCompletion,
   deleteVnRouteVote,
   getVnEndings,
+  postVnEnding,
+  putVnEndingApproval,
+  removeVnEnding,
   getVnRoutes,
   postVnRoute,
   putVnRouteCompletion,
@@ -25,7 +28,10 @@ const voteRateLimit = socialRateLimit({
 });
 
 router.get('/media/:mediaId', optionalProtect, getVnRoutes);
-router.get('/media/:mediaId/endings', getVnEndings);
+router.get('/media/:mediaId/endings', optionalProtect, getVnEndings);
+router.post('/media/:mediaId/endings', protect, createRateLimit, postVnEnding);
+router.put('/endings/:endingId/approval', protect, putVnEndingApproval);
+router.delete('/endings/:endingId', protect, removeVnEnding);
 router.post('/media/:mediaId', protect, createRateLimit, postVnRoute);
 router.put('/:routeId/vote', protect, voteRateLimit, putVnRouteVote);
 router.delete('/:routeId/vote', protect, voteRateLimit, deleteVnRouteVote);

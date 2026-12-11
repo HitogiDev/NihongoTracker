@@ -1,5 +1,6 @@
 import api from './axiosConfig';
 import type {
+  ICreateVnEndingPayload,
   ICreateVnRoutePayload,
   IVnEndingsResponse,
   IVnRouteCreateResponse,
@@ -50,4 +51,23 @@ export async function setVnRouteCompletionFn(
 
 export async function deleteVnRouteFn(routeId: string): Promise<void> {
   await api.delete(`/vn-routes/${routeId}`);
+}
+
+export async function createVnEndingFn(
+  mediaId: string,
+  payload: ICreateVnEndingPayload
+): Promise<IVnEndingsResponse & { endingId: string }> {
+  const { data } = await api.post<IVnEndingsResponse & { endingId: string }>(
+    `/vn-routes/media/${mediaId}/endings`,
+    payload
+  );
+  return data;
+}
+
+export async function approveVnEndingFn(endingId: string): Promise<void> {
+  await api.put(`/vn-routes/endings/${endingId}/approval`);
+}
+
+export async function deleteVnEndingFn(endingId: string): Promise<void> {
+  await api.delete(`/vn-routes/endings/${endingId}`);
 }

@@ -37,6 +37,8 @@
     "duel.won": "You won your duel against {{username}}",
     "mediaRequest.approved": "Your media request \"{{title}}\" was approved",
     "mediaRequest.rejected": "Your media request \"{{title}}\" was rejected",
+    "vnEnding.approved": "Your ending \"{{name}}\" for {{mediaTitle}} was approved",
+    "vnEnding.rejected": "Your ending \"{{name}}\" for {{mediaTitle}} was rejected",
     "mediaRecommendation.received": "{{username}} recommended {{mediaTitle}}",
     "review.liked_one": "{{username}} and {{count}} other liked your review",
     "review.liked_other": "{{username}} and {{count}} others liked your review",

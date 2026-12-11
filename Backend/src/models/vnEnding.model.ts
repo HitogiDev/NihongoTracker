@@ -2,8 +2,10 @@ import { Schema, model, Types } from 'mongoose';
 import {
   VN_ENDING_KINDS,
   VN_ENDING_SOURCES,
+  VN_ENDING_STATUSES,
   VnEndingKind,
   VnEndingSource,
+  VnEndingStatus,
 } from '../services/vnEndings.js';
 import { VN_ROUTE_NAME_MAX_LENGTH } from '../services/vnRouteVotes.js';
 
@@ -23,6 +25,8 @@ export interface IVnEnding {
   /** 0 none, 1 minor, 2 major. Ending names are usually spoilers. */
   spoiler: number;
   source: VnEndingSource;
+  /** User proposals stay pending until a moderator approves them. A missing value means approved. */
+  status: VnEndingStatus;
   createdBy: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -44,6 +48,7 @@ const VnEndingSchema = new Schema<IVnEnding>(
     order: { type: Number, default: 0 },
     spoiler: { type: Number, default: 2, min: 0, max: 2 },
     source: { type: String, enum: VN_ENDING_SOURCES, required: true },
+    status: { type: String, enum: VN_ENDING_STATUSES, default: 'approved' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true }

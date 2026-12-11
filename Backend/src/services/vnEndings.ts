@@ -6,6 +6,12 @@ export type VnEndingKind = (typeof VN_ENDING_KINDS)[number];
 export const VN_ENDING_SOURCES = ['guide', 'user'] as const;
 export type VnEndingSource = (typeof VN_ENDING_SOURCES)[number];
 
+export const VN_ENDING_STATUSES = ['approved', 'pending'] as const;
+export type VnEndingStatus = (typeof VN_ENDING_STATUSES)[number];
+
+/** Limit the endings of one VN, pending proposals included, so a single user cannot flood it. */
+export const MAX_ENDINGS_PER_VN = 120;
+
 /** Spoiler level of a new ending. Ending names usually tell what happens. */
 export const VN_ENDING_DEFAULT_SPOILER = 2;
 
@@ -231,9 +237,23 @@ export interface IVnEndingGroup {
   endings: IVnEndingView[];
 }
 
+export interface IVnEndingProposalView {
+  _id: string;
+  characterId: string | null;
+  name: string;
+  kind: VnEndingKind;
+  spoiler: number;
+  createdAt: string;
+  proposedBy: { username: string; displayName?: string | null } | null;
+  mine: boolean;
+}
+
 export interface IVnEndingsResponse {
   groups: IVnEndingGroup[];
   total: number;
+  /** Pending proposals: all of them for moderators, only their own for other users */
+  pending?: IVnEndingProposalView[];
+  canModerate?: boolean;
 }
 
 /**

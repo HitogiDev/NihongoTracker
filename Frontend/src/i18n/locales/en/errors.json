@@ -388,6 +388,14 @@
     "deleteForbidden": "You cannot delete this route",
     "invalidForLog": "This route does not belong to the logged visual novel"
   },
+  "vnEnding": {
+    "notFound": "Ending not found",
+    "invalidName": "Enter an ending name of up to {{max}} characters",
+    "invalidKind": "Choose an ending type",
+    "exists": "This ending already exists",
+    "tooMany": "This visual novel already has {{max}} endings",
+    "forbidden": "You cannot change this ending"
+  },
   "vndbImport": {
     "invalidUser": "Enter a VNDB username, user ID, or profile link",
     "userNotFound": "No VNDB user has that name",

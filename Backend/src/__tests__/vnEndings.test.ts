@@ -255,7 +255,7 @@ describe('groupVnEndings', () => {
 
 describe('GET /api/vn-routes/media/:mediaId/endings', () => {
   function response() {
-    const res = { status: vi.fn(), json: vi.fn() };
+    const res = { status: vi.fn(), json: vi.fn(), locals: {} };
     res.status.mockReturnValue(res);
     return res;
   }
@@ -264,12 +264,15 @@ describe('GET /api/vn-routes/media/:mediaId/endings', () => {
     vi.clearAllMocks();
   });
 
-  it('is a public read route', () => {
+  it('is a read route with optional authentication', () => {
     const route = vnRoutesRouter.stack.find(
       (layer) => layer.route?.path === '/media/:mediaId/endings'
     )?.route;
-    expect(route?.stack.map((layer: { method: string }) => layer.method)).toEqual(['get']);
-    expect(route?.stack.map((layer: { name: string }) => layer.name)).toEqual(['getVnEndings']);
+    expect(route?.stack.map((layer: { method: string }) => layer.method)).toEqual(['get', 'get']);
+    expect(route?.stack.map((layer: { name: string }) => layer.name)).toEqual([
+      'optionalProtect',
+      'getVnEndings',
+    ]);
   });
 
   it('returns the endings of the VN grouped by character', async () => {
@@ -323,7 +326,11 @@ describe('GET /api/vn-routes/media/:mediaId/endings', () => {
   it('returns 404 for a VN that does not exist', async () => {
     mocks.mediaExists.mockResolvedValue(null);
     const next = vi.fn();
-    await getVnEndings({ params: { mediaId: 'v999999' } } as never, response() as never, next);
+    await getVnEndings(
+      { params: { mediaId: 'v999999' } } as never,
+      response() as never,
+      next
+    );
     expect(mocks.endingFind).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 404 }));
   });

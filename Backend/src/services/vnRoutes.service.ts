@@ -4,9 +4,11 @@ import VnRoute, { IVnRoute } from '../models/vnRoute.model.js';
 import VnRouteVote from '../models/vnRouteVote.model.js';
 import VnRouteCompletion from '../models/vnRouteCompletion.model.js';
 import VnCharacter, { IVnCharacter } from '../models/vnCharacter.model.js';
-import VnEnding from '../models/vnEnding.model.js';
+import VnEnding, { IVnEnding } from '../models/vnEnding.model.js';
+import User from '../models/user.model.js';
 import Log from '../models/log.model.js';
 import { apiError } from '../i18n/errorCodes.js';
+import { createNotification } from './notifications.service.js';
 import { IUser, userRoles } from '../types.js';
 import { VN_CHARACTER_ROLES, compareVndbImageIds } from './vndbFilterPolicy.js';
 import {
@@ -17,7 +19,15 @@ import {
   normalizeVnRouteName,
   summarizeVnRouteVotes,
 } from './vnRouteVotes.js';
-import { IVnEndingsResponse, groupVnEndings } from './vnEndings.js';
+import {
+  IVnEndingProposalView,
+  IVnEndingsResponse,
+  MAX_ENDINGS_PER_VN,
+  VN_ENDING_DEFAULT_SPOILER,
+  VnEndingKind,
+  groupVnEndings,
+  isVnEndingKind,
+} from './vnEndings.js';
 
 /** Limit the routes of one VN so a single user cannot flood it. */
 export const MAX_ROUTES_PER_VN = 60;
@@ -433,13 +443,218 @@ export async function deleteVnRoute(
   ]);
 }
 
-/** Endings of one VN, grouped by character with the count of each kind. */
-export async function listVnEndings(mediaId: string): Promise<IVnEndingsResponse> {
+/**
+ * Endings of one VN, grouped by character with the count of each kind.
+ * Moderators also get all pending proposals. Other users get only their own proposals.
+ */
+export async function listVnEndings(
+  mediaId: string,
+  viewer?: IUser
+): Promise<IVnEndingsResponse> {
   await assertVnExists(mediaId);
   const endings = await VnEnding.find({ mediaId })
-    .select('characterId route name kind order spoiler')
+    .select('characterId route name kind order spoiler status createdBy createdAt')
+    .lean<IVnEnding[]>();
+
+  const approved = endings.filter((ending) => ending.status !== 'pending');
+  const response = groupVnEndings(approved);
+  if (!viewer) return response;
+
+  const moderator = isModerator(viewer);
+  const pending = endings.filter(
+    (ending) =>
+      ending.status === 'pending' && (moderator || ending.createdBy.equals(viewer._id))
+  );
+  const authors = pending.length
+    ? await User.find({ _id: { $in: pending.map((ending) => ending.createdBy) } })
+        .select('username displayName')
+        .lean()
+    : [];
+  const authorById = new Map(authors.map((author) => [String(author._id), author]));
+
+  const proposals: IVnEndingProposalView[] = pending
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    .map((ending) => {
+      const author = authorById.get(String(ending.createdBy));
+      return {
+        _id: String(ending._id),
+        characterId: ending.characterId,
+        name: ending.name,
+        kind: ending.kind,
+        spoiler: ending.spoiler,
+        createdAt: ending.createdAt.toISOString(),
+        proposedBy: author
+          ? { username: author.username, displayName: author.displayName ?? null }
+          : null,
+        mine: ending.createdBy.equals(viewer._id),
+      };
+    });
+  return { ...response, pending: proposals, canModerate: moderator };
+}
+
+export function parseVnEndingId(value: unknown): Types.ObjectId {
+  if (typeof value !== 'string' || !Types.ObjectId.isValid(value)) {
+    throw apiError('vnEnding.notFound', 404, 'Ending not found');
+  }
+  return new Types.ObjectId(value);
+}
+
+/** The route of a character with the highest score, or null. */
+async function findCharacterRoute(
+  mediaId: string,
+  characterId: string | null
+): Promise<Types.ObjectId | null> {
+  if (!characterId) return null;
+  const route = await VnRoute.findOne({ mediaId, characterId, score: { $gt: 0 } })
+    .sort({ score: -1, createdAt: 1 })
+    .select('_id')
     .lean();
-  return groupVnEndings(endings);
+  return route?._id ?? null;
+}
+
+/**
+ * Add an ending to a VN. Moderators add approved endings.
+ * Endings from other users are pending proposals until a moderator approves them.
+ */
+export async function createVnEnding(
+  mediaId: string,
+  user: IUser,
+  body: { name?: unknown; characterId?: unknown; kind?: unknown; spoiler?: unknown }
+): Promise<Types.ObjectId> {
+  await assertVnExists(mediaId);
+
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  if (!name || name.length > VN_ROUTE_NAME_MAX_LENGTH) {
+    throw apiError('vnEnding.invalidName', 400, 'Enter an ending name', {
+      max: VN_ROUTE_NAME_MAX_LENGTH,
+    });
+  }
+  if (!isVnEndingKind(body.kind)) {
+    throw apiError('vnEnding.invalidKind', 400, 'Invalid ending kind');
+  }
+  const kind: VnEndingKind = body.kind;
+  const spoiler =
+    body.spoiler === undefined || body.spoiler === null
+      ? VN_ENDING_DEFAULT_SPOILER
+      : parseSpoiler(body.spoiler);
+
+  let characterId: string | null = null;
+  if (body.characterId !== undefined && body.characterId !== null && body.characterId !== '') {
+    if (
+      typeof body.characterId !== 'string' ||
+      !(await VnCharacter.exists({ mediaId, characterId: body.characterId }))
+    ) {
+      throw apiError('vnRoute.invalidCharacter', 400, 'Invalid character');
+    }
+    characterId = body.characterId;
+  }
+
+  const normalizedName = normalizeVnRouteName(name);
+  const [existing, count, last, route] = await Promise.all([
+    VnEnding.exists({ mediaId, normalizedName, characterId }),
+    VnEnding.countDocuments({ mediaId }),
+    VnEnding.findOne({ mediaId, characterId }).sort({ order: -1 }).select('order').lean(),
+    findCharacterRoute(mediaId, characterId),
+  ]);
+  if (existing) {
+    throw apiError('vnEnding.exists', 409, 'This ending already exists');
+  }
+  if (count >= MAX_ENDINGS_PER_VN) {
+    throw apiError('vnEnding.tooMany', 400, 'This visual novel has too many endings', {
+      max: MAX_ENDINGS_PER_VN,
+    });
+  }
+
+  try {
+    const ending = await VnEnding.create({
+      mediaId,
+      characterId,
+      route,
+      name,
+      normalizedName,
+      kind,
+      order: (last?.order ?? -1) + 1,
+      spoiler,
+      source: 'user',
+      status: isModerator(user) ? 'approved' : 'pending',
+      createdBy: user._id,
+    });
+    return ending._id;
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) {
+      throw apiError('vnEnding.exists', 409, 'This ending already exists');
+    }
+    throw error;
+  }
+}
+
+/** Tell the author of a proposal that a moderator approved or rejected it. */
+async function notifyVnEndingReview(
+  ending: Pick<IVnEnding, '_id' | 'mediaId' | 'name' | 'createdBy'>,
+  reviewer: IUser,
+  approved: boolean
+): Promise<void> {
+  const media = await MediaBase.findOne({ contentId: ending.mediaId, type: 'vn' })
+    .select('title coverImage contentImage')
+    .lean<{ title?: { contentTitleNative?: string }; coverImage?: string; contentImage?: string }>();
+  const mediaTitle = media?.title?.contentTitleNative ?? ending.mediaId;
+  await createNotification({
+    recipient: ending.createdBy,
+    actor: reviewer._id,
+    type: approved ? 'vn_ending_approved' : 'vn_ending_rejected',
+    title: approved
+      ? `Your ending "${ending.name}" for ${mediaTitle} was approved`
+      : `Your ending "${ending.name}" for ${mediaTitle} was rejected`,
+    titleKey: approved ? 'vnEnding.approved' : 'vnEnding.rejected',
+    link: `/vn/${ending.mediaId}/characters`,
+    image: media?.contentImage ?? media?.coverImage,
+    entityType: 'vnEnding',
+    entityId: String(ending._id),
+    meta: { name: ending.name, mediaTitle },
+  });
+}
+
+/** Approve a pending ending. Only moderators can approve. */
+export async function approveVnEnding(endingId: Types.ObjectId, user: IUser): Promise<void> {
+  if (!isModerator(user)) {
+    throw apiError('vnEnding.forbidden', 403, 'You cannot change this ending');
+  }
+  // Match only pending endings, so a repeated approval does not notify twice.
+  const ending = await VnEnding.findOneAndUpdate(
+    { _id: endingId, status: 'pending' },
+    { $set: { status: 'approved' } }
+  )
+    .select('mediaId name createdBy')
+    .lean<IVnEnding>();
+  if (ending) {
+    await notifyVnEndingReview(ending, user, true);
+    return;
+  }
+  if (!(await VnEnding.exists({ _id: endingId }))) {
+    throw apiError('vnEnding.notFound', 404, 'Ending not found');
+  }
+}
+
+/** Moderators can delete any ending. The author can withdraw a proposal while it is pending. */
+export async function deleteVnEnding(endingId: Types.ObjectId, user: IUser): Promise<void> {
+  const ending = await VnEnding.findById(endingId)
+    .select('mediaId name status createdBy')
+    .lean<IVnEnding>();
+  if (!ending) throw apiError('vnEnding.notFound', 404, 'Ending not found');
+  const moderator = isModerator(user);
+  const allowed =
+    moderator || (ending.status === 'pending' && ending.createdBy.equals(user._id));
+  if (!allowed) {
+    throw apiError('vnEnding.forbidden', 403, 'You cannot change this ending');
+  }
+  // An author can withdraw only while the proposal is still pending.
+  const deleted = await VnEnding.deleteOne(
+    moderator ? { _id: endingId } : { _id: endingId, status: 'pending' }
+  );
+  // A moderator who deletes a pending proposal of another user rejects it.
+  if (deleted.deletedCount && ending.status === 'pending' && !ending.createdBy.equals(user._id)) {
+    await notifyVnEndingReview(ending, user, false);
+  }
 }
 
 /** Remove the votes and completions of a user, then refresh the routes they touched. */
@@ -451,6 +666,7 @@ export async function deleteVnRouteDataForUser(userId: Types.ObjectId) {
   await Promise.all([
     VnRouteVote.deleteMany({ user: userId }),
     VnRouteCompletion.deleteMany({ user: userId }),
+    VnEnding.deleteMany({ createdBy: userId, status: 'pending' }),
   ]);
 
   const touched = new Map<string, Types.ObjectId>();

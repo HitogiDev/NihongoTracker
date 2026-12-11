@@ -1,10 +1,14 @@
 import { NextFunction, Request, Response } from 'express';
 import { customError } from '../middlewares/errorMiddleware.js';
 import {
+  approveVnEnding,
+  createVnEnding,
   createVnRoute,
+  deleteVnEnding,
   deleteVnRoute,
   listVnEndings,
   listVnRoutes,
+  parseVnEndingId,
   parseVnRouteId,
   removeVnRouteVote,
   setVnRouteCompletion,
@@ -21,7 +25,7 @@ export async function getVnRoutes(req: Request, res: Response, next: NextFunctio
 
 export async function getVnEndings(req: Request, res: Response, next: NextFunction) {
   try {
-    return res.json(await listVnEndings(String(req.params.mediaId)));
+    return res.json(await listVnEndings(String(req.params.mediaId), res.locals.user));
   } catch (error) {
     return next(error as customError);
   }
@@ -89,6 +93,39 @@ export async function deleteVnRouteCompletion(
 export async function removeVnRoute(req: Request, res: Response, next: NextFunction) {
   try {
     await deleteVnRoute(parseVnRouteId(req.params.routeId), res.locals.user);
+    return res.status(204).end();
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function postVnEnding(req: Request, res: Response, next: NextFunction) {
+  try {
+    const mediaId = String(req.params.mediaId);
+    const endingId = await createVnEnding(mediaId, res.locals.user, req.body ?? {});
+    const list = await listVnEndings(mediaId, res.locals.user);
+    return res.status(201).json({ ...list, endingId: String(endingId) });
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function putVnEndingApproval(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    await approveVnEnding(parseVnEndingId(req.params.endingId), res.locals.user);
+    return res.status(204).end();
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function removeVnEnding(req: Request, res: Response, next: NextFunction) {
+  try {
+    await deleteVnEnding(parseVnEndingId(req.params.endingId), res.locals.user);
     return res.status(204).end();
   } catch (error) {
     return next(error as customError);

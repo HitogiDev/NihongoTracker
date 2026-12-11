@@ -1313,9 +1313,30 @@ export interface IVnEndingGroup {
   endings: IVnEnding[];
 }
 
+export interface IVnEndingProposal {
+  _id: string;
+  characterId: string | null;
+  name: string;
+  kind: VnEndingKind;
+  spoiler: number;
+  createdAt: string;
+  proposedBy: { username: string; displayName?: string | null } | null;
+  mine: boolean;
+}
+
 export interface IVnEndingsResponse {
   groups: IVnEndingGroup[];
   total: number;
+  /** Pending proposals: all of them for moderators, only their own for other users. */
+  pending?: IVnEndingProposal[];
+  canModerate?: boolean;
+}
+
+export interface ICreateVnEndingPayload {
+  name: string;
+  kind: VnEndingKind;
+  characterId: string | null;
+  spoiler: number;
 }
 
 export interface IVnRouteCreateResponse extends IVnRoutesResponse {
@@ -2025,6 +2046,8 @@ export type NotificationType =
   | 'duel_forfeit'
   | 'media_request_approved'
   | 'media_request_rejected'
+  | 'vn_ending_approved'
+  | 'vn_ending_rejected'
   | 'achievement_unlocked'
   | 'level_up'
   | 'goal_completed'

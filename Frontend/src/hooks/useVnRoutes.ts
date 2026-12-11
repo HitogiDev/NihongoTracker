@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import {
+  approveVnEndingFn,
+  createVnEndingFn,
   createVnRouteFn,
+  deleteVnEndingFn,
   deleteVnRouteFn,
   getVnEndingsFn,
   getVnRoutesFn,
@@ -10,7 +13,12 @@ import {
   voteVnRouteFn,
 } from '../api/vnRoutesApi';
 import { getApiErrorMessage } from '../utils/apiError';
-import type { ICreateVnRoutePayload, IVnRoute, VnRouteType } from '../types';
+import type {
+  ICreateVnEndingPayload,
+  ICreateVnRoutePayload,
+  IVnRoute,
+  VnRouteType,
+} from '../types';
 
 export const VN_ROUTE_TYPES: VnRouteType[] = ['common', 'main', 'true', 'side', 'bonus', 'other'];
 export const VN_SPOILER_LEVELS = [0, 1, 2] as const;
@@ -81,12 +89,41 @@ export function useVnRoutes(mediaId: string | undefined) {
 
 export type VnRouteActions = ReturnType<typeof useVnRoutes>;
 
-/** Endings of one VN, grouped by character. */
+/** Endings of one VN, grouped by character, with the proposal and moderation actions. */
 export function useVnEndings(mediaId: string | undefined) {
-  return useQuery({
-    queryKey: ['vnEndings', mediaId],
+  const queryClient = useQueryClient();
+  const queryKey = ['vnEndings', mediaId];
+
+  const query = useQuery({
+    queryKey,
     queryFn: () => getVnEndingsFn(mediaId as string),
     enabled: Boolean(mediaId),
     staleTime: 5 * 60_000,
   });
+
+  const onError = (error: unknown) => toast.error(getApiErrorMessage(error));
+  const refresh = () => queryClient.invalidateQueries({ queryKey });
+
+  const create = useMutation({
+    mutationFn: (payload: ICreateVnEndingPayload) =>
+      createVnEndingFn(mediaId as string, payload),
+    onSuccess: (result) => queryClient.setQueryData(queryKey, result),
+    onError,
+  });
+
+  const approve = useMutation({
+    mutationFn: (endingId: string) => approveVnEndingFn(endingId),
+    onSuccess: refresh,
+    onError,
+  });
+
+  const remove = useMutation({
+    mutationFn: (endingId: string) => deleteVnEndingFn(endingId),
+    onSuccess: refresh,
+    onError,
+  });
+
+  return { query, create, approve, remove };
 }
+
+export type VnEndingActions = ReturnType<typeof useVnEndings>;

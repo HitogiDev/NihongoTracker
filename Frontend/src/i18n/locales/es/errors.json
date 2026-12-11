@@ -388,6 +388,14 @@
     "deleteForbidden": "No puedes borrar esta ruta",
     "invalidForLog": "Esta ruta no pertenece a la novela visual del registro"
   },
+  "vnEnding": {
+    "notFound": "No se encontró el final",
+    "invalidName": "Escribe un nombre de final de hasta {{max}} caracteres",
+    "invalidKind": "Elige un tipo de final",
+    "exists": "Este final ya existe",
+    "tooMany": "Esta novela visual ya tiene {{max}} finales",
+    "forbidden": "No puedes cambiar este final"
+  },
   "vndbImport": {
     "invalidUser": "Escribe un usuario, ID o enlace de perfil de VNDB",
     "userNotFound": "Ningún usuario de VNDB tiene ese nombre",
