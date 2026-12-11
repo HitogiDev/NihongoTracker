@@ -20,6 +20,7 @@ import {
   MAX_DUEL_SHARED_MEDIA,
 } from '../../utils/duels';
 import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 import { goalMediaTypeKey, goalMediaTypes } from '../../utils/goalMediaTypes';
 import Button from '../ui/Button';
 import DropdownSelect from '../ui/DropdownSelect';
@@ -236,7 +237,7 @@ export default function CreateDuelModal({
                         containerClassName="h-6 w-6 rounded-full"
                       />
                       <span className="max-w-32 truncate text-sm">
-                        {displayNameOf(user)}
+                        <UserName user={user} />
                       </span>
                       <button
                         type="button"

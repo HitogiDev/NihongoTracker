@@ -6,7 +6,7 @@ import { getDuelStatsFn } from '../../api/duelsApi';
 import type { IDuelRival } from '../../types';
 import UserAvatar from '../UserAvatar';
 import { Skeleton } from '../ui/Skeleton';
-import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 
 function StatTile({ label, value }: { label: string; value: string }) {
   return (
@@ -39,7 +39,7 @@ function RivalHighlight({
           to={`/user/${encodeURIComponent(rival.user.username)}`}
           className="block truncate font-semibold link link-hover"
         >
-          {displayNameOf(rival.user)}
+          <UserName user={rival.user} />
         </Link>
         <div className="text-xs text-base-content/70">
           {t('stats.record', {
@@ -140,7 +140,7 @@ export default function DuelStatsSection({
                           to={`/user/${encodeURIComponent(rival.user.username)}`}
                           className="link link-hover"
                         >
-                          {displayNameOf(rival.user)}
+                          <UserName user={rival.user} />
                         </Link>
                       </td>
                       <td className="text-right tabular-nums">{rival.wins}</td>

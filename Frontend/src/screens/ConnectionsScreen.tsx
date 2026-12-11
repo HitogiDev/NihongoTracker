@@ -6,7 +6,7 @@ import { getConnectionsFn } from "../api/trackerApi";
 import { useState } from "react";
 import UserAvatar from "../components/UserAvatar";
 import SupporterBadge from "../components/SupporterBadge";
-import { displayNameOf } from '../utils/displayName';
+import UserName from '../components/UserName';
 
 interface ConnectionsScreenProps {
   direction: "followers" | "following";
@@ -74,7 +74,7 @@ export default function ConnectionsScreen({
                       to={`/user/${encodeURIComponent(person.username)}`}
                       className="link link-hover font-medium"
                     >
-                      {displayNameOf(person)}
+                      <UserName user={person} />
                     </Link>
                     <SupporterBadge username={person.username} />
                   </div>

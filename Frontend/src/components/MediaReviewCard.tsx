@@ -6,7 +6,7 @@ import LikeButton from './LikeButton';
 import { IMediaReview } from '../types';
 import UserAvatar from './UserAvatar';
 import SupporterBadge from './SupporterBadge';
-import { displayNameOf } from '../utils/displayName';
+import UserName from './UserName';
 
 interface MediaReviewCardProps {
   review: IMediaReview;
@@ -91,7 +91,7 @@ function MediaReviewCard({
                   to={`/user/${encodeURIComponent(review.user.username)}`}
                   className="link link-hover"
                 >
-                  <h4 className="font-semibold">{displayNameOf(review.user)}</h4>
+                  <h4 className="font-semibold"><UserName user={review.user} /></h4>
                 </Link>
                 <SupporterBadge username={review.user.username} />
               </div>

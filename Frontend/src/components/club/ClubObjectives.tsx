@@ -36,7 +36,7 @@ import Spinner from '../ui/Spinner';
 import DatePickerInput from '../ui/DatePickerInput';
 import UserAvatar from '../UserAvatar';
 import SupporterBadge from '../SupporterBadge';
-import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 
 interface ClubObjectivesProps {
   clubId: string;
@@ -303,7 +303,7 @@ function ParticipantsModal({
                           textClassName="text-xs font-semibold"
                         />
                         <span className="font-medium">
-                          {displayNameOf(participant.user)}
+                          <UserName user={participant.user} />
                         </span>
                         <SupporterBadge username={participant.user.username} />
                       </div>

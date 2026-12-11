@@ -8,7 +8,7 @@ import { useUserDataStore } from '../../store/userData';
 import UserAvatar from '../UserAvatar';
 import Spinner from '../ui/Spinner';
 import { BTN } from '../ui/buttons';
-import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 
 export interface PickedUser {
   username: string;
@@ -54,7 +54,7 @@ export default function UserPicker({
       <div className="flex items-center justify-between gap-3 rounded-box border border-base-300 bg-base-100 p-2">
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar username={value.username} avatar={value.avatar} />
-          <span className="truncate font-medium">{displayNameOf(value)}</span>
+          <span className="truncate font-medium"><UserName user={value} /></span>
         </div>
         <button
           type="button"
@@ -96,7 +96,7 @@ export default function UserPicker({
             avatar={user.avatar}
             containerClassName="w-8 h-8 rounded-full"
           />
-          <span className="truncate">{displayNameOf(user)}</span>
+          <span className="truncate"><UserName user={user} /></span>
         </button>
       </li>
     ));

@@ -12,7 +12,7 @@ import {
 } from '../api/listsApi';
 import UserAvatar from './UserAvatar';
 import SupporterBadge from './SupporterBadge';
-import { displayNameOf } from '../utils/displayName';
+import UserName from './UserName';
 import { confirmDialog } from '../utils/confirmDialog';
 
 interface MediaListCommentsProps {
@@ -131,7 +131,7 @@ function MediaListComments({
                       to={`/user/${comment.user.username}`}
                       className="font-medium hover:underline"
                     >
-                      {displayNameOf(comment.user)}
+                      <UserName user={comment.user} />
                     </Link>
                     <SupporterBadge username={comment.user.username} />
                     {comment.createdAt && (

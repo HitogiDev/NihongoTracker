@@ -3,7 +3,7 @@ import { Heart, Layers, Lock, ListOrdered } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IMediaDocument, IMediaList, MediaListMediaType } from '../types';
 import UserAvatar from './UserAvatar';
-import { displayNameOf } from '../utils/displayName';
+import UserName from './UserName';
 
 interface MediaListCardProps {
   list: IMediaList;
@@ -171,7 +171,7 @@ function MediaListCard({
               containerClassName="w-5 h-5 rounded-full shrink-0"
               textClassName="text-xs font-semibold"
             />
-            <span className="truncate">{displayNameOf(owner)}</span>
+            <span className="truncate"><UserName user={owner} /></span>
           </span>
         )}
         <span className="shrink-0">{entryLabel}</span>

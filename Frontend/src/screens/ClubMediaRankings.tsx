@@ -9,7 +9,7 @@ import { useState } from 'react';
 import UserAvatar from '../components/UserAvatar';
 import SupporterBadge from '../components/SupporterBadge';
 import { useTranslation } from 'react-i18next';
-import { displayNameOf } from '../utils/displayName';
+import UserName from '../components/UserName';
 
 export default function ClubMediaRankings() {
   const { t } = useTranslation('clubs');
@@ -150,7 +150,7 @@ export default function ClubMediaRankings() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="font-semibold">
-                            {displayNameOf(ranking.user)}
+                            <UserName user={ranking.user} />
                           </h4>
                           <SupporterBadge username={ranking.user.username} />
                         </div>

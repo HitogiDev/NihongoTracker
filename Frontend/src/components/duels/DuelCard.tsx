@@ -40,6 +40,7 @@ import type {
 import { getApiErrorMessage } from '../../utils/apiError';
 import { confirmDialog } from '../../utils/confirmDialog';
 import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 import {
   duelCategoryOf,
   duelCompetitors,
@@ -164,7 +165,7 @@ function RowHeader({
           to={`/user/${encodeURIComponent(participant.user.username)}`}
           className="link link-hover truncate text-sm font-semibold"
         >
-          {isViewer ? t('card.you') : displayNameOf(participant.user)}
+          {isViewer ? t('card.you') : <UserName user={participant.user} />}
         </Link>
         {participant.status === 'forfeited' && (
           <span className="shrink-0 text-xs font-semibold text-error">

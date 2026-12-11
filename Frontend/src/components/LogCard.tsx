@@ -79,7 +79,7 @@ import {
   type VnRouteChoice,
 } from '../utils/vnRoutes';
 import { MEDIA_TYPE_CLASSES } from '../constants/mediaColors';
-import { displayNameOf } from '../utils/displayName';
+import UserName from './UserName';
 
 /**
  * Module scope, so the label is a key into `common:mediaTypes` rather than
@@ -750,7 +750,7 @@ function LogCard({
             <div className="min-w-0 flex-1">
               {actor?.deleted && (
                 <span className="mb-1 block truncate text-sm font-semibold text-base-content/70">
-                  {displayNameOf(actor)}
+                  <UserName user={actor} cosmetics={false} />
                 </span>
               )}
               {actor && !actor.deleted && (
@@ -769,7 +769,7 @@ function LogCard({
                     />
                   )}
                   <span className="link-hover truncate text-sm font-semibold text-primary">
-                    {displayNameOf(actor)}
+                    <UserName user={actor} />
                   </span>
                   <SupporterBadge username={actor.username} />
                 </Link>

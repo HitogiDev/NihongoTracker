@@ -29,7 +29,8 @@ import Spinner from '../ui/Spinner';
 import UserAvatar from '../UserAvatar';
 import MentionPickerModal, { type MentionTab } from './MentionPickerModal';
 import { useNativeDismiss } from '../../native/useNativeDismiss';
-import { displayNameOf, hasDisplayName } from '../../utils/displayName';
+import { hasDisplayName } from '../../utils/displayName';
+import UserName from '../UserName';
 
 /**
  * Match an @ trigger that ends at the caret.
@@ -146,7 +147,7 @@ export default function MentionAutocomplete({
             @{user.username}
             {hasDisplayName(user) && (
               <span className="ml-2 text-xs font-normal text-base-content/70">
-                {displayNameOf(user)}
+                <UserName user={user} />
               </span>
             )}
           </span>

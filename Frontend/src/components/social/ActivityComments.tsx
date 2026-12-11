@@ -50,7 +50,7 @@ import { formatRelativeDateInTimezone } from '../../utils/timezone';
 import Spinner from '../ui/Spinner';
 import UserAvatar from '../UserAvatar';
 import SupporterBadge from '../SupporterBadge';
-import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 import { confirmDialog } from '../../utils/confirmDialog';
 
 interface ActivityCommentsProps {
@@ -662,7 +662,7 @@ export default function ActivityComments({
                               to={`/user/${encodeURIComponent(comment.user.username)}`}
                               className="link link-hover font-semibold text-primary"
                             >
-                              {displayNameOf(comment.user)}
+                              <UserName user={comment.user} />
                             </Link>
                             <SupporterBadge username={comment.user.username} />
                             {comment.editedAt && (
@@ -676,7 +676,7 @@ export default function ActivityComments({
                             to={`/user/${encodeURIComponent(comment.user.username)}`}
                             className="link link-hover font-semibold text-primary"
                           >
-                            {displayNameOf(comment.user)}
+                            <UserName user={comment.user} />
                           </Link>
                           <SupporterBadge username={comment.user.username} />
                           {comment.editedAt && (

@@ -19,7 +19,7 @@ import UserAvatar from '../UserAvatar';
 import SupporterBadge from '../SupporterBadge';
 import DropdownSelect from '../ui/DropdownSelect';
 import Spinner from '../ui/Spinner';
-import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 
 interface ClubRankingsTabProps {
   clubId: string;
@@ -249,7 +249,7 @@ export default function ClubRankingsTab({
                             className={`max-w-full font-bold hover:underline ${slot.nameClass}`}
                           >
                             <span className="block max-w-[4.5rem] truncate sm:max-w-none">
-                              {displayNameOf(entry.user)}
+                              <UserName user={entry.user} />
                             </span>
                           </Link>
                         </div>
@@ -307,7 +307,7 @@ export default function ClubRankingsTab({
                               className="max-w-[7rem] truncate font-bold transition-colors hover:text-primary sm:max-w-none"
                               to={`/user/${encodeURIComponent(entry.user.username)}`}
                             >
-                              {displayNameOf(entry.user)}
+                              <UserName user={entry.user} />
                             </Link>
                             <SupporterBadge
                               username={entry.user.username}

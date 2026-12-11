@@ -46,6 +46,7 @@ import Field from '../components/ui/Field';
 import DropdownSelect from '../components/ui/DropdownSelect';
 import DatePickerInput from '../components/ui/DatePickerInput';
 import { displayNameOf } from '../utils/displayName';
+import UserName from '../components/UserName';
 
 type RankedUser = {
   username: string;
@@ -854,7 +855,7 @@ function RankingScreen() {
           {rank === 1 && <Crown className="absolute -top-6 h-7 w-7 fill-warning text-warning" aria-hidden="true" />}
           <span className={getRankColor(rank)}><Trophy className="h-4 w-4 inline" /> {rank}</span>
           <span className="shrink-0"><UserAvatar username={person.username} avatar={person.avatar} frame={person.customization?.avatarFrame} customization={person.customization} containerClassName="h-12 w-12 rounded-full" /></span>
-          <span className="w-full truncate text-center text-sm font-semibold">{displayNameOf(person)}</span>
+          <span className="w-full truncate text-center text-sm font-semibold"><UserName user={person} customization={person.customization ?? null} /></span>
           <span className="w-full break-words text-center text-xs text-base-content/70">{value(person)}</span>
         </Link>;
       })}</div>}
@@ -1413,7 +1414,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {displayNameOf(secondGlobalUser)}
+                              <UserName user={secondGlobalUser} customization={secondGlobalUser?.customization ?? null} />
                             </span>
                             {secondGlobalBadge && (
                               <div
@@ -1490,7 +1491,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-base flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {displayNameOf(firstGlobalUser)}
+                              <UserName user={firstGlobalUser} customization={firstGlobalUser?.customization ?? null} />
                             </span>
                             {firstGlobalBadge && (
                               <div
@@ -1556,7 +1557,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {displayNameOf(thirdGlobalUser)}
+                              <UserName user={thirdGlobalUser} customization={thirdGlobalUser?.customization ?? null} />
                             </span>
                             {thirdGlobalBadge && (
                               <div
@@ -1631,7 +1632,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {displayNameOf(secondMediumUser)}
+                              <UserName user={secondMediumUser} customization={secondMediumUser?.customization ?? null} />
                             </span>
                             {secondMediumBadge && (
                               <div
@@ -1708,7 +1709,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-base flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {displayNameOf(firstMediumUser)}
+                              <UserName user={firstMediumUser} customization={firstMediumUser?.customization ?? null} />
                             </span>
                             {firstMediumBadge && (
                               <div
@@ -1774,7 +1775,7 @@ function RankingScreen() {
                             className="font-bold hover:underline text-xs sm:text-sm flex items-center justify-center gap-1 flex-wrap max-w-full"
                           >
                             <span className="truncate max-w-[4.5rem] sm:max-w-none">
-                              {displayNameOf(thirdMediumUser)}
+                              <UserName user={thirdMediumUser} customization={thirdMediumUser?.customization ?? null} />
                             </span>
                             {thirdMediumBadge && (
                               <div

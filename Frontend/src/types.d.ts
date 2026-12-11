@@ -478,12 +478,14 @@ export interface IUserCustomization {
   bannerEffect?: BannerEffect;
 }
 
-/** Public avatar frame and supporter badge, from `GET /users/cosmetics`. */
+/** Public name effect, avatar frame, and supporter badge, from `GET /users/cosmetics`. */
 export interface IUserCosmetics {
   username: string;
   customization: Pick<
     IUserCustomization,
-    'avatarFrame' | 'frameColor1' | 'frameColor2' | 'frameColor3' | 'frameText'
+    | 'nameEffect' | 'nameColor1' | 'nameColor2' | 'namePulseIntensity'
+    | 'namePulseSpeed' | 'avatarFrame' | 'frameColor1' | 'frameColor2'
+    | 'frameColor3' | 'frameText'
   >;
   patreon: {
     isActive: boolean;

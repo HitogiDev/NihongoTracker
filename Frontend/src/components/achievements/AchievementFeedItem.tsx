@@ -8,7 +8,7 @@ import { AchievementDetailModal } from './AchievementCard';
 import { useDateFormatting } from '../../hooks/useDateFormatting';
 import { getAchievementName } from '../../utils/achievementText';
 import { getAchievementIconSlug } from '../../utils/achievementIcon';
-import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 import UserAvatar from '../UserAvatar';
 import SupporterBadge from '../SupporterBadge';
 
@@ -95,7 +95,7 @@ export default function AchievementFeedItem({
               onClick={(e) => e.stopPropagation()}
               className="font-semibold hover:underline"
             >
-              {displayNameOf(user)}
+              <UserName user={user} />
             </Link>
           ) : null}
           {showUser && user?.username ? (

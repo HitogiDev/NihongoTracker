@@ -16,7 +16,7 @@ import PageContainer from '../components/ui/PageContainer';
 import Spinner from '../components/ui/Spinner';
 import LevelRecommendations from '../components/LevelRecommendations';
 import TasteRecommendations from '../components/TasteRecommendations';
-import { displayNameOf } from '../utils/displayName';
+import UserName from '../components/UserName';
 
 const STATUS_CLASS: Record<MediaRecommendationStatus, string> = {
   pending: 'badge badge-warning badge-sm',
@@ -166,7 +166,7 @@ export default function RecommendationsScreen() {
                           to={`/user/${encodeURIComponent(person.username)}`}
                           className="link link-hover font-medium"
                         >
-                          {displayNameOf(person)}
+                          <UserName user={person} />
                         </Link>
                         <SupporterBadge username={person.username} />
                         <span className={STATUS_CLASS[recommendation.status]}>

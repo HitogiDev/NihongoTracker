@@ -27,7 +27,7 @@ import { useUserDataStore } from '../store/userData';
 import { renderMarkdownWithSpoilers } from '../utils/markdown';
 import MarkdownContent from '../components/ui/MarkdownContent';
 import { useTranslation } from 'react-i18next';
-import { displayNameOf } from '../utils/displayName';
+import UserName from '../components/UserName';
 import SupporterBadge from '../components/SupporterBadge';
 
 function getMediaTitle(mediaTitle?: {
@@ -270,7 +270,7 @@ function ReviewDetailScreen() {
                 to={`/user/${review.user.username}`}
                 className="link link-hover font-semibold text-neutral-content"
               >
-                {displayNameOf(review.user)}
+                <UserName user={review.user} />
               </Link>{' '}
               <SupporterBadge
                 username={review.user.username}

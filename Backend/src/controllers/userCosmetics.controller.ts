@@ -28,7 +28,7 @@ export function parseCosmeticsUsernames(value: unknown): string[] {
 }
 
 /**
- * Return the avatar frame and supporter badge of each requested user.
+ * Return the name effect, avatar frame, and supporter badge of each requested user.
  * Feeds, comments, and other lists only carry the name and avatar.
  * The client loads these cosmetics in batches.
  */
@@ -60,6 +60,11 @@ export async function getUserCosmetics(
         return {
           username: user.username,
           customization: {
+            nameEffect: customization.nameEffect,
+            nameColor1: customization.nameColor1,
+            nameColor2: customization.nameColor2,
+            namePulseIntensity: customization.namePulseIntensity,
+            namePulseSpeed: customization.namePulseSpeed,
             avatarFrame: customization.avatarFrame,
             frameColor1: customization.frameColor1,
             frameColor2: customization.frameColor2,

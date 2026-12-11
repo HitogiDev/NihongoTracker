@@ -55,7 +55,7 @@ import { invalidateSocialQueries } from "../../utils/socialQueries";
 import { hasEnthusiastAccess } from "../../utils/premiumAccess";
 import { useUserDataStore } from "../../store/userData";
 import { useDateFormatting } from "../../hooks/useDateFormatting";
-import { displayNameOf } from '../../utils/displayName';
+import UserName from '../UserName';
 
 interface ActivityCardProps {
   activity: ISocialActivity;
@@ -475,7 +475,7 @@ export default function ActivityCard({
                   ))}
                 {activity.actor.deleted ? (
                   <span className="min-w-0 truncate text-sm font-semibold text-base-content/70">
-                    {displayNameOf(activity.actor)}
+                    <UserName user={activity.actor} cosmetics={false} />
                   </span>
                 ) : (
                   <>
@@ -483,7 +483,7 @@ export default function ActivityCard({
                       to={`/user/${encodeURIComponent(activity.actor.username)}`}
                       className="link link-hover min-w-0 truncate text-sm font-semibold text-primary"
                     >
-                      {displayNameOf(activity.actor)}
+                      <UserName user={activity.actor} />
                     </Link>
                     <SupporterBadge username={activity.actor.username} />
                   </>

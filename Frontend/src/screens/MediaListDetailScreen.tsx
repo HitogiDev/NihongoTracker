@@ -48,7 +48,7 @@ import MediaListFormModal, {
   MediaListFormValues,
 } from '../components/MediaListFormModal';
 import Loader from '../components/Loader';
-import { displayNameOf } from '../utils/displayName';
+import UserName from '../components/UserName';
 import { confirmDialog } from '../utils/confirmDialog';
 
 interface EntryRowProps {
@@ -337,7 +337,7 @@ function MediaListDetailScreen() {
               to={`/user/${list.user?.username}`}
               className="font-medium hover:underline"
             >
-              {displayNameOf(list.user)}
+              <UserName user={list.user} />
             </Link>
             {list.user?.username && (
               <SupporterBadge username={list.user.username} />

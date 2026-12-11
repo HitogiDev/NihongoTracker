@@ -1167,7 +1167,7 @@ const swaggerDocument = {
     '/users/cosmetics': {
       get: {
         tags: ['Users'],
-        summary: 'Avatar frames and supporter badges of several users',
+        summary: 'Name effects, avatar frames, and supporter badges of several users',
         parameters: [
           {
             name: 'usernames',
