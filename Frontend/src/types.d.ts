@@ -803,6 +803,8 @@ export interface IUpdateLogRequest {
   tags?: string[];
   /** VN only: the route of the log, or null to clear it. */
   vnRoute?: string | null;
+  /** VN only: the ending of the log, or null to clear it. */
+  vnEnding?: string | null;
 }
 
 export interface IContentMedia {
@@ -966,6 +968,8 @@ export interface ILog {
   mediaId?: string;
   /** VN only: the route read in this log. */
   vnRoute?: string | null;
+  /** VN only: the ending read in this log. */
+  vnEnding?: string | null;
   matchDismissed?: boolean;
   manabeId?: string;
   media?: Pick<
@@ -1238,6 +1242,90 @@ export interface ICreateMediaRequest {
   note?: string;
 }
 
+export type ReportTargetType = 'user' | 'media';
+export type ReportStatus = 'open' | 'resolved' | 'dismissed';
+export type UserReportReason =
+  | 'harassment'
+  | 'hate'
+  | 'inappropriate'
+  | 'impersonation'
+  | 'spam'
+  | 'falseLogs'
+  | 'other';
+export type MediaReportReason =
+  | 'incorrectInfo'
+  | 'missingInfo'
+  | 'wrongImage'
+  | 'wrongAdultRating'
+  | 'duplicate'
+  | 'other';
+export type MediaChangeField =
+  | 'titleNative'
+  | 'titleRomaji'
+  | 'titleEnglish'
+  | 'synonyms'
+  | 'contentImage'
+  | 'coverImage'
+  | 'descriptionEng'
+  | 'descriptionJpn'
+  | 'descriptionSpa'
+  | 'genres'
+  | 'isAdult'
+  | 'episodes'
+  | 'episodeDuration'
+  | 'seasons'
+  | 'chapters'
+  | 'volumes'
+  | 'characters'
+  | 'runtime'
+  | 'pageCount'
+  | 'platforms';
+
+export interface ICreateMediaReportPayload {
+  mediaId: string;
+  mediaType: IMediaDocument['type'];
+  reason: MediaReportReason;
+  details?: string;
+  changes: { field: MediaChangeField; value: string }[];
+}
+
+interface IReportUser {
+  _id: string;
+  username: string;
+  displayName?: string | null;
+  avatar?: string;
+}
+
+export interface IReport {
+  _id: string;
+  /** Null when the account was deleted. */
+  reporter: IReportUser | null;
+  targetType: ReportTargetType;
+  reason: UserReportReason | MediaReportReason;
+  details?: string;
+  reportedUser: IReportUser | null;
+  media: { contentId: string; type: IMediaDocument['type']; title: string } | null;
+  changes: {
+    field: MediaChangeField;
+    current: string;
+    value: string;
+    applied: boolean;
+  }[];
+  status: ReportStatus;
+  reviewedBy: { _id: string; username: string } | null;
+  reviewedAt: string | null;
+  reviewNote?: string;
+  createdAt: string;
+}
+
+export interface IReportListResponse {
+  reports: IReport[];
+  page: number;
+  totalPages: number;
+  total: number;
+  openCount: number;
+}
+
 export interface IMediaRequestListResponse {
   requests: IMediaRequest[];
   page: number;
@@ -1304,6 +1392,8 @@ export interface IVnRoute {
   canDelete: boolean;
   /** Median characters of the users who logged and finished the route. */
   charStats: { median: number; readers: number } | null;
+  /** Characters that the viewer logged for the route. */
+  myChars: number;
 }
 
 export interface IVnRoutesResponse {
@@ -1323,6 +1413,10 @@ export interface IVnEnding {
   /** 0 none, 1 minor, 2 major. Ending names are usually spoilers. */
   spoiler: number;
   route: string | null;
+  /** Median characters of the users who logged the ending. */
+  charStats: { median: number; readers: number } | null;
+  /** Characters that the viewer logged for the ending. */
+  myChars: number;
 }
 
 export interface IVnEndingGroup {
@@ -1356,6 +1450,89 @@ export interface ICreateVnEndingPayload {
   kind: VnEndingKind;
   characterId: string | null;
   spoiler: number;
+}
+
+export type VnGuideStepType =
+  | 'choice'
+  | 'scene'
+  | 'map'
+  | 'ending'
+  | 'save'
+  | 'load'
+  | 'chapter'
+  | 'route'
+  | 'note';
+
+export interface IVnGuideStep {
+  id: string;
+  type: VnGuideStepType;
+  text?: string;
+  effects?: string[];
+  alt?: string;
+  optional?: boolean;
+  alternative?: boolean;
+  save?: string;
+  note?: string;
+  checkable: boolean;
+}
+
+export interface IVnGuideRoute {
+  id: string;
+  order: number;
+  name: string;
+  characterId: string | null;
+  vnRoute: string | null;
+  /** Save ID, like "01", or free text */
+  startFrom: string | null;
+  endings: string[];
+  steps: IVnGuideStep[];
+}
+
+interface IVnGuideBase {
+  guideId: string;
+  title: string;
+  source: {
+    kind: 'imported' | 'user';
+    key: string;
+    siteName: string;
+    homepage: string;
+    url: string;
+    platform: string;
+  };
+  quality: 'good' | 'partial';
+  summary: {
+    routes: number;
+    choices: number;
+    endings: number;
+    saves: number;
+    scenes: number;
+  };
+  /** Only moderators get hidden guides. */
+  hidden: boolean;
+}
+
+export interface IVnGuideListItem extends IVnGuideBase {
+  routes: Pick<IVnGuideRoute, 'id' | 'name' | 'vnRoute'>[];
+  /** Percentage of checked steps. Null without a session. */
+  progress: number | null;
+}
+
+export interface IVnGuideListResponse {
+  guides: IVnGuideListItem[];
+}
+
+export interface IVnGuide extends IVnGuideBase {
+  mediaId: string;
+  author: string | null;
+  routes: IVnGuideRoute[];
+  isAdult: boolean;
+  /** Null without a session */
+  checked: string[] | null;
+}
+
+export interface IVnGuideProgressChange {
+  check: string[];
+  uncheck: string[];
 }
 
 export interface IVnRouteCreateResponse extends IVnRoutesResponse {
@@ -2067,6 +2244,9 @@ export type NotificationType =
   | 'media_request_rejected'
   | 'vn_ending_approved'
   | 'vn_ending_rejected'
+  | 'report_received'
+  | 'report_resolved'
+  | 'report_dismissed'
   | 'achievement_unlocked'
   | 'level_up'
   | 'goal_completed'

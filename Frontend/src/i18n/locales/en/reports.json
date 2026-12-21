@@ -1,0 +1,103 @@
+{
+  "form": {
+    "reason": "Reason",
+    "reasonRequired": "Select a reason",
+    "details": "Details",
+    "detailsRequired": "Describe the problem",
+    "submit": "Send report",
+    "sent": "Report sent. Thank you!"
+  },
+  "user": {
+    "action": "Report user",
+    "title": "Report {{name}}",
+    "detailsHint": "Include links to the posts, comments, or logs.",
+    "guidelines": "Community guidelines"
+  },
+  "media": {
+    "action": "Report or suggest edit",
+    "title": "Report or suggest an edit",
+    "suggestEdit": "Suggest an edit",
+    "chooseField": "Choose a field",
+    "removeEdit": "Remove edit: {{field}}",
+    "listHint": "One per line",
+    "detailsHint": "Links to official sources help the review.",
+    "emptyReport": "Suggest an edit or describe the problem",
+    "unchanged": "This is the current value",
+    "invalidUrl": "Enter a valid https:// link",
+    "invalidValue": "Enter a valid value"
+  },
+  "reasons": {
+    "harassment": "Harassment or insults",
+    "hate": "Hateful or discriminatory content",
+    "inappropriate": "Explicit, violent, or illegal content",
+    "impersonation": "Impersonation",
+    "spam": "Spam or malicious links",
+    "falseLogs": "False logs or ranking manipulation",
+    "incorrectInfo": "Incorrect information",
+    "missingInfo": "Missing information",
+    "wrongImage": "Wrong or missing image",
+    "wrongAdultRating": "Wrong adult rating",
+    "duplicate": "Duplicate entry",
+    "other": "Other"
+  },
+  "fields": {
+    "titleNative": "Native title",
+    "titleRomaji": "Romaji title",
+    "titleEnglish": "English title",
+    "synonyms": "Alternative titles",
+    "contentImage": "Cover image",
+    "coverImage": "Banner image",
+    "descriptionEng": "Description (English)",
+    "descriptionJpn": "Description (Japanese)",
+    "descriptionSpa": "Description (Spanish)",
+    "genres": "Genres",
+    "isAdult": "Adult content (18+)",
+    "episodes": "Episodes",
+    "episodeDuration": "Episode duration (min)",
+    "seasons": "Seasons",
+    "chapters": "Chapters",
+    "volumes": "Volumes",
+    "characters": "Character count",
+    "runtime": "Runtime (min)",
+    "pageCount": "Pages",
+    "platforms": "Platforms"
+  },
+  "values": {
+    "true": "Yes",
+    "false": "No"
+  },
+  "queue": {
+    "title": "Reports",
+    "targets": {
+      "all": "All",
+      "user": "Users",
+      "media": "Media"
+    },
+    "statuses": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "dismissed": "Dismissed"
+    },
+    "userTarget": "User",
+    "deletedUser": "Deleted user",
+    "empty": "No reports here.",
+    "reportedBy": "Reported by {{name}} on {{date}}",
+    "reviewedBy": "Reviewed by {{name}} on {{date}}",
+    "before": "When reported",
+    "suggested": "Suggested",
+    "noValue": "Empty",
+    "applied": "Applied",
+    "applyEdit": "Apply edit: {{field}}",
+    "noteToReporter": "Note to the reporter",
+    "internalNote": "Internal note",
+    "moderateUser": "Moderate user",
+    "dismiss": "Dismiss",
+    "resolve": "Resolve",
+    "applyAndResolve_one": "Apply {{count}} edit and resolve",
+    "applyAndResolve_other": "Apply {{count}} edits and resolve",
+    "resolved": "Report resolved",
+    "dismissed": "Report dismissed",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type SetStateAction } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Pencil } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -16,9 +16,29 @@ import Field from './ui/Field';
 import TagSelector from './TagSelector';
 import { isMobileApp } from '../utils/nativeRuntime';
 import { haptic } from '../native/haptics';
+import BulkVnRouteFields from './vn/BulkVnRouteFields';
+import { NO_VN_ROUTE, isVndbMediaId, resolveVnRouteChoice, type VnRouteChoice } from '../utils/vnRoutes';
 
-type EditableField = 'description' | 'type' | 'date' | 'time' | 'episodes' | 'volume' | 'pages' | 'chars' | 'tags';
-type BulkEditRequest = { ids: string[]; updates: IUpdateLogRequest };
+type EditableField = 'description' | 'type' | 'date' | 'time' | 'episodes' | 'volume' | 'pages' | 'chars' | 'tags' | 'vnRoute';
+type BulkEditRequest = {
+  ids: string[];
+  updates: IUpdateLogRequest;
+  /** Resolved when the request runs, because a new route is created on the server. */
+  vnRoute?: { mediaId: string; choice: VnRouteChoice };
+};
+type BulkLogInfo = Pick<ILog, '_id' | 'type' | 'mediaId'>;
+
+/** The VN of the selection, when every selected log is a known log of the same VN. */
+function selectionVnMediaId(selectedIds: Set<string>, known: Map<string, BulkLogInfo>): string | null {
+  let mediaId: string | null = null;
+  for (const id of selectedIds) {
+    const log = known.get(id);
+    if (!log || log.type !== 'vn' || !isVndbMediaId(log.mediaId)) return null;
+    if (mediaId && mediaId !== log.mediaId) return null;
+    mediaId = log.mediaId;
+  }
+  return mediaId;
+}
 
 export function BulkLogEditDialog({
   open,
@@ -26,12 +46,17 @@ export function BulkLogEditDialog({
   selectedIds,
   ownerUsername,
   onUpdated,
+  vnMediaId,
+  hasVnLogs = false,
 }: {
   open: boolean;
   onClose: () => void;
   selectedIds: Set<string>;
   ownerUsername?: string;
   onUpdated: () => void;
+  /** Set when every selected log belongs to this VN */
+  vnMediaId?: string | null;
+  hasVnLogs?: boolean;
 }) {
   const { t } = useTranslation(['logs', 'common']);
   const { timezone } = useTimezone();
@@ -52,6 +77,8 @@ export function BulkLogEditDialog({
   const [pages, setPages] = useState('');
   const [chars, setChars] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [routeChoice, setRouteChoice] = useState<VnRouteChoice>(NO_VN_ROUTE);
+  const [endingId, setEndingId] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -66,6 +93,8 @@ export function BulkLogEditDialog({
     setPages('');
     setChars('');
     setTags([]);
+    setRouteChoice(NO_VN_ROUTE);
+    setEndingId('');
     if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
   }, [open]);
 
@@ -76,7 +105,10 @@ export function BulkLogEditDialog({
   }, [pendingRequest]);
 
   const mutation = useMutation({
-    mutationFn: ({ ids, updates }: BulkEditRequest) => {
+    mutationFn: async ({ ids, updates, vnRoute }: BulkEditRequest) => {
+      if (vnRoute) {
+        updates = { ...updates, vnRoute: await resolveVnRouteChoice(vnRoute.mediaId, vnRoute.choice) };
+      }
       const isAdminEdit = user?.roles?.includes('admin') && ownerUsername !== user.username;
       return isAdminEdit
         ? adminUpdateLogsBulkFn(ids, updates)
@@ -154,7 +186,14 @@ export function BulkLogEditDialog({
       updates[field] = value;
     }
     if (enabled.has('tags')) updates.tags = tags;
-    const request = { ids: Array.from(selectedIds), updates };
+    const request: BulkEditRequest = { ids: Array.from(selectedIds), updates };
+    if (enabled.has('vnRoute')) {
+      if (!vnMediaId || (enabled.has('type') && type !== 'vn')) {
+        return void toast.error(t('bulk.invalidValue'));
+      }
+      updates.vnEnding = endingId || null;
+      request.vnRoute = { mediaId: vnMediaId, choice: routeChoice };
+    }
     if (request.ids.length > 10) setPendingRequest(request);
     else mutation.mutate(request);
   };
@@ -177,6 +216,9 @@ export function BulkLogEditDialog({
             ['chars', t('details.characters'), chars, setChars],
           ] as const).map(([field, label, value, setter]) => <div key={field}>{applyField(field, label, <Field label={label}><input type="number" min={field === 'volume' ? 1 : 0} className="input w-full" value={value} onChange={(event) => setter(event.target.value)} /></Field>)}</div>)}
           {applyField('tags', t('details.tags'), <TagSelector selectedTags={tags} onChange={setTags} label={t('card.tagsLabel')} />)}
+          {vnMediaId && !(enabled.has('type') && type !== 'vn')
+            ? applyField('vnRoute', t('bulk.routeAndEnding'), <BulkVnRouteFields mediaId={vnMediaId} route={routeChoice} onRouteChange={setRouteChoice} endingId={endingId} onEndingChange={setEndingId} />)
+            : hasVnLogs && <p className="text-xs text-base-content/70">{t('bulk.routeNeedsOneVn')}</p>}
           <div className="modal-action">
             <button type="button" className="btn btn-ghost" onClick={onClose} disabled={mutation.isPending}>{t('common:cancel')}</button>
             <button type="submit" className="btn btn-primary" disabled={mutation.isPending || selectedIds.size === 0}>{mutation.isPending ? t('edit.updating') : t('bulk.apply', { count: selectedIds.size })}</button>
@@ -247,15 +289,15 @@ export function BulkLogEditDialog({
 }
 
 export function BulkLogToolbar({
-  shownIds,
-  loadAllIds,
+  shownLogs,
+  loadAllLogs,
   selectedIds,
   setSelectedIds,
   ownerUsername,
   scopeKey,
 }: {
-  shownIds: string[];
-  loadAllIds: () => Promise<string[]>;
+  shownLogs: BulkLogInfo[];
+  loadAllLogs: () => Promise<BulkLogInfo[]>;
   selectedIds: Set<string>;
   setSelectedIds: Dispatch<SetStateAction<Set<string>>>;
   ownerUsername?: string;
@@ -264,19 +306,28 @@ export function BulkLogToolbar({
   const { t } = useTranslation('logs');
   const [loadingAll, setLoadingAll] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [loadedLogs, setLoadedLogs] = useState<BulkLogInfo[]>([]);
   const currentScope = useRef(scopeKey);
+  const shownIds = shownLogs.map((log) => log._id);
+  const knownLogs = new Map([...loadedLogs, ...shownLogs].map((log) => [log._id, log]));
+  const vnMediaId = selectionVnMediaId(selectedIds, knownLogs);
+  const hasVnLogs = Array.from(selectedIds).some((id) => knownLogs.get(id)?.type === 'vn');
 
   useEffect(() => {
     currentScope.current = scopeKey;
     setSelectedIds(new Set());
+    setLoadedLogs([]);
   }, [scopeKey, setSelectedIds]);
 
   const selectAll = async () => {
     const requestedScope = currentScope.current;
     setLoadingAll(true);
     try {
-      const ids = await loadAllIds();
-      if (currentScope.current === requestedScope) setSelectedIds(new Set(ids));
+      const logs = await loadAllLogs();
+      if (currentScope.current === requestedScope) {
+        setLoadedLogs(logs);
+        setSelectedIds(new Set(logs.map((log) => log._id)));
+      }
     } catch (error) {
       toast.error(getApiErrorMessage(error));
     } finally {
@@ -336,9 +387,35 @@ export function BulkLogToolbar({
           </div>
         </div>
       )}
-      <BulkLogEditDialog open={editing} onClose={() => setEditing(false)} selectedIds={selectedIds} ownerUsername={ownerUsername} onUpdated={() => setSelectedIds(new Set())} />
+      <BulkLogEditDialog open={editing} onClose={() => setEditing(false)} selectedIds={selectedIds} ownerUsername={ownerUsername} onUpdated={() => setSelectedIds(new Set())} vnMediaId={vnMediaId} hasVnLogs={hasVnLogs} />
     </>
   );
+}
+
+/** Each selection setter identifies one log list. Rows of the list carry its ID for range selection. */
+const listIds = new WeakMap<object, string>();
+/** The first log ID of the row that the user toggled last, per list */
+const rangeAnchors = new WeakMap<object, string>();
+let nextListId = 0;
+
+function bulkListId(setter: object): string {
+  let id = listIds.get(setter);
+  if (!id) {
+    nextListId += 1;
+    id = `bulk-list-${nextListId}`;
+    listIds.set(setter, id);
+  }
+  return id;
+}
+
+/** Log IDs of the rows from the anchor row to the target row, in page order, or null without an anchor. */
+function rangeIdsTo(listId: string, anchorId: string, target: Element): string[] | null {
+  const rows = Array.from(document.querySelectorAll<HTMLElement>(`[data-bulk-list="${listId}"]`));
+  const end = rows.findIndex((row) => row === target);
+  const start = rows.findIndex((row) => row.dataset.bulkIds?.split(' ').includes(anchorId));
+  if (start < 0 || end < 0) return null;
+  const [from, to] = start < end ? [start, end] : [end, start];
+  return rows.slice(from, to + 1).flatMap((row) => row.dataset.bulkIds?.split(' ') ?? []);
 }
 
 export function SelectableLogRow({
@@ -367,17 +444,38 @@ export function SelectableLogRow({
   useEffect(() => () => {
     if (pressTimer.current !== null) clearTimeout(pressTimer.current);
   }, []);
-  const toggleSelected = () => setSelectedIds((previous) => {
-    const next = new Set(previous);
-    const allSelected = ids.every((id) => previous.has(id));
-    ids.forEach((id) => allSelected ? next.delete(id) : next.add(id));
-    return next;
-  });
+  const listId = bulkListId(setSelectedIds);
+  const rowData = { 'data-bulk-list': listId, 'data-bulk-ids': ids.join(' ') };
+  const toggleSelected = () => {
+    rangeAnchors.set(setSelectedIds, ids[0]);
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      const allSelected = ids.every((id) => previous.has(id));
+      ids.forEach((id) => allSelected ? next.delete(id) : next.add(id));
+      return next;
+    });
+  };
+  // Shift applies the new state of this row to every row between it and the last toggled row.
+  const toggleRange = (row: Element) => {
+    const anchor = rangeAnchors.get(setSelectedIds);
+    const range = anchor ? rangeIdsTo(listId, anchor, row) : null;
+    if (!range) return toggleSelected();
+    rangeAnchors.set(setSelectedIds, ids[0]);
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      range.forEach((id) => selected ? next.delete(id) : next.add(id));
+      return next;
+    });
+  };
+  const isRangeClick = (event: ReactMouseEvent) =>
+    event.shiftKey && selectionMode && event.target instanceof Element &&
+    !event.target.closest('a, button, input, textarea, select, label, dialog, [role="button"], [role="combobox"], [role="menu"]');
   const isControl = (target: EventTarget | null) =>
     target instanceof Element && Boolean(target.closest('button, input, textarea, select, dialog, [role="button"], [role="combobox"], [role="menu"]'));
 
   if (mobile) return (
     <div
+      {...rowData}
       className={selected
         ? 'native-selectable-log min-w-0 select-none rounded-box ring-2 ring-primary'
         : 'native-selectable-log min-w-0 select-none rounded-box'}
@@ -423,14 +521,32 @@ export function SelectableLogRow({
     </div>
   );
   return (
-    <div className="flex items-start gap-2">
+    <div
+      {...rowData}
+      className="flex items-start gap-2"
+      onMouseDownCapture={(event) => {
+        // Keep Shift+click from selecting the text between the two rows.
+        if (isRangeClick(event)) event.preventDefault();
+      }}
+      onClickCapture={(event) => {
+        if (!isRangeClick(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        toggleRange(event.currentTarget);
+      }}
+    >
       <label className="pt-4 cursor-pointer">
         <input
           type="checkbox"
           className="checkbox checkbox-primary checkbox-sm"
           aria-label={t('bulk.selectEntry')}
           checked={selected}
-          onChange={toggleSelected}
+          onChange={(event) => {
+            // React fires checkbox changes from the click event, which carries the Shift state.
+            const row = event.currentTarget.closest('[data-bulk-list]');
+            if ((event.nativeEvent as MouseEvent).shiftKey && row) toggleRange(row);
+            else toggleSelected();
+          }}
         />
       </label>
       <div className="min-w-0 flex-1">{children}</div>

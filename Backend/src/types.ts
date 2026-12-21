@@ -1,5 +1,12 @@
 import { Request } from 'express';
 import { Document, Types } from 'mongoose';
+import type {
+  MediaChange,
+  MediaReportReason,
+  ReportStatus,
+  ReportTargetType,
+  UserReportReason,
+} from './services/reportRules.js';
 
 export interface decodedJWT {
   id: Types.ObjectId;
@@ -860,6 +867,24 @@ export interface IMediaRequest {
   updatedAt?: Date;
 }
 
+export interface IReport {
+  _id: Types.ObjectId;
+  /** Null when the reporter deleted the account. */
+  reporter: Types.ObjectId | null;
+  targetType: ReportTargetType;
+  reason: UserReportReason | MediaReportReason;
+  details?: string;
+  reportedUser: Types.ObjectId | null;
+  media: { contentId: string; type: string; title: string } | null;
+  changes: (MediaChange & { applied: boolean })[];
+  status: ReportStatus;
+  reviewedBy: Types.ObjectId | null;
+  reviewedAt: Date | null;
+  reviewNote?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface IStats {
   userLevel: number;
   userXp: number;
@@ -1029,6 +1054,8 @@ export interface ILog extends Document {
   mediaId?: string;
   /** VN only: the route the user read in this log */
   vnRoute?: Types.ObjectId | null;
+  /** VN only: the ending the user read in this log */
+  vnEnding?: Types.ObjectId | null;
   matchDismissed?: boolean;
   manabeId?: string;
   /** AniList ListActivity this log was synced from: the dedupe key. */
@@ -1733,6 +1760,10 @@ export const NOTIFICATION_TYPES = [
   // VN endings
   'vn_ending_approved',
   'vn_ending_rejected',
+  // Reports
+  'report_received',
+  'report_resolved',
+  'report_dismissed',
   // Progression
   'achievement_unlocked',
   'level_up',

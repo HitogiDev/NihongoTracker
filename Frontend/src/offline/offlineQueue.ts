@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { useUserDataStore } from '../store/userData';
-import type { IClubResponse, ILoginResponse } from '../types';
+import type { IClubResponse, ILoginResponse, IVnGuide } from '../types';
 import { isNativeApp } from '../utils/nativeRuntime';
 import axiosInstance from '../api/axiosConfig';
 import {
@@ -8,6 +8,7 @@ import {
   enqueueOfflineOperation,
   notifyOfflineQueueChanged,
   removeOfflineOperation,
+  updateCachedApiResponse,
   updateOfflineOperation,
   type OfflineOperation,
   type OfflineOperationType,
@@ -90,6 +91,11 @@ async function sendOperation(operation: OfflineOperation) {
       `users/${encodeURIComponent(String(payload.username))}/follow`,
     );
   }
+  if (type === 'vnGuideProgress') {
+    const url = `/vn-guides/${String(payload.guideId)}/progress`;
+    if (payload.reset) return axiosInstance.delete(url);
+    return axiosInstance.patch(url, { check: payload.check, uncheck: payload.uncheck });
+  }
   if (type === 'joinClub') {
     try {
       return await axiosInstance.post(`/clubs/${String(payload.clubId)}/join`);
@@ -136,9 +142,27 @@ function operationTarget(operation: OfflineOperation): string | null {
     return `user:${String(payload.username).toLowerCase()}`;
   if (type === 'joinClub' || type === 'leaveClub')
     return `club:${String(payload.clubId)}`;
+  if (type === 'vnGuideProgress') return `vn-guide:${String(payload.guideId)}`;
   if (type === 'settings') return `settings:${String(payload.key)}`;
   if (type === 'profile') return 'profile';
   return null;
+}
+
+/**
+ * Put the synced steps in the cached guide.
+ * The guide stays correct when the connection goes away before the next read.
+ */
+async function updateCachedVnGuide(
+  operation: OfflineOperation,
+  checked: string[],
+) {
+  await updateCachedApiResponse<IVnGuide>(
+    operation.userId,
+    axiosInstance.getUri({
+      url: `/vn-guides/${String(operation.payload.guideId)}`,
+    }),
+    (guide) => ({ ...guide, checked }),
+  );
 }
 
 export async function syncOfflineQueue() {
@@ -166,8 +190,12 @@ export async function syncOfflineQueue() {
         if (useUserDataStore.getState().user?._id !== userId) break;
         const response = await sendOperation(operation);
         results.set(operation.id, response.data);
+        if (operation.type === 'vnGuideProgress') {
+          await updateCachedVnGuide(operation, response.data?.checked ?? []);
+        } else {
+          changed = true;
+        }
         await removeOfflineOperation(operation);
-        changed = true;
       } catch (error) {
         const status = axios.isAxiosError(error)
           ? error.response?.status

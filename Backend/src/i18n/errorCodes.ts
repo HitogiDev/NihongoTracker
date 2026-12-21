@@ -231,6 +231,11 @@ export const ERROR_CODES = [
   'vnEnding.exists',
   'vnEnding.tooMany',
   'vnEnding.forbidden',
+  'vnEnding.invalidForLog',
+  'vnGuide.mediaNotFound',
+  'vnGuide.notFound',
+  'vnGuide.adultHidden',
+  'vnGuide.invalidSteps',
   'duel.notFound',
   'duel.invalidId',
   'duel.self',
@@ -302,6 +307,18 @@ export const ERROR_CODES = [
   'mediaRequest.nativeTitleRequired',
   'mediaRequest.invalidType',
   'mediaRequest.invalidAction',
+
+  // Reports
+  'report.alreadyOpen',
+  'report.alreadyReviewed',
+  'report.detailsRequired',
+  'report.detailsTooLong',
+  'report.invalidAction',
+  'report.invalidChange',
+  'report.invalidReason',
+  'report.notFound',
+  'report.self',
+  'report.tooManyOpen',
 
   // Media recommendations
   'mediaRecommendation.fieldsRequired',

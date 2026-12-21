@@ -58,6 +58,11 @@ export default function VnRouteControls({
             })}
           </span>
         )}
+        {route.myChars > 0 && (
+          <span className="text-xs text-base-content/70">
+            {t('routes.myChars', { chars: route.myChars.toLocaleString(i18n.language) })}
+          </span>
+        )}
       </div>
 
       {loggedIn && (

@@ -5,6 +5,7 @@ import VnRouteVote from '../models/vnRouteVote.model.js';
 import VnRouteCompletion from '../models/vnRouteCompletion.model.js';
 import VnCharacter, { IVnCharacter } from '../models/vnCharacter.model.js';
 import VnEnding, { IVnEnding } from '../models/vnEnding.model.js';
+import VnGuide from '../models/vnGuide.model.js';
 import User from '../models/user.model.js';
 import Log from '../models/log.model.js';
 import { apiError } from '../i18n/errorCodes.js';
@@ -46,6 +47,8 @@ export interface IVnRouteView {
   canDelete: boolean;
   /** Median characters of the users who logged and finished the route */
   charStats: { median: number; readers: number } | null;
+  /** Characters that the viewer logged for the route, private logs included */
+  myChars: number;
 }
 
 export type IVnCharacterView = Omit<IVnCharacter, 'mediaId' | 'syncedAt'>;
@@ -184,6 +187,63 @@ async function getRouteCharStats(
   return stats;
 }
 
+/**
+ * Estimate the length of each ending from the characters that users logged for it.
+ * For an ending with a route, count only users who marked that route as finished.
+ * Private logs are left out for the same reason as in route estimates.
+ */
+async function getEndingCharStats(
+  endings: readonly { _id: Types.ObjectId; route: Types.ObjectId | null }[]
+): Promise<Map<string, { median: number; readers: number }>> {
+  const stats = new Map<string, { median: number; readers: number }>();
+  if (endings.length === 0) return stats;
+
+  const routeIds = endings.flatMap((ending) => (ending.route ? [ending.route] : []));
+  const [totals, completions] = await Promise.all([
+    Log.aggregate<{ _id: { ending: Types.ObjectId; user: Types.ObjectId }; chars: number }>([
+      {
+        $match: {
+          vnEnding: { $in: endings.map((ending) => ending._id) },
+          private: { $ne: true },
+          chars: { $gt: 0 },
+        },
+      },
+      { $group: { _id: { ending: '$vnEnding', user: '$user' }, chars: { $sum: '$chars' } } },
+    ]),
+    routeIds.length
+      ? VnRouteCompletion.find({ route: { $in: routeIds } }).select('route user').lean()
+      : [],
+  ]);
+
+  const routeOf = new Map(endings.map((ending) => [String(ending._id), ending.route]));
+  const finished = new Set(completions.map((entry) => `${entry.route}:${entry.user}`));
+  const valuesByEnding = new Map<string, number[]>();
+  for (const total of totals) {
+    const key = String(total._id.ending);
+    const route = routeOf.get(key);
+    if (route && !finished.has(`${route}:${total._id.user}`)) continue;
+    valuesByEnding.set(key, [...(valuesByEnding.get(key) ?? []), total.chars]);
+  }
+  for (const [key, values] of valuesByEnding) {
+    stats.set(key, { median: median(values), readers: values.length });
+  }
+  return stats;
+}
+
+/** Total characters that one user logged for each route or ending. */
+async function getViewerChars(
+  field: 'vnRoute' | 'vnEnding',
+  ids: Types.ObjectId[],
+  viewerId: Types.ObjectId | undefined
+): Promise<Map<string, number>> {
+  if (!viewerId || ids.length === 0) return new Map();
+  const totals = await Log.aggregate<{ _id: Types.ObjectId; chars: number }>([
+    { $match: { user: viewerId, [field]: { $in: ids }, chars: { $gt: 0 } } },
+    { $group: { _id: `$${field}`, chars: { $sum: '$chars' } } },
+  ]);
+  return new Map(totals.map((total) => [String(total._id), total.chars]));
+}
+
 export async function listVnRoutes(
   mediaId: string,
   viewer?: IUser
@@ -197,7 +257,7 @@ export async function listVnRoutes(
   ]);
 
   const routeIds = routes.map((route) => route._id);
-  const [myVotes, myCompletions, lastLog, charStats] = await Promise.all([
+  const [myVotes, myCompletions, lastLog, charStats, myChars] = await Promise.all([
     viewer
       ? VnRouteVote.find({ user: viewer._id, route: { $in: routeIds } }).lean()
       : [],
@@ -216,6 +276,7 @@ export async function listVnRoutes(
           .lean()
       : null,
     getRouteCharStats(routeIds),
+    getViewerChars('vnRoute', routeIds, viewer?._id),
   ]);
 
   const voteByRoute = new Map(myVotes.map((vote) => [String(vote.route), vote]));
@@ -242,6 +303,7 @@ export async function listVnRoutes(
       canDelete:
         moderator || (isCreator && route.voteCount <= 1 && route.completedCount === 0),
       charStats: charStats.get(String(route._id)) ?? null,
+      myChars: myChars.get(String(route._id)) ?? 0,
     };
   });
 
@@ -363,6 +425,38 @@ export async function resolveLogVnRoute(
   return route._id;
 }
 
+/**
+ * Check the ending of a log. The ending must be an approved ending of the log's VN.
+ * An ending with a route needs the same route on the log. A log without a route gets the route of the ending.
+ * Empty values clear the ending and keep the route.
+ */
+export async function resolveLogVnEnding(
+  value: unknown,
+  logType: string | undefined,
+  mediaId: string | null | undefined,
+  routeId: Types.ObjectId | null | undefined
+): Promise<{ ending: Types.ObjectId | null; route: Types.ObjectId | null }> {
+  if (value === undefined || value === null || value === '') {
+    return { ending: null, route: routeId ?? null };
+  }
+  const invalid = () =>
+    apiError('vnEnding.invalidForLog', 400, 'This ending does not belong to the route or visual novel of the log');
+  if (
+    logType !== 'vn' ||
+    !mediaId ||
+    typeof value !== 'string' ||
+    !Types.ObjectId.isValid(value)
+  ) {
+    throw invalid();
+  }
+  const ending = await VnEnding.findOne({ _id: value, mediaId, status: { $ne: 'pending' } })
+    .select('route')
+    .lean<Pick<IVnEnding, '_id' | 'route'>>();
+  if (!ending) throw invalid();
+  if (ending.route && routeId && !ending.route.equals(routeId)) throw invalid();
+  return { ending: ending._id, route: routeId ?? ending.route ?? null };
+}
+
 export async function voteVnRoute(
   routeId: Types.ObjectId,
   user: IUser,
@@ -418,6 +512,19 @@ export async function setVnRouteCompletion(
   await refreshVnRouteStats(routeId);
 }
 
+/** Clear the guide links to deleted routes. `mediaId` keeps the query on its index. */
+async function unlinkGuideRoutes(
+  mediaIds: string[],
+  routeIds: Types.ObjectId[]
+): Promise<void> {
+  if (routeIds.length === 0) return;
+  await VnGuide.updateMany(
+    { mediaId: { $in: mediaIds }, 'routes.vnRoute': { $in: routeIds } },
+    { $set: { 'routes.$[route].vnRoute': null } },
+    { arrayFilters: [{ 'route.vnRoute': { $in: routeIds } }] }
+  );
+}
+
 export async function deleteVnRoute(
   routeId: Types.ObjectId,
   user: IUser
@@ -440,6 +547,7 @@ export async function deleteVnRoute(
       { mediaId: route.mediaId, route: routeId },
       { $set: { route: null } }
     ),
+    unlinkGuideRoutes([route.mediaId], [routeId]),
   ]);
 }
 
@@ -457,7 +565,11 @@ export async function listVnEndings(
     .lean<IVnEnding[]>();
 
   const approved = endings.filter((ending) => ending.status !== 'pending');
-  const response = groupVnEndings(approved);
+  const [charStats, myChars] = await Promise.all([
+    getEndingCharStats(approved),
+    getViewerChars('vnEnding', approved.map((ending) => ending._id), viewer?._id),
+  ]);
+  const response = groupVnEndings(approved, charStats, myChars);
   if (!viewer) return response;
 
   const moderator = isModerator(viewer);
@@ -651,6 +763,9 @@ export async function deleteVnEnding(endingId: Types.ObjectId, user: IUser): Pro
   const deleted = await VnEnding.deleteOne(
     moderator ? { _id: endingId } : { _id: endingId, status: 'pending' }
   );
+  if (deleted.deletedCount) {
+    await Log.updateMany({ vnEnding: endingId }, { $set: { vnEnding: null } });
+  }
   // A moderator who deletes a pending proposal of another user rejects it.
   if (deleted.deletedCount && ending.status === 'pending' && !ending.createdBy.equals(user._id)) {
     await notifyVnEndingReview(ending, user, false);
@@ -688,9 +803,11 @@ export async function deleteVnRouteDataForUser(userId: Types.ObjectId) {
   }).distinct('vnRoute');
   const logged = new Set(stillLogged.map(String));
   const removable = unsupported.filter((id) => !logged.has(String(id)));
+  const removableMedia = await VnRoute.find({ _id: { $in: removable } }).distinct('mediaId');
   await Promise.all([
     VnRoute.deleteMany({ _id: { $in: removable } }),
     Log.updateMany({ vnRoute: { $in: removable } }, { $set: { vnRoute: null } }),
     VnEnding.updateMany({ route: { $in: removable } }, { $set: { route: null } }),
+    unlinkGuideRoutes(removableMedia, removable),
   ]);
 }

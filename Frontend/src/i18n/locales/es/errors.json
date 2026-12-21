@@ -210,6 +210,18 @@
     "notFound": "Solicitud de contenido no encontrada",
     "tooManyPending": "Ya tienes {{max}} solicitudes pendientes. Espera a que las revisen antes de enviar más."
   },
+  "report": {
+    "alreadyOpen": "Ya tienes un reporte abierto sobre esta cuenta",
+    "alreadyReviewed": "Este reporte ya ha sido revisado",
+    "detailsRequired": "Describe el problema",
+    "detailsTooLong": "El texto no puede superar los {{max}} caracteres",
+    "invalidAction": "action debe ser \"resolve\" o \"dismiss\"",
+    "invalidChange": "Una de las ediciones sugeridas no es válida: {{field}}",
+    "invalidReason": "Selecciona un motivo válido",
+    "notFound": "Reporte no encontrado",
+    "self": "No puedes reportar tu propia cuenta",
+    "tooManyOpen": "Ya tienes {{max}} reportes abiertos. Espera a que los revisen antes de enviar más."
+  },
   "patreon": {
     "badgeColorTierRequired": "Los colores personalizados de la insignia solo están disponibles para el nivel Consumer",
     "badgeTextNotAllowed": "El texto de la insignia contiene lenguaje no permitido",
@@ -394,7 +406,14 @@
     "invalidKind": "Elige un tipo de final",
     "exists": "Este final ya existe",
     "tooMany": "Esta novela visual ya tiene {{max}} finales",
-    "forbidden": "No puedes cambiar este final"
+    "forbidden": "No puedes cambiar este final",
+    "invalidForLog": "Este final no pertenece a la ruta ni a la novela visual del registro"
+  },
+  "vnGuide": {
+    "mediaNotFound": "No se encontró la novela visual",
+    "notFound": "No se encontró la guía",
+    "adultHidden": "Tus ajustes ocultan el contenido para adultos",
+    "invalidSteps": "Algunos pasos de esta guía cambiaron. Recarga la página e inténtalo de nuevo."
   },
   "vndbImport": {
     "invalidUser": "Escribe un usuario, ID o enlace de perfil de VNDB",

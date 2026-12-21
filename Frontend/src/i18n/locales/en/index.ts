@@ -17,6 +17,7 @@ import nav from "./nav.json";
 import notifications from "./notifications.json";
 import profile from "./profile.json";
 import ranking from "./ranking.json";
+import reports from "./reports.json";
 import settings from "./settings.json";
 import social from "./social.json";
 import stats from "./stats.json";
@@ -43,6 +44,7 @@ const en = {
   notifications,
   profile,
   ranking,
+  reports,
   settings,
   social,
   stats,

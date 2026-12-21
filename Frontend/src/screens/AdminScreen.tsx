@@ -53,6 +53,7 @@ import {
   ArrowDown,
   ArrowUp,
   Bell,
+  Flag,
   Users,
   Play,
   ShieldAlert,
@@ -60,6 +61,7 @@ import {
 import type { IUpdateLogRequest } from '../types';
 import MediaRequestQueue from '../components/MediaRequestQueue';
 import MediaEditPanel from '../components/MediaEditPanel';
+import ReportQueue from '../components/reports/ReportQueue';
 import AdminNotificationPanel from '../components/AdminNotificationPanel';
 import { getLocale } from '../utils/timezone';
 import Button from '../components/ui/Button';
@@ -168,7 +170,7 @@ function formatBytes(bytes: number): string {
 }
 
 function AdminScreen() {
-  const { t } = useTranslation('admin');
+  const { t } = useTranslation(['admin', 'reports']);
   const { user } = useUserDataStore();
   const isAdmin = Array.isArray(user?.roles)
     ? (user?.roles as string[]).includes('admin')
@@ -182,6 +184,7 @@ function AdminScreen() {
     | 'bans'
     | 'logs'
     | 'requests'
+    | 'reports'
     | 'media'
     | 'changelogs'
     | 'notifications'
@@ -748,6 +751,13 @@ function AdminScreen() {
             Requests
           </button>
           <button
+            className={`tab ${selectedTab === 'reports' ? 'tab-active' : ''}`}
+            onClick={() => setSelectedTab('reports')}
+          >
+            <Flag className="w-5 h-5 mr-2" />
+            {t('reports:queue.title')}
+          </button>
+          <button
             className={`tab ${selectedTab === 'media' ? 'tab-active' : ''}`}
             onClick={() => setSelectedTab('media')}
           >
@@ -820,6 +830,8 @@ function AdminScreen() {
         </div>
 
         {selectedTab === 'requests' && <MediaRequestQueue />}
+
+        {selectedTab === 'reports' && <ReportQueue />}
 
         {selectedTab === 'media' && <MediaEditPanel />}
 

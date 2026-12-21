@@ -140,6 +140,7 @@ export function nativeRoute(
     texthooker: "native.texthooker",
     "shared-log": "native.sharedLog",
     "media-request": "titles.requestMedia",
+    reports: "titles.reports",
   };
   if (parts[0] === "login")
     return { ...base, title: "titles.login", parent: null, screen: "auth" };

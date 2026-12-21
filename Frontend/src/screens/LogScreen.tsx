@@ -1,6 +1,12 @@
 import Spinner from '../components/ui/Spinner';
 import OfflineImage from '../components/OfflineImage';
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+} from 'react';
 import Field from '../components/ui/Field';
 import { MentionButton } from '../components/mentions/MentionPicker';
 import DatePickerInput from '../components/ui/DatePickerInput';
@@ -13,6 +19,7 @@ import {
   youtubeChannelInfo,
 } from '../types';
 import {
+  calculateXpScenarioFn,
   createLogFn,
   getMediaFn,
   getUserFn,
@@ -22,7 +29,13 @@ import {
 } from '../api/trackerApi';
 import { toast } from 'react-toastify';
 import { AxiosError } from 'axios';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { useDebounce } from '../hooks/useDebounce';
+import { MEDIA_TYPE_CLASSES } from '../constants/mediaColors';
 import VnRoutePicker from '../components/vn/VnRoutePicker';
 import {
   NO_VN_ROUTE,
@@ -46,6 +59,8 @@ import {
   Pencil,
   Plus,
   Search,
+  StickyNote,
+  Tag,
   Trash2,
 } from 'lucide-react';
 import PlaylistSelectorModal, {
@@ -228,7 +243,7 @@ const getDeckForVolume = (
 };
 
 function LogScreen() {
-  const { t } = useTranslation(['logs', 'common']);
+  const { t, i18n } = useTranslation(['logs', 'common']);
   const { t: tCommon } = useTranslation('common');
   const vt = useValidationText();
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -245,6 +260,8 @@ function LogScreen() {
   const [nativeDirty, setNativeDirty] = useState(false);
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   const [isAdvancedOptions, setIsAdvancedOptions] = useState<boolean>(false);
+  const [showNotes, setShowNotes] = useState(false);
+  const [showTags, setShowTags] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [videoQueue, setVideoQueue] = useState<QueuedVideo[]>([]);
   // Position of the form video between the saved videos.
@@ -1198,64 +1215,172 @@ function LogScreen() {
     });
   }, [autoCalculatedTime]);
 
+  const selectType = (newType: ILog['type']) => {
+    if (logData.type === newType) return;
+    setLogData(createInitialLogState(newType));
+    setDateInput('');
+    setSelectedTags([]);
+    setVideoQueue([]);
+    setActiveVideoIndex(0);
+    setTouched({});
+    setErrors({});
+    setIsSuggestionsOpen(false);
+    setIsAdvancedOptions(false);
+    setShowNotes(false);
+    setShowTags(false);
+  };
+
+  const handleCancel = () => {
+    const historyIndex = (window.history.state as { idx?: number } | null)
+      ?.idx;
+    if (historyIndex && historyIndex > 0) navigate(-1);
+    else navigate('/');
+  };
+
+  const summaryMinutes = hasVideoQueue
+    ? videoTotalMinutes
+    : getVideoMinutes(logData);
+  const xpRequest = useMemo(() => {
+    if (!logData.type) return null;
+    const input = {
+      time: summaryMinutes || undefined,
+      chars: logData.readChars || undefined,
+      pages: logData.readPages || undefined,
+      episodes: logData.watchedEpisodes || undefined,
+    };
+    if (!input.time && !input.chars && !input.pages && !input.episodes) {
+      return null;
+    }
+    return {
+      mode: 'direct' as const,
+      contextMode: 'personal' as const,
+      type: logData.type,
+      mediaId: logData.mediaId || undefined,
+      input,
+    };
+  }, [
+    logData.type,
+    logData.mediaId,
+    logData.readChars,
+    logData.readPages,
+    logData.watchedEpisodes,
+    summaryMinutes,
+  ]);
+  const debouncedXpRequest = useDebounce(xpRequest, 350);
+  const xpQuery = useQuery({
+    queryKey: ['log-xp-preview', debouncedXpRequest],
+    queryFn: () => calculateXpScenarioFn(debouncedXpRequest!),
+    enabled: !!debouncedXpRequest && !!user,
+    retry: false,
+    staleTime: 60_000,
+    meta: { persist: false },
+  });
+  const estimatedXp = xpRequest ? (xpQuery.data?.xp ?? null) : 0;
+  const readingSpeed =
+    logData.readChars > 0 && summaryMinutes > 0
+      ? Math.round((logData.readChars / summaryMinutes) * 60)
+      : null;
+  const formatMinutes = (minutes: number) =>
+    minutes < 60
+      ? t('create.durationMinutes', { minutes })
+      : t('create.durationTime', {
+          hours: Math.floor(minutes / 60),
+          minutes: minutes % 60,
+        });
+  const summaryDate = logData.unknownDate
+    ? t('create.dateUnknown')
+    : logData.date
+      ? logData.date.toLocaleDateString(i18n.language, {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })
+      : t('create.dateToday');
+  const selectedTypeOption = logTypeOptions.find(
+    (option) => option.value === logData.type
+  );
+  const notesOpen = showNotes || !!logData.description;
+  const tagsOpen = showTags || selectedTags.length > 0;
+
   return (
     <>
-      <div className="pt-28 pb-16 px-4 flex justify-center items-start bg-base-200 min-h-screen">
-        <div className="w-full max-w-6xl">
-          <form onSubmit={logSubmit} className="native-log-form space-y-8" onChangeCapture={() => { if (isMobileApp()) setNativeDirty(true); }}>
-            <div className="text-center">
-              <h1 className="text-4xl font-bold mb-2">{t('create.title')}</h1>
-              <p className="text-base-content/70">{t('create.subtitle')}</p>
+      <div className="pt-28 pb-16 px-4 bg-base-200 min-h-screen">
+        <div className="mx-auto w-full max-w-7xl">
+          <form onSubmit={logSubmit} className="native-log-form space-y-6" onChangeCapture={() => { if (isMobileApp()) setNativeDirty(true); }}>
+            <div>
+              <h1 className="text-3xl font-bold">{t('create.title')}</h1>
+              <p className="mt-1 text-base-content/70">{t('create.subtitle')}</p>
             </div>
 
-            <div className="card surface">
-              <div className="card-body">
-                <h2 className="card-title">{t('create.stepType')}</h2>
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[12rem_minmax(0,1fr)_20rem]">
+              <aside className="min-w-0 lg:sticky lg:top-[calc(var(--site-header-offset)+1rem)] follow-site-header">
+                <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-base-content/70">
+                  {t('create.typeHeading')}
+                </h2>
                 <div
-                  className={`grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 md:gap-4 p-2 rounded-lg ${
-                    errors.type ? 'border-2 border-error' : ''
+                  className={`flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0 ${
+                    errors.type ? 'rounded-box ring-2 ring-error' : ''
                   }`}
                 >
-                  {logTypeOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      className={`btn btn-lg h-auto py-4 flex-col gap-2 transition-all duration-200 ${
-                        logData.type === option.value
-                          ? 'btn-primary scale-105'
-                          : 'btn-outline'
-                      }`}
-                      onClick={() => {
-                        const newType = option.value as ILog['type'];
-                        setLogData(createInitialLogState(newType));
-                        setDateInput('');
-                        setSelectedTags([]);
-                        setVideoQueue([]);
-                        setActiveVideoIndex(0);
-                        setTouched({});
-                        setErrors({});
-                        setIsSuggestionsOpen(false);
-                        setIsAdvancedOptions(false);
-                      }}
-                    >
-                      <span>{option.label}</span>
-                    </button>
-                  ))}
+                  {logTypeOptions.map((option) => {
+                    const selected = logData.type === option.value;
+                    const colors =
+                      MEDIA_TYPE_CLASSES[option.value] ??
+                      MEDIA_TYPE_CLASSES.other;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={selected}
+                        className={`flex shrink-0 items-center gap-2.5 rounded-field border px-3 py-2 text-left text-sm whitespace-nowrap transition-colors ${
+                          selected
+                            ? `${colors.bgColor} ${colors.borderColor} font-semibold`
+                            : 'border-base-300 bg-base-100 hover:bg-base-300 lg:border-transparent lg:bg-transparent'
+                        }`}
+                        onClick={() => selectType(option.value)}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-2.5 w-2.5 shrink-0 rounded-full ${colors.accentColor}`}
+                        />
+                        {option.label}
+                      </button>
+                    );
+                  })}
                 </div>
                 {errors.type && (
                   <div className="text-error text-sm mt-2 flex items-center gap-1">
-                    <CircleX /> {vt(errors.type)}
+                    <CircleX className="w-4 h-4 shrink-0" /> {vt(errors.type)}
                   </div>
                 )}
-              </div>
-            </div>
+              </aside>
+
+              {!logData.type && (
+                <div className="card surface">
+                  <div className="card-body items-center py-16 text-center text-base-content/70">
+                    <Info className="mb-2 h-10 w-10" />
+                    <p>{t('create.previewNoType')}</p>
+                  </div>
+                </div>
+              )}
 
             {logData.type && (
-              <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-                <div className="lg:col-span-3 space-y-6">
+              <>
+                <div className="min-w-0 space-y-6">
                   <div className="card surface">
                     <div className="card-body">
-                      <h2 className="card-title">{t('create.stepDetails')}</h2>
+                      <h2 className="card-title">
+                        <span
+                          aria-hidden="true"
+                          className={`h-3 w-3 shrink-0 rounded-full ${
+                            (
+                              MEDIA_TYPE_CLASSES[logData.type] ??
+                              MEDIA_TYPE_CLASSES.other
+                            ).accentColor
+                          }`}
+                        />
+                        {selectedTypeOption?.label}
+                      </h2>
                       {hasVideoQueue && activeVideoIndex > 0 && (
                         <ul className="space-y-2">
                           {videoQueue
@@ -1472,34 +1597,6 @@ function LogScreen() {
                               </div>
                             )}
                         </div>
-                      </Field>
-
-                      <Field
-                        label={t('create.customDescription')}
-                        aside={
-                          <span className="inline-flex items-center gap-1">
-                            {t('create.markdownSupported')}
-                            <MentionButton
-                              className="btn btn-ghost btn-xs btn-square"
-                              value={logData.description ?? ''}
-                              onChange={(description) =>
-                                handleInputChange('description', description)
-                              }
-                              textareaRef={descriptionRef}
-                            />
-                          </span>
-                        }
-                      >
-                        <textarea
-                          ref={descriptionRef}
-                          className="textarea w-full"
-                          placeholder={t('create.notesPlaceholder')}
-                          rows={3}
-                          onChange={(e) =>
-                            handleInputChange('description', e.target.value)
-                          }
-                          value={logData.description}
-                        ></textarea>
                       </Field>
 
                       <div className="space-y-4">
@@ -1803,6 +1900,36 @@ function LogScreen() {
                             )}
                           </Field>
                         )}
+
+                      {notesOpen && (
+                        <Field
+                          label={t('create.customDescription')}
+                          aside={
+                            <span className="inline-flex items-center gap-1">
+                              {t('create.markdownSupported')}
+                              <MentionButton
+                                className="btn btn-ghost btn-xs btn-square"
+                                value={logData.description ?? ''}
+                                onChange={(description) =>
+                                  handleInputChange('description', description)
+                                }
+                                textareaRef={descriptionRef}
+                              />
+                            </span>
+                          }
+                        >
+                          <textarea
+                            ref={descriptionRef}
+                            className="textarea w-full"
+                            placeholder={t('create.notesPlaceholder')}
+                            rows={3}
+                            onChange={(e) =>
+                              handleInputChange('description', e.target.value)
+                            }
+                            value={logData.description}
+                          ></textarea>
+                        </Field>
+                      )}
                       </div>
                       </div>
 
@@ -1844,6 +1971,44 @@ function LogScreen() {
                         <div className="flex items-center gap-2 text-sm text-base-content/70">
                           <Info className="w-4 h-4 shrink-0" />
                           <span>{t('create.videoQueueSharedHint')}</span>
+                        </div>
+                      )}
+
+                      {tagsOpen && (
+                        <TagSelector
+                          selectedTags={selectedTags}
+                          onChange={setSelectedTags}
+                          label={t('create.tagsLabel')}
+                        />
+                      )}
+
+                      {(!notesOpen || !tagsOpen) && (
+                        <div className="flex flex-wrap gap-2">
+                          {!notesOpen && (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => {
+                                setShowNotes(true);
+                                requestAnimationFrame(() =>
+                                  descriptionRef.current?.focus()
+                                );
+                              }}
+                            >
+                              <StickyNote className="w-4 h-4" />
+                              {t('create.addNotes')}
+                            </button>
+                          )}
+                          {!tagsOpen && (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => setShowTags(true)}
+                            >
+                              <Tag className="w-4 h-4" />
+                              {t('create.addTags')}
+                            </button>
+                          )}
                         </div>
                       )}
 
@@ -2052,17 +2217,19 @@ function LogScreen() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-2">
-                  <div className="card surface sticky top-[calc(var(--site-header-offset)+1rem)] follow-site-header">
-                    <div className="card-body">
-                      <h2 className="card-title">{t('create.preview')}</h2>
-                      <div className="flex flex-col items-center justify-center min-h-[300px] surface-muted p-4">
-                        {logData.img ? (
-                          <div className="w-full text-center">
+                <aside className="min-w-0 lg:col-start-2 xl:col-start-auto">
+                  <div className="card surface xl:sticky xl:top-[calc(var(--site-header-offset)+1rem)] follow-site-header">
+                    <div className="card-body gap-4">
+                      <h2 className="card-title">{t('create.summary')}</h2>
+                      {logData.mediaName ? (
+                        <div className="flex items-center gap-3">
+                          {logData.img && (
                             <OfflineImage
                               src={logData.img}
                               alt={t('create.selectedMediaAlt')}
-                              className={`max-h-64 mx-auto rounded-lg shadow-lg mb-4 ${
+                              className={`w-16 shrink-0 rounded-box object-cover ${
+                                isVideoMode ? 'aspect-video' : 'aspect-[2/3]'
+                              } ${
                                 (logData.type === 'vn'
                                   ? (logData.isAdultImage ?? false)
                                   : logData.isAdult) &&
@@ -2071,101 +2238,137 @@ function LogScreen() {
                                   : ''
                               }`}
                             />
-                            <h3 className="font-bold text-lg">
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-semibold leading-snug line-clamp-2">
                               {logData.mediaName}
-                            </h3>
-                            {logData.titleRomaji && (
-                              <p className="text-sm opacity-70">
-                                {logData.titleRomaji}
-                              </p>
-                            )}
-                            {logData.mediaId && logData.type && (
-                              <div className="mt-4">
-                                <MediaStats
-                                  mediaId={logData.mediaId}
-                                  mediaType={logData.type}
-                                  mediaName={logData.mediaName}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="text-center text-base-content/70">
-                            <Info className="w-12 h-12 mx-auto mb-4" />
-                            <p>
-                              {logData.type
-                                ? t('create.previewEmpty')
-                                : t('create.previewNoType')}
                             </p>
+                            {logData.titleRomaji &&
+                              logData.titleRomaji !== logData.mediaName && (
+                                <p className="truncate text-xs text-base-content/70">
+                                  {logData.titleRomaji}
+                                </p>
+                              )}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-base-content/70">
+                          {t('create.previewEmpty')}
+                        </p>
+                      )}
+
+                      <div className="rounded-box bg-primary/10 p-4">
+                        <p className="text-xs text-base-content/70">
+                          {t('create.summaryXp')}
+                        </p>
+                        <p className="flex items-center gap-2 text-3xl font-bold text-primary">
+                          {t('create.xpGain', {
+                            xp: (estimatedXp ?? 0).toLocaleString(
+                              i18n.language
+                            ),
+                          })}
+                          {xpQuery.isFetching && (
+                            <Spinner size="sm" className="text-primary" />
+                          )}
+                        </p>
+                      </div>
+
+                      <dl className="space-y-2 text-sm">
+                        {hasVideoQueue && (
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-base-content/70">
+                              {t('create.summaryVideos')}
+                            </dt>
+                            <dd className="font-medium">{videoTotalCount}</dd>
                           </div>
                         )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-base-content/70">
+                            {t('create.summaryTime')}
+                          </dt>
+                          <dd className="font-medium">
+                            {formatMinutes(summaryMinutes)}
+                          </dd>
+                        </div>
+                        {readingSpeed !== null && (
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-base-content/70">
+                              {t('create.summarySpeed')}
+                            </dt>
+                            <dd className="font-medium">
+                              {t('create.speedValue', {
+                                value: readingSpeed.toLocaleString(
+                                  i18n.language
+                                ),
+                              })}
+                            </dd>
+                          </div>
+                        )}
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-base-content/70">
+                            {t('create.summaryDate')}
+                          </dt>
+                          <dd className="font-medium">{summaryDate}</dd>
+                        </div>
+                      </dl>
 
-            {logData.type && (
-              <div className="card surface">
-                <div className="card-body">
-                  <TagSelector
-                    selectedTags={selectedTags}
-                    onChange={setSelectedTags}
-                    label={t('create.tagsLabel')}
-                  />
-                </div>
-              </div>
-            )}
-
-            {logData.type && (
-              <div className="native-log-submit card surface">
-                <div className="card-body items-center text-center">
-                  <h2 className="card-title">{t('create.stepReady')}</h2>
-                  {hasVideoQueue ? (
-                    <div className="flex flex-wrap justify-center gap-2">
-                      <span className="badge badge-primary badge-soft badge-lg gap-1">
-                        <Clapperboard className="w-4 h-4" />
-                        {t('create.videoSummaryCount', {
-                          count: videoTotalCount,
-                        })}
-                      </span>
-                      <span className="badge badge-primary badge-soft badge-lg gap-1">
-                        <Clock className="w-4 h-4" />
-                        {videoTotalMinutes < 60
-                          ? t('create.videoSummaryMinutes', {
-                              minutes: videoTotalMinutes,
-                            })
-                          : t('create.videoSummaryTime', {
-                              hours: Math.floor(videoTotalMinutes / 60),
-                              minutes: videoTotalMinutes % 60,
-                            })}
-                      </span>
-                    </div>
-                  ) : null}
-                  <div className="card-actions justify-center mt-4">
-                    <button
-                      className="btn btn-primary btn-lg w-full"
-                      type="submit"
-                      disabled={isLogCreating || isBatchLogging}
-                    >
-                      {isLogCreating || isBatchLogging ? (
-                        <Spinner size="md" />
-                      ) : (
-                        <CircleCheck className="w-6 h-6" />
+                      {logData.mediaId && (
+                        <MediaStats
+                          mediaId={logData.mediaId}
+                          mediaType={logData.type}
+                          mediaName={logData.mediaName}
+                        />
                       )}
-                      {isLogCreating || isBatchLogging
-                        ? t('create.submitting')
-                        : hasVideoQueue
-                          ? t('create.submitVideos', {
-                              count: videoTotalCount,
-                            })
-                          : t('create.submit')}
-                    </button>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </aside>
+              </>
             )}
+            </div>
+
+            <div className="native-log-submit sticky bottom-4 z-30 surface-raised">
+              <div className="flex items-center gap-3 px-4 py-3">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={handleCancel}
+                >
+                  {tCommon('cancel')}
+                </button>
+                <span className="hidden min-w-0 flex-1 truncate text-right text-sm text-base-content/70 sm:block">
+                  {logData.type &&
+                    [
+                      selectedTypeOption?.label,
+                      summaryMinutes > 0 ? formatMinutes(summaryMinutes) : null,
+                      estimatedXp
+                        ? t('create.xpGain', {
+                            xp: estimatedXp.toLocaleString(i18n.language),
+                          })
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                </span>
+                <button
+                  className="btn btn-primary ml-auto sm:ml-0"
+                  type="submit"
+                  disabled={isLogCreating || isBatchLogging}
+                >
+                  {isLogCreating || isBatchLogging ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <CircleCheck className="w-5 h-5" />
+                  )}
+                  {isLogCreating || isBatchLogging
+                    ? t('create.submitting')
+                    : hasVideoQueue
+                      ? t('create.submitVideos', {
+                          count: videoTotalCount,
+                        })
+                      : t('create.submit')}
+                </button>
+              </div>
+            </div>
           </form>
         </div>
 
@@ -2186,7 +2389,7 @@ function LogScreen() {
         />
 
         {isBatchLogging && batchProgress && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] surface-raised border border-base-content/20 px-6 py-4 flex items-center gap-4 min-w-72">
+          <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] surface-raised border border-base-content/20 px-6 py-4 flex items-center gap-4 min-w-72">
             <Spinner size="sm" className="text-primary" />
             <div className="flex-1">
               <p className="text-sm font-semibold">

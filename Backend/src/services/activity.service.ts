@@ -1278,6 +1278,8 @@ export async function deleteSocialDataForUser(
   await deletePostsForUser(userId);
   const { deleteVnRouteDataForUser } = await import('./vnRoutes.service.js');
   await deleteVnRouteDataForUser(userId);
+  const { deleteVnGuideDataForUser } = await import('./vnGuides.service.js');
+  await deleteVnGuideDataForUser(userId);
 }
 
 export async function syncImmersionActivityVisibility(

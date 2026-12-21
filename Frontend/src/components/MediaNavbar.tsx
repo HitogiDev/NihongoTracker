@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useVnGuideList } from '../hooks/useVnGuides';
 import { IMediaDocument } from '../types';
 
 function MediaNavbar({
@@ -12,11 +13,13 @@ function MediaNavbar({
   username: string | undefined;
 }) {
   const { t } = useTranslation('media');
+  const { data: guideList } = useVnGuideList(mediaType === 'vn' ? mediaId : undefined);
+  const hasGuides = Boolean(guideList?.guides.length);
   const searchParams = new URLSearchParams(window.location.search);
   const clubId = searchParams.get('clubId');
   const clubMediaId = searchParams.get('clubMediaId');
 
-  const buildPath = (section?: 'reviews' | 'social' | 'characters') => {
+  const buildPath = (section?: 'reviews' | 'social' | 'characters' | 'guide') => {
     const pathname = username
       ? `/${mediaType}/${mediaId}/${username}${section ? `/${section}` : ''}`
       : `/${mediaType}/${mediaId}${section ? `/${section}` : ''}`;
@@ -71,6 +74,16 @@ function MediaNavbar({
                 className={({ isActive }) => (isActive ? activeTabClass : '')}
               >
                 {t('navbar.characters')}
+              </NavLink>
+            </li>
+          )}
+          {hasGuides && (
+            <li>
+              <NavLink
+                to={buildPath('guide')}
+                className={({ isActive }) => (isActive ? activeTabClass : '')}
+              >
+                {t('navbar.guide')}
               </NavLink>
             </li>
           )}

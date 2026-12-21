@@ -12,6 +12,7 @@ import {
   Calculator,
   List,
   ShieldUser,
+  Flag,
   House,
   Star,
   Menu,
@@ -115,6 +116,8 @@ function Header() {
   const isAdmin = Array.isArray(user?.roles)
     ? (user?.roles as string[]).includes('admin')
     : user?.roles === 'admin';
+  // Admins open the queue from the admin panel.
+  const showReports = !isAdmin && Boolean(user?.roles?.includes('mod'));
   const { mutate, isPending } = useMutation({
     mutationFn: logoutUserFn,
     onSuccess: (data: logoutResponseType) => {
@@ -252,6 +255,17 @@ function Header() {
                 className="menu min-h-0 w-full flex-1 overflow-y-auto p-4"
                 onClick={closeNavigationOnLinkClick}
               >
+                {showReports && (
+                  <li>
+                    <Link
+                      to="/reports"
+                      className="rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-all duration-200 whitespace-nowrap"
+                    >
+                      <Flag className="w-4 h-4" />
+                      {t('titles.reports')}
+                    </Link>
+                  </li>
+                )}
                 {isAdmin && (
                   <>
                     <li>
@@ -657,6 +671,17 @@ function Header() {
                     (document.activeElement as HTMLElement | null)?.blur()
                   }
                 >
+                  {showReports && (
+                    <li>
+                      <Link
+                        to="/reports"
+                        className="rounded-lg font-medium hover:bg-primary/10 hover:text-primary transition-all duration-200 whitespace-nowrap"
+                      >
+                        <Flag className="w-4 h-4" />
+                        {t('titles.reports')}
+                      </Link>
+                    </li>
+                  )}
                   {isAdmin && (
                     <li>
                       <Link

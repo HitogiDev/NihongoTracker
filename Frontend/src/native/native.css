@@ -22,6 +22,11 @@ html[data-native-app="true"] body {
   margin: 0;
   background: var(--color-base-200);
 }
+/* Android WebViews redraw backdrop blur on each frame of animated banners and scrolls. */
+html[data-native-app="true"] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 .native-shell {
   min-height: 100dvh;
   display: flex;
@@ -295,6 +300,36 @@ html[data-native-app="true"] .native-profile-actions > * {
   flex: 1 1 0;
   min-width: 0;
 }
+html[data-native-app="true"] .native-profile-actions > .native-profile-report {
+  flex: 0 0 auto;
+}
+/* Stack the icon over the label so long labels such as Recommendations fit. */
+html[data-native-app="true"] .native-profile-actions {
+  align-items: stretch;
+}
+html[data-native-app="true"] .native-profile-actions > .btn:not(.native-profile-report) {
+  flex-direction: column;
+  gap: 0.25rem;
+  height: auto;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.125rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+html[data-native-app="true"] .native-profile-actions > .native-profile-report {
+  height: auto;
+}
+html[data-native-app="true"] .native-profile-action-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-native-app="true"] .native-profile-actions > .native-profile-share {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--color-base-100) 95%, transparent);
+  color: var(--color-base-content);
+}
 html[data-native-app="true"] .native-profile-identity .w-24 {
   width: 4rem;
   height: 4rem;
@@ -361,19 +396,14 @@ html[data-native-app="true"] .native-log-submit {
   right: var(--native-safe-right);
   z-index: 30;
   border-radius: 0;
-  border-top: 1px solid var(--color-base-300);
+  border-width: 1px 0 0;
+  border-top-color: var(--color-base-300);
+  box-shadow: none;
   background: var(--color-base-100);
   padding-bottom: var(--native-safe-bottom);
 }
-html[data-native-app="true"] .native-log-submit :is(h2, p) {
-  display: none;
-}
-html[data-native-app="true"] .native-log-submit .card-body {
-  padding: 0.75rem 1rem;
-}
-html[data-native-app="true"] .native-log-submit .card-actions {
-  width: 100%;
-  margin: 0;
+html[data-native-app="true"] .native-log-submit .btn-primary {
+  flex: 1 1 auto;
 }
 html[data-native-app="true"][data-native-keyboard="true"] .native-log-submit {
   padding-bottom: 0;

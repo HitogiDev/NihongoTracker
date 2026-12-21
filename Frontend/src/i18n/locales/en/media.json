@@ -662,7 +662,35 @@
     "overview": "Overview",
     "reviews": "Reviews",
     "social": "Social",
-    "characters": "Characters"
+    "characters": "Characters",
+    "guide": "Guide"
+  },
+  "guide": {
+    "title": "Guide",
+    "empty": "This visual novel has no guide available.",
+    "choose": "Choose a guide",
+    "source": "Guide from",
+    "original": "Original guide",
+    "summary": "Routes: {{routes}} · Choices: {{choices}} · Endings: {{endings}}",
+    "partial": "Partial",
+    "hiddenGuide": "Hidden",
+    "hiddenRoute": "Route {{number}} (spoiler)",
+    "startFrom": "Start from {{save}}",
+    "progress": "Route progress",
+    "routeDone": "You checked every step of this route.",
+    "reset": "Reset progress",
+    "resetConfirm": "Uncheck every step of this guide? You cannot undo this.",
+    "signIn": "Sign in",
+    "signInToTrack": "Sign in to track your progress in this guide.",
+    "adultWarning": "This guide can have sexually explicit text.",
+    "showAdult": "Show guide",
+    "steps": {
+      "save": "Save",
+      "load": "Load",
+      "scene": "Scene",
+      "optional": "Optional",
+      "alternative": "Alternative"
+    }
   },
   "screenshots": {
     "title": "Screenshots",
@@ -718,10 +746,13 @@
       "label": "Route (optional)",
       "none": "No route",
       "other": "Other…",
-      "characterRoute": "{{name}} (new route)"
+      "characterRoute": "{{name}} (new route)",
+      "ending": "Ending (optional)",
+      "noEnding": "No ending"
     },
     "charStats_one": "About {{chars}} characters (from {{count}} reader)",
-    "charStats_other": "About {{chars}} characters (from {{count}} readers)"
+    "charStats_other": "About {{chars}} characters (from {{count}} readers)",
+    "myChars": "You read {{chars}} characters"
   },
   "characters": {
     "title": "Characters",

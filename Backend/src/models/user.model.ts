@@ -26,6 +26,7 @@ import { calculateXp } from '../services/calculateLevel.js';
 import { getCustomizationDowngrade } from '../services/customization.js';
 import Tag from './tag.model.js';
 import Follow from './follow.model.js';
+import Report from './report.model.js';
 
 const FAVORITE_MEDIA_TYPES = [
   'anime',
@@ -457,6 +458,9 @@ UserSchema.post(
         $or: [{ follower: user._id }, { following: user._id }],
       }),
       deleteSocialDataForUser(user._id),
+      Report.deleteMany({ reportedUser: user._id }),
+      // Keep the reports that the user sent, without the link to the account.
+      Report.updateMany({ reporter: user._id }, { $set: { reporter: null } }),
     ]);
   }
 );

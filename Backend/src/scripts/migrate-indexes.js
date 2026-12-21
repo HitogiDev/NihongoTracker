@@ -310,6 +310,58 @@ const MIGRATIONS = [
     ],
   },
   {
+    collection: 'vnguides',
+    indexes: [
+      {
+        key: { guideId: 1 },
+        name: 'guideId_1',
+        description: 'One document per guide, to import without duplicates',
+        unique: true,
+      },
+      {
+        key: { mediaId: 1 },
+        name: 'mediaId_1',
+        description: 'Guides of a visual novel',
+      },
+    ],
+  },
+  {
+    collection: 'vnguideprogresses',
+    indexes: [
+      {
+        key: { user: 1, guideId: 1 },
+        name: 'user_1_guideId_1',
+        description: 'One progress document per user and guide',
+        unique: true,
+      },
+      {
+        key: { user: 1, mediaId: 1 },
+        name: 'user_1_mediaId_1',
+        description: 'Guide progress of a user in a visual novel',
+      },
+    ],
+  },
+  {
+    collection: 'reports',
+    indexes: [
+      {
+        key: { status: 1, createdAt: -1 },
+        name: 'status_1_createdAt_-1',
+        description: 'Moderation queue by status, newest first',
+      },
+      {
+        key: { reporter: 1, status: 1 },
+        name: 'reporter_1_status_1',
+        description: 'Open reports of a reporter',
+      },
+      {
+        key: { reportedUser: 1, status: 1 },
+        name: 'reportedUser_1_status_1',
+        description: 'Reports about a user',
+      },
+    ],
+  },
+  {
     collection: 'vnroutevotes',
     indexes: [
       {
@@ -500,6 +552,12 @@ const MIGRATIONS = [
         name: 'vnRoute_1_user_1',
         description: 'Logs of a VN route, to estimate route length',
         partialFilterExpression: { vnRoute: { $type: 'objectId' } },
+      },
+      {
+        key: { vnEnding: 1, user: 1 },
+        name: 'vnEnding_1_user_1',
+        description: 'Logs of a VN ending, to estimate ending length',
+        partialFilterExpression: { vnEnding: { $type: 'objectId' } },
       },
       {
         key: { user: 1, anilistActivityId: 1 },

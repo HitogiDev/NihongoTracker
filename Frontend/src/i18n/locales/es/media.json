@@ -413,7 +413,35 @@
     "overview": "Resumen",
     "reviews": "Reseñas",
     "social": "Social",
-    "characters": "Personajes"
+    "characters": "Personajes",
+    "guide": "Guía"
+  },
+  "guide": {
+    "title": "Guía",
+    "empty": "Esta novela visual no tiene ninguna guía disponible.",
+    "choose": "Elegir guía",
+    "source": "Guía de",
+    "original": "Guía original",
+    "summary": "Rutas: {{routes}} · Elecciones: {{choices}} · Finales: {{endings}}",
+    "partial": "Parcial",
+    "hiddenGuide": "Oculta",
+    "hiddenRoute": "Ruta {{number}} (spoiler)",
+    "startFrom": "Empieza desde {{save}}",
+    "progress": "Progreso de la ruta",
+    "routeDone": "Marcaste todos los pasos de esta ruta.",
+    "reset": "Reiniciar progreso",
+    "resetConfirm": "¿Desmarcar todos los pasos de esta guía? No se puede deshacer.",
+    "signIn": "Iniciar sesión",
+    "signInToTrack": "Inicia sesión para guardar tu progreso en esta guía.",
+    "adultWarning": "Esta guía puede tener texto sexual explícito.",
+    "showAdult": "Mostrar guía",
+    "steps": {
+      "save": "Guardar",
+      "load": "Cargar",
+      "scene": "Escena",
+      "optional": "Opcional",
+      "alternative": "Alternativa"
+    }
   },
   "progress": {
     "loading": "Cargando tu progreso...",
@@ -733,10 +761,13 @@
       "label": "Ruta (opcional)",
       "none": "Sin ruta",
       "other": "Otra…",
-      "characterRoute": "{{name}} (ruta nueva)"
+      "characterRoute": "{{name}} (ruta nueva)",
+      "ending": "Final (opcional)",
+      "noEnding": "Sin final"
     },
     "charStats_one": "Unos {{chars}} caracteres (según {{count}} lector)",
-    "charStats_other": "Unos {{chars}} caracteres (según {{count}} lectores)"
+    "charStats_other": "Unos {{chars}} caracteres (según {{count}} lectores)",
+    "myChars": "Leíste {{chars}} caracteres"
   },
   "characters": {
     "title": "Personajes",

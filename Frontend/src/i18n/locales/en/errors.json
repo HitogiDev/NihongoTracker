@@ -210,6 +210,18 @@
     "notFound": "Media request not found",
     "tooManyPending": "You already have {{max}} pending requests. Wait for them to be reviewed before submitting more."
   },
+  "report": {
+    "alreadyOpen": "You already have an open report about this user",
+    "alreadyReviewed": "This report was already reviewed",
+    "detailsRequired": "Describe the problem",
+    "detailsTooLong": "The text must have at most {{max}} characters",
+    "invalidAction": "action must be \"resolve\" or \"dismiss\"",
+    "invalidChange": "A suggested edit is not valid: {{field}}",
+    "invalidReason": "Select a valid reason",
+    "notFound": "Report not found",
+    "self": "You cannot report yourself",
+    "tooManyOpen": "You already have {{max}} open reports. Wait for their review before you send more."
+  },
   "patreon": {
     "badgeColorTierRequired": "Custom badge colors are only available for Consumer tier supporters",
     "badgeTextNotAllowed": "Custom badge text contains language that is not allowed",
@@ -394,7 +406,14 @@
     "invalidKind": "Choose an ending type",
     "exists": "This ending already exists",
     "tooMany": "This visual novel already has {{max}} endings",
-    "forbidden": "You cannot change this ending"
+    "forbidden": "You cannot change this ending",
+    "invalidForLog": "This ending does not belong to the route or visual novel of the log"
+  },
+  "vnGuide": {
+    "mediaNotFound": "Visual novel not found",
+    "notFound": "Guide not found",
+    "adultHidden": "Your settings hide adult content",
+    "invalidSteps": "Some steps of this guide changed. Reload the page and try again."
   },
   "vndbImport": {
     "invalidUser": "Enter a VNDB username, user ID, or profile link",

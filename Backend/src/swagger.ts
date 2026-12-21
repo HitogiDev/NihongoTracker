@@ -39,6 +39,7 @@ const swaggerDocument = {
       name: 'VN Routes',
       description: 'Characters of visual novels and community routes, voted like VNDB tags',
     },
+    { name: 'VN Guides', description: 'Walkthrough guides of visual novels and the progress of each user' },
     { name: 'Tags', description: 'User tag management' },
     { name: 'Changelogs', description: 'Application changelogs' },
     { name: 'Notifications', description: 'User notifications' },
@@ -3455,6 +3456,69 @@ const swaggerDocument = {
           404: { description: 'Visual novel not found' },
           409: { description: 'The route already exists' },
         },
+      },
+    },
+    '/vn-guides/media/{mediaId}': {
+      get: {
+        tags: ['VN Guides'],
+        summary: 'Guides of a visual novel, without their steps',
+        description:
+          'Authentication is optional. Signed-in users also get their progress. The list is empty for an adult work when the viewer hides adult content.',
+        parameters: [
+          { name: 'mediaId', in: 'path', required: true, schema: { type: 'string', example: 'v4' } },
+        ],
+        responses: {
+          200: { description: 'Source, quality, summary, route names, and progress of each guide' },
+          404: { description: 'Visual novel not found' },
+        },
+      },
+    },
+    '/vn-guides/{guideId}': {
+      get: {
+        tags: ['VN Guides'],
+        summary: 'A guide with its routes and steps',
+        description: 'Authentication is optional. Signed-in users also get their checked step IDs.',
+        parameters: [{ name: 'guideId', in: 'path', required: true, schema: { type: 'string', example: 'f2443ae37c853513' } }],
+        responses: {
+          200: { description: 'The guide' },
+          403: { description: 'The viewer hides adult content' },
+          404: { description: 'Guide not found' },
+        },
+      },
+    },
+    '/vn-guides/{guideId}/progress': {
+      patch: {
+        tags: ['VN Guides'],
+        summary: 'Check and uncheck steps',
+        description: 'The change is idempotent. It accepts at most 1000 step IDs.',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [{ name: 'guideId', in: 'path', required: true, schema: { type: 'string', example: 'f2443ae37c853513' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  check: { type: 'array', items: { type: 'string' } },
+                  uncheck: { type: 'array', items: { type: 'string' } },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'All checked step IDs' },
+          400: { description: 'A step does not exist or cannot be checked' },
+          404: { description: 'Guide not found' },
+        },
+      },
+      delete: {
+        tags: ['VN Guides'],
+        summary: 'Reset your progress in a guide',
+        security: [{ cookieAuth: [] }, { apiKeyAuth: [] }],
+        parameters: [{ name: 'guideId', in: 'path', required: true, schema: { type: 'string', example: 'f2443ae37c853513' } }],
+        responses: { 204: { description: 'Progress deleted' } },
       },
     },
     '/vn-routes/{routeId}/vote': {

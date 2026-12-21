@@ -126,7 +126,8 @@
       "follow": "Follow user",
       "unfollow": "Unfollow user",
       "joinClub": "Join club",
-      "leaveClub": "Leave club"
+      "leaveClub": "Leave club",
+      "vnGuideProgress": "Guide progress"
     },
     "units": {
       "episodes": "Episodes",
@@ -236,6 +237,7 @@
     "privacy": "Privacy Policy",
     "ranking": "Ranking",
     "register": "Register",
+    "reports": "Reports",
     "requestMedia": "Request Media",
     "resetPassword": "Reset Password",
     "sections": {

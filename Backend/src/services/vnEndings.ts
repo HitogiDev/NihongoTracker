@@ -228,6 +228,10 @@ export interface IVnEndingView {
   order: number;
   spoiler: number;
   route: string | null;
+  /** Median characters of the users who logged the ending */
+  charStats: { median: number; readers: number } | null;
+  /** Characters that the viewer logged for the ending, private logs included */
+  myChars: number;
 }
 
 export interface IVnEndingGroup {
@@ -269,7 +273,9 @@ export function groupVnEndings(
     kind: VnEndingKind;
     order: number;
     spoiler: number;
-  }[]
+  }[],
+  charStats: ReadonlyMap<string, { median: number; readers: number }> = new Map(),
+  myChars: ReadonlyMap<string, number> = new Map()
 ): IVnEndingsResponse {
   const groups = new Map<string, IVnEndingGroup>();
   for (const ending of endings) {
@@ -287,6 +293,8 @@ export function groupVnEndings(
       order: ending.order,
       spoiler: ending.spoiler,
       route: ending.route ? ending.route.toString() : null,
+      charStats: charStats.get(ending._id.toString()) ?? null,
+      myChars: myChars.get(ending._id.toString()) ?? 0,
     });
   }
 

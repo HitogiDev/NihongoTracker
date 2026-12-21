@@ -109,6 +109,7 @@ const WrappedScreen = lazy(() => import('./screens/WrappedScreen.tsx'));
 const TextHooker = lazy(() => import('./screens/HookerScreen.tsx'));
 const MediaSocial = lazy(() => import('./screens/MediaSocial.tsx'));
 const MediaCharacters = lazy(() => import('./screens/MediaCharacters.tsx'));
+const MediaGuide = lazy(() => import('./screens/MediaGuide.tsx'));
 const MediaReviews = lazy(() => import('./screens/MediaReviews.tsx'));
 const MediaWriteReview = lazy(() => import('./screens/MediaWriteReview.tsx'));
 const ReviewDetailScreen = lazy(
@@ -156,6 +157,7 @@ const AchievementsScreen = lazy(
 const MediaRequestScreen = lazy(
   () => import('./screens/MediaRequestScreen.tsx'),
 );
+const ReportsScreen = lazy(() => import('./screens/ReportsScreen.tsx'));
 const BrowseScreen = lazy(() => import('./screens/BrowseScreen.tsx'));
 const ListsDiscoverScreen = lazy(
   () => import('./screens/ListsDiscoverScreen.tsx'),
@@ -254,6 +256,7 @@ const router = createBrowserRouter(
           <Route path="duels" element={<DuelsScreen />} />
           <Route path="settings" element={<SettingsScreen />} />
           <Route path="media-request" element={<MediaRequestScreen />} />
+          <Route path="reports" element={<ReportsScreen />} />
           <Route path="achievements" element={<AchievementsScreen />} />
           <Route
             path=":mediaType/:mediaId/texthooker"
@@ -267,6 +270,7 @@ const router = createBrowserRouter(
           <Route path="reviews/write" element={<MediaWriteReview />} />
           <Route path="social" element={<MediaSocial />} />
           <Route path="characters" element={<MediaCharacters />} />
+          <Route path="guide" element={<MediaGuide />} />
         </Route>
         <Route path="404" element={<NotFound />} />
         <Route path="*" element={<NotFound />} />

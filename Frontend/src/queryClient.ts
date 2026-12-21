@@ -18,7 +18,13 @@ const queryClient = new QueryClient({
   defaultOptions: isNativeApp()
     ? {
         // gcTime must cover the persisted cache lifetime, or restored screens are discarded.
-        queries: { networkMode: 'always', retry: 0, gcTime: 24 * 60 * 60 * 1000 },
+        // A tab switch remounts its screen. Fresh data within 30 seconds skips the refetch and the extra render.
+        queries: {
+          networkMode: 'always',
+          retry: 0,
+          gcTime: 24 * 60 * 60 * 1000,
+          staleTime: 30 * 1000,
+        },
         mutations: { networkMode: 'always' },
       }
     : undefined,

@@ -7,10 +7,11 @@ import { calculateEditedLogXp } from '../middlewares/calculateXp.js';
 import { recalculateUserXpFromLogs } from './updateStats.js';
 import { recalculateStreaksForUser } from './streaks.js';
 import { evaluateAutoCompleteForUserMedia } from './autoComplete.js';
+import { resolveLogVnEnding, resolveLogVnRoute } from './vnRoutes.service.js';
 
 const editableFields = [
   'description', 'type', 'date', 'time', 'episodes', 'volume',
-  'pages', 'chars', 'tags',
+  'pages', 'chars', 'tags', 'vnRoute', 'vnEnding',
 ] as const;
 
 const logTypes: ReadonlySet<string> = new Set([
@@ -19,9 +20,21 @@ const logTypes: ReadonlySet<string> = new Set([
 ]);
 
 type BulkEditField = (typeof editableFields)[number];
-type BulkEditPatch = Partial<Pick<ILog, BulkEditField>>;
+type BulkEditPatch = Partial<Pick<ILog, Exclude<BulkEditField, 'vnRoute' | 'vnEnding'>>>;
+/** Route and ending IDs. Undefined keeps the value, and null clears it. */
+type BulkVnPatch = { vnRoute?: string | null; vnEnding?: string | null };
 
-function parseUpdates(value: unknown): BulkEditPatch {
+function parseOptionalId(raw: Record<string, unknown>, field: keyof BulkVnPatch): string | null | undefined {
+  if (!(field in raw)) return undefined;
+  const value = raw[field];
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || !Types.ObjectId.isValid(value)) {
+    throw apiError('common.validationError', 400, `Invalid ${field}`);
+  }
+  return value;
+}
+
+function parseUpdates(value: unknown): { patch: BulkEditPatch; vn: BulkVnPatch } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw apiError('common.validationError', 400, 'updates must be an object');
   }
@@ -74,7 +87,37 @@ function parseUpdates(value: unknown): BulkEditPatch {
     }
     patch.tags = raw.tags.map((tag: string) => new Types.ObjectId(tag));
   }
-  return patch;
+  return {
+    patch,
+    vn: { vnRoute: parseOptionalId(raw, 'vnRoute'), vnEnding: parseOptionalId(raw, 'vnEnding') },
+  };
+}
+
+/**
+ * Apply the route and ending of a bulk edit to one log, after the other fields.
+ * Each log must accept the route and ending, so a selection of mixed VNs fails as a whole.
+ */
+async function applyVnPatch(log: ILog, vn: BulkVnPatch): Promise<void> {
+  if (log.type !== 'vn' && vn.vnRoute == null && vn.vnEnding == null) {
+    log.vnRoute = null;
+    log.vnEnding = null;
+    return;
+  }
+  if (vn.vnRoute !== undefined) {
+    log.vnRoute = await resolveLogVnRoute(vn.vnRoute, log.type, log.mediaId);
+  }
+  if (vn.vnEnding !== undefined) {
+    const resolved = await resolveLogVnEnding(vn.vnEnding, log.type, log.mediaId, log.vnRoute);
+    log.vnEnding = resolved.ending;
+    log.vnRoute = resolved.route;
+  } else if (vn.vnRoute !== undefined && log.vnEnding) {
+    // Keep the ending only while it still matches the new route.
+    const resolved = log.vnRoute
+      ? await resolveLogVnEnding(String(log.vnEnding), log.type, log.mediaId, log.vnRoute)
+        .catch(() => null)
+      : null;
+    log.vnEnding = resolved?.ending ?? null;
+  }
 }
 
 /** Prevalidate the whole selection before writing any log. */
@@ -88,7 +131,7 @@ export async function bulkEditLogs(
     throw apiError('log.idsRequired', 400, 'ids must be a non-empty array of log IDs');
   }
   const ids = [...new Set(idsValue as string[])];
-  const patch = parseUpdates(updatesValue);
+  const { patch, vn } = parseUpdates(updatesValue);
   const logs = await Log.find({
     _id: { $in: ids },
     ...(ownerId ? { user: ownerId } : {}),
@@ -112,6 +155,7 @@ export async function bulkEditLogs(
     }
     const calculated = await calculateEditedLogXp(log, patch, owner);
     log.set({ ...patch, ...calculated });
+    await applyVnPatch(log, vn);
     await log.validate();
   }
 

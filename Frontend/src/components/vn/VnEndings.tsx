@@ -80,11 +80,11 @@ export function VnEndingList({
   /** Set for moderators */
   onDelete?: (ending: IVnEnding) => void;
 }) {
-  const { t } = useTranslation('media');
+  const { t, i18n } = useTranslation('media');
   return (
     <ul className="flex flex-col gap-2">
       {endings.map((ending) => (
-        <li key={ending._id} className="flex items-center gap-2 text-sm">
+        <li key={ending._id} className="flex flex-wrap items-center gap-2 text-sm">
           <span className={`${KIND_BADGE[ending.kind]} w-16 shrink-0 justify-center`}>
             {t(`endings.kinds.${ending.kind}`)}
           </span>
@@ -93,6 +93,19 @@ export function VnEndingList({
           >
             {ending.name}
           </span>
+          {ending.charStats && (
+            <span className="text-xs text-base-content/70">
+              {t('routes.charStats', {
+                chars: ending.charStats.median.toLocaleString(i18n.language),
+                count: ending.charStats.readers,
+              })}
+            </span>
+          )}
+          {ending.myChars > 0 && (
+            <span className="text-xs text-base-content/70">
+              {t('routes.myChars', { chars: ending.myChars.toLocaleString(i18n.language) })}
+            </span>
+          )}
           {onDelete && (
             <Button
               size="xs"

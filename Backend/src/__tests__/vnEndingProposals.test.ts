@@ -5,6 +5,7 @@ import {
   createVnEnding,
   deleteVnEnding,
   listVnEndings,
+  resolveLogVnEnding,
 } from '../services/vnRoutes.service.js';
 import { IUser, userRoles } from '../types.js';
 
@@ -53,6 +54,15 @@ vi.mock('../models/vnEnding.model.js', () => ({
 }));
 vi.mock('../models/user.model.js', () => ({
   default: { find: mocks.userFind },
+}));
+vi.mock('../models/log.model.js', () => ({
+  default: {
+    aggregate: vi.fn().mockResolvedValue([]),
+    updateMany: vi.fn().mockResolvedValue({}),
+  },
+}));
+vi.mock('../models/vnRouteCompletion.model.js', () => ({
+  default: { find: () => ({ select: () => ({ lean: () => Promise.resolve([]) }) }) },
 }));
 vi.mock('../services/meilisearch/meiliClient.js', () => ({ default: {} }));
 
@@ -220,5 +230,48 @@ describe('VN ending proposals', () => {
     const moderator = await listVnEndings('v94', user([userRoles.mod]));
     expect(moderator.canModerate).toBe(true);
     expect(moderator.pending?.map((ending) => ending.name)).toEqual(['B', 'C']);
+  });
+});
+
+describe('resolveLogVnEnding', () => {
+  const routeId = new Types.ObjectId();
+  const endingId = new Types.ObjectId();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('gives a log without a route the route of the ending', async () => {
+    mocks.endingFindOne.mockReturnValue(chain({ _id: endingId, route: routeId }));
+    await expect(resolveLogVnEnding(String(endingId), 'vn', 'v94', null)).resolves.toEqual({
+      ending: endingId,
+      route: routeId,
+    });
+    expect(mocks.endingFindOne).toHaveBeenCalledWith({
+      _id: String(endingId),
+      mediaId: 'v94',
+      status: { $ne: 'pending' },
+    });
+  });
+
+  it('rejects an ending of another route', async () => {
+    mocks.endingFindOne.mockReturnValue(chain({ _id: endingId, route: routeId }));
+    await expect(
+      resolveLogVnEnding(String(endingId), 'vn', 'v94', new Types.ObjectId())
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it('rejects an ending on a log that is not a VN log', async () => {
+    await expect(
+      resolveLogVnEnding(String(endingId), 'anime', 'v94', null)
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect(mocks.endingFindOne).not.toHaveBeenCalled();
+  });
+
+  it('clears the ending and keeps the route for an empty value', async () => {
+    await expect(resolveLogVnEnding(null, 'vn', 'v94', routeId)).resolves.toEqual({
+      ending: null,
+      route: routeId,
+    });
   });
 });

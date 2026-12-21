@@ -1557,8 +1557,8 @@ function ProfileScreen() {
               <>
                 {canBulkEditLogs && (
                   <BulkLogToolbar
-                    shownIds={displayedLogs.map((log) => log._id)}
-                    loadAllIds={async () => {
+                    shownLogs={displayedLogs}
+                    loadAllLogs={async () => {
                       const all = await getUserLogsFn(username as string, {
                         limit: 0,
                         page: 1,
@@ -1569,8 +1569,7 @@ function ProfileScreen() {
                         sortBy: backendSortBy,
                         sortDirection: backendSortDirection,
                       });
-                      return all.filter((log) => showUnknownDates || !log.unknownDate)
-                        .map((log) => log._id);
+                      return all.filter((log) => showUnknownDates || !log.unknownDate);
                     }}
                     selectedIds={selectedLogIds}
                     setSelectedIds={setSelectedLogIds}

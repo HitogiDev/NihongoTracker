@@ -9,6 +9,7 @@ import ShareStatsModal from './ShareStatsModal';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
 import {
+  Flag,
   Handshake,
   Heart,
   Inbox,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { getDuelHeadToHeadFn } from '../api/duelsApi';
 import CreateDuelModal from './duels/CreateDuelModal';
+import ReportUserModal from './reports/ReportUserModal';
 import {
   followUserFn,
   getUserFn,
@@ -147,6 +149,8 @@ export default function ProfileHeader() {
   );
   const isOwnProfile = currentUser?.username === user?.username;
   const [duelOpen, setDuelOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const { t: tReports } = useTranslation('reports');
   const { t: tDuels } = useTranslation('duels');
   const headToHeadQuery = useQuery({
     queryKey: ['duels', 'h2h', user?.username],
@@ -312,7 +316,7 @@ export default function ProfileHeader() {
                   className="btn btn-sm gap-2 bg-base-100/95 text-base-content shadow-sm backdrop-blur-sm hover:bg-base-100"
                 >
                   <Swords className="h-4 w-4" />
-                  {tDuels('page.title')}
+                  <span className="native-profile-action-label">{tDuels('page.title')}</span>
                 </Link>
               )}
               {currentUser && !isOwnProfile && user && (
@@ -322,7 +326,7 @@ export default function ProfileHeader() {
                   className="btn btn-sm gap-2 bg-base-100/95 text-base-content shadow-sm backdrop-blur-sm hover:bg-base-100"
                 >
                   <Swords className="h-4 w-4" />
-                  {tDuels('modal.challengeButton')}
+                  <span className="native-profile-action-label">{tDuels('modal.challengeButton')}</span>
                 </button>
               )}
               {currentUser && isOwnProfile && (
@@ -331,7 +335,7 @@ export default function ProfileHeader() {
                   className="btn btn-sm gap-2 bg-base-100/95 text-base-content shadow-sm backdrop-blur-sm hover:bg-base-100"
                 >
                   <Inbox className="h-4 w-4" />
-                  {t('social.recommendations')}
+                  <span className="native-profile-action-label">{t('social.recommendations')}</span>
                 </Link>
               )}
               {currentUser && !isOwnProfile && user && (
@@ -356,22 +360,35 @@ export default function ProfileHeader() {
                   ) : (
                     <UserRoundPlus className="h-4 w-4" />
                   )}
-                  {user.social?.isFollowing
-                    ? user.social.mutualFollow
-                      ? t('social.friends')
-                      : t('social.followingLabel')
-                    : t('social.follow')}
+                  <span className="native-profile-action-label">
+                    {user.social?.isFollowing
+                      ? user.social.mutualFollow
+                        ? t('social.friends')
+                        : t('social.followingLabel')
+                      : t('social.follow')}
+                  </span>
+                </button>
+              )}
+              {currentUser && !isOwnProfile && user && (
+                <button
+                  type="button"
+                  onClick={() => setReportOpen(true)}
+                  className="native-profile-report btn btn-sm btn-square bg-base-100/95 text-base-content shadow-sm backdrop-blur-sm hover:bg-base-100"
+                  aria-label={tReports('user.action')}
+                  title={tReports('user.action')}
+                >
+                  <Flag className="h-4 w-4" />
                 </button>
               )}
               {currentUser && isOwnProfile && user?.socialAccess?.statistics !== false && (
                 <button
                   type="button"
                   onClick={() => setShareOpen(true)}
-                  className="btn btn-sm gap-2 bg-black/30 hover:bg-black/50 border-white/20 text-white backdrop-blur-sm"
+                  className="native-profile-share btn btn-sm gap-2 bg-black/30 hover:bg-black/50 border-white/20 text-white backdrop-blur-sm"
                   title={t('header.shareStatsTitle')}
                 >
                   <Share2 className="h-4 w-4" />
-                  {t('header.shareStats')}
+                  <span className="native-profile-action-label">{t('header.shareStats')}</span>
                 </button>
               )}
             </div>
@@ -383,6 +400,15 @@ export default function ProfileHeader() {
           open={duelOpen}
           onClose={() => setDuelOpen(false)}
           opponent={{ username: user.username, avatar: user.avatar }}
+        />
+      )}
+      {currentUser && !isOwnProfile && user && (
+        <ReportUserModal
+          key={user.username}
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          username={user.username}
+          displayName={displayNameOf(user)}
         />
       )}
       {username && (

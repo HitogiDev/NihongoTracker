@@ -1,0 +1,104 @@
+{
+  "form": {
+    "reason": "Motivo",
+    "reasonRequired": "Selecciona un motivo",
+    "details": "Detalles",
+    "detailsRequired": "Describe el problema",
+    "submit": "Enviar reporte",
+    "sent": "Reporte enviado. ¡Gracias!"
+  },
+  "user": {
+    "action": "Reportar usuario",
+    "title": "Reportar a {{name}}",
+    "detailsHint": "Incluye enlaces a las publicaciones, comentarios o logs.",
+    "guidelines": "Normas de la comunidad"
+  },
+  "media": {
+    "action": "Reportar o sugerir edición",
+    "title": "Reportar o sugerir una edición",
+    "suggestEdit": "Sugerir una edición",
+    "chooseField": "Elige un campo",
+    "removeEdit": "Quitar edición: {{field}}",
+    "listHint": "Uno por línea",
+    "detailsHint": "Los enlaces a fuentes oficiales facilitan la revisión.",
+    "emptyReport": "Sugiere una edición o describe el problema",
+    "unchanged": "Este es el valor actual",
+    "invalidUrl": "Introduce un enlace https:// válido",
+    "invalidValue": "Introduce un valor válido"
+  },
+  "reasons": {
+    "harassment": "Acoso o insultos",
+    "hate": "Contenido de odio o discriminatorio",
+    "inappropriate": "Contenido explícito, violento o ilegal",
+    "impersonation": "Suplantación de identidad",
+    "spam": "Spam o enlaces maliciosos",
+    "falseLogs": "Logs falsos o manipulación de la clasificación",
+    "incorrectInfo": "Información incorrecta",
+    "missingInfo": "Falta información",
+    "wrongImage": "Imagen incorrecta o ausente",
+    "wrongAdultRating": "Clasificación para adultos incorrecta",
+    "duplicate": "Entrada duplicada",
+    "other": "Otro"
+  },
+  "fields": {
+    "titleNative": "Título original",
+    "titleRomaji": "Título en romaji",
+    "titleEnglish": "Título en inglés",
+    "synonyms": "Títulos alternativos",
+    "contentImage": "Imagen de portada",
+    "coverImage": "Imagen del banner",
+    "descriptionEng": "Descripción (inglés)",
+    "descriptionJpn": "Descripción (japonés)",
+    "descriptionSpa": "Descripción (español)",
+    "genres": "Géneros",
+    "isAdult": "Contenido para adultos (18+)",
+    "episodes": "Episodios",
+    "episodeDuration": "Duración del episodio (min)",
+    "seasons": "Temporadas",
+    "chapters": "Capítulos",
+    "volumes": "Volúmenes",
+    "characters": "Número de caracteres",
+    "runtime": "Duración (min)",
+    "pageCount": "Páginas",
+    "platforms": "Plataformas"
+  },
+  "values": {
+    "true": "Sí",
+    "false": "No"
+  },
+  "queue": {
+    "title": "Reportes",
+    "targets": {
+      "all": "Todos",
+      "user": "Usuarios",
+      "media": "Contenido"
+    },
+    "statuses": {
+      "open": "Abiertos",
+      "resolved": "Resueltos",
+      "dismissed": "Descartados"
+    },
+    "userTarget": "Usuario",
+    "deletedUser": "Usuario eliminado",
+    "empty": "No hay reportes aquí.",
+    "reportedBy": "Reportado por {{name}} el {{date}}",
+    "reviewedBy": "Revisado por {{name}} el {{date}}",
+    "before": "Al reportar",
+    "suggested": "Sugerido",
+    "noValue": "Vacío",
+    "applied": "Aplicada",
+    "applyEdit": "Aplicar edición: {{field}}",
+    "noteToReporter": "Nota para quien reportó",
+    "internalNote": "Nota interna",
+    "moderateUser": "Moderar usuario",
+    "dismiss": "Descartar",
+    "resolve": "Resolver",
+    "applyAndResolve_one": "Aplicar {{count}} edición y resolver",
+    "applyAndResolve_many": "Aplicar {{count}} ediciones y resolver",
+    "applyAndResolve_other": "Aplicar {{count}} ediciones y resolver",
+    "resolved": "Reporte resuelto",
+    "dismissed": "Reporte descartado",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente"
+  }
+}

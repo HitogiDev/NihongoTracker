@@ -28,6 +28,7 @@ import {
   TriangleAlert,
   CalendarClock,
   Timer,
+  Flag,
 } from 'lucide-react';
 import { isMobileApp } from '../utils/nativeRuntime';
 import { useStartSession } from '../native/useStartSession';
@@ -43,6 +44,7 @@ import MediaNavbar from './MediaNavbar';
 import { useDateFormatting } from '../hooks/useDateFormatting';
 import { useTranslation } from 'react-i18next';
 import ForecastModal from './ForecastModal';
+import ReportMediaModal from './reports/ReportMediaModal';
 
 const getMediaTypeIcon = (type: string) => {
   switch (type.toLowerCase()) {
@@ -90,7 +92,7 @@ const STATUS_CONFIG: Record<
 };
 
 export default function MediaHeader() {
-  const { t } = useTranslation(['media', 'common', 'goals']);
+  const { t } = useTranslation(['media', 'common', 'goals', 'reports']);
   const { mediaType, mediaId, username } = useParams<{
     mediaType: IMediaDocument['type'] | undefined;
     mediaId: string;
@@ -115,6 +117,7 @@ export default function MediaHeader() {
   const sessionStarter = useStartSession();
   const { t: at } = useTranslation('android');
   const [addToListOpen, setAddToListOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [forecastModalOpen, setForecastModalOpen] = useState(false);
   const [removeModalOpen, setRemoveModalOpen] = useState(false);
   const [removeWithLogs, setRemoveWithLogs] = useState(false);
@@ -200,7 +203,9 @@ export default function MediaHeader() {
         ? 'Social'
         : pathname.endsWith('/characters')
           ? 'Characters'
-          : 'Overview';
+          : pathname.endsWith('/guide')
+            ? 'Guide'
+            : 'Overview';
 
     document.title = `${mediaTitle} • ${section} • NihongoTracker`;
   }, [
@@ -477,6 +482,14 @@ export default function MediaHeader() {
           open={forecastModalOpen}
           onClose={() => setForecastModalOpen(false)}
           initialMedia={media}
+        />
+      )}
+      {user && media && (
+        <ReportMediaModal
+          key={`${media.type}:${media.contentId}`}
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          media={media}
         />
       )}
       {media?.contentId && media?.type && (
@@ -797,6 +810,16 @@ export default function MediaHeader() {
                         </div>
                       </div>
                     </div>
+                  )}
+                  {user && media && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm w-full"
+                      onClick={() => setReportOpen(true)}
+                    >
+                      <Flag className="w-4 h-4" />
+                      {t('reports:media.action')}
+                    </button>
                   )}
                 </div>
               )}

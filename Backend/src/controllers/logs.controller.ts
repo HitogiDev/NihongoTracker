@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ParamsDictionary } from 'express-serve-static-core';
 import { ObjectId, PipelineStage, Types } from 'mongoose';
 import axios from 'axios';
-import { resolveLogVnRoute } from '../services/vnRoutes.service.js';
+import { resolveLogVnEnding, resolveLogVnRoute } from '../services/vnRoutes.service.js';
 import { MediaBase, Anime, Manga, Reading } from '../models/media.model.js';
 import UserMediaStatus from '../models/userMediaStatus.model.js';
 import {
@@ -308,6 +308,7 @@ export async function getRecentLogs(
           volume: 1,
           mediaId: 1,
           vnRoute: 1,
+          vnEnding: 1,
           manabeId: 1,
           media: 1,
           xp: 1,
@@ -1083,6 +1084,7 @@ export async function getUserLogs(
           type: 1,
           mediaId: 1,
           vnRoute: 1,
+          vnEnding: 1,
           matchDismissed: 1,
           manabeId: 1,
           xp: 1,
@@ -1237,6 +1239,7 @@ export async function getLog(req: Request, res: Response, next: NextFunction) {
           unknownDate: 1,
           mediaId: 1,
           vnRoute: 1,
+          vnEnding: 1,
           manabeId: 1,
           xp: 1,
           xpBreakdown: 1,
@@ -1593,6 +1596,28 @@ export async function updateLog(
       ).catch(() => null);
       log.vnRoute = stillValid;
     }
+    if (req.body.vnEnding !== undefined) {
+      const resolved = await resolveLogVnEnding(
+        req.body.vnEnding,
+        log.type,
+        log.mediaId,
+        log.vnRoute
+      );
+      log.vnEnding = resolved.ending;
+      log.vnRoute = resolved.route;
+    } else if (log.vnEnding) {
+      // A cleared route also clears the ending, so the ending cannot restore the route.
+      const resolved =
+        req.body.vnRoute !== undefined && !log.vnRoute
+          ? null
+          : await resolveLogVnEnding(
+              String(log.vnEnding),
+              log.type,
+              log.mediaId,
+              log.vnRoute
+            ).catch(() => null);
+      log.vnEnding = resolved?.ending ?? null;
+    }
     log.xp = xp !== undefined ? xp : log.xp;
     log.xpBreakdown = req.body.xpBreakdown ?? log.xpBreakdown;
     log.tags = tags !== undefined ? tags : log.tags;
@@ -1904,7 +1929,13 @@ export async function createLog(
     }
 
     const logMediaId = logMedia ? logMedia.contentId : mediaId;
-    const logVnRoute = await resolveLogVnRoute(vnRoute, type, logMediaId);
+    const logVnEnding = await resolveLogVnEnding(
+      req.body.vnEnding,
+      type,
+      logMediaId,
+      await resolveLogVnRoute(vnRoute, type, logMediaId)
+    );
+    const logVnRoute = logVnEnding.route;
 
     const newLog: ILog | null = new Log({
       user,
@@ -1912,6 +1943,7 @@ export async function createLog(
       type,
       mediaId: logMediaId,
       vnRoute: logVnRoute,
+      vnEnding: logVnEnding.ending,
       pages,
       episodes,
       volume,

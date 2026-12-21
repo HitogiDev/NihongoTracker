@@ -16,6 +16,7 @@
     "seed:achievements": "tsx src/scripts/seedAchievements.ts",
     "seed:vn-routes": "tsx src/scripts/seedVnRoutes.ts",
     "seed:vn-endings": "tsx src/scripts/seedVnEndings.ts",
+    "seed:vn-guides": "tsx src/scripts/seedVnGuides.ts",
     "backfill:achievements": "tsx src/scripts/backfillAchievements.ts",
     "backfill:ranks": "tsx src/scripts/backfillRankAchievements.ts",
     "migrate:xp": "tsx src/scripts/recalcXpV3.ts",

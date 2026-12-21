@@ -268,8 +268,8 @@ export default function NativeRecordsScreen() {
       )}
       <div className="space-y-3">
         {logs.length > 0 && <BulkLogToolbar
-          shownIds={logs.filter((log) => !log.offlineStatus).map((log) => log._id)}
-          loadAllIds={async () => {
+          shownLogs={logs.filter((log) => !log.offlineStatus)}
+          loadAllLogs={async () => {
             const all = await getUserLogsFn(user!.username, {
               page: 1,
               limit: 0,
@@ -278,7 +278,7 @@ export default function NativeRecordsScreen() {
               start: filters.start || undefined,
               end: filters.end || undefined,
             });
-            return all.filter((log) => !log.offlineStatus).map((log) => log._id);
+            return all.filter((log) => !log.offlineStatus);
           }}
           selectedIds={selectedIds}
           setSelectedIds={setSelectedIds}

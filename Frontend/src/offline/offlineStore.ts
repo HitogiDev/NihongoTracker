@@ -12,7 +12,7 @@ const QUEUE_EVENT = 'nihongo:offline-queue-change';
  * A cached immersion presence would show an old session as live.
  */
 const UNCACHED_REQUESTS =
-  /\/api\/(?:users\/search|media\/(?:search|multi-search|utils|youtube)|users\/compare|users\/[^/]+\/immersion-presence|anilist|patreon|changelogs\/admin)\b/;
+  /\/api\/(?:users\/search|media\/(?:search|multi-search|utils|youtube)|users\/compare|users\/[^/]+\/immersion-presence|anilist|patreon|reports|changelogs\/admin)\b/;
 
 /** Image URLs are cached only from responses that the app shows offline. */
 const IMAGE_SOURCE_REQUESTS =
@@ -29,7 +29,8 @@ export type OfflineOperationType =
   | 'follow'
   | 'unfollow'
   | 'joinClub'
-  | 'leaveClub';
+  | 'leaveClub'
+  | 'vnGuideProgress';
 
 export interface OfflineOperation {
   id: string;
@@ -87,6 +88,18 @@ export async function readCachedApiResponse(
   );
   if (!cached || Date.now() - cached.storedAt > CACHE_TTL_MS) return null;
   return cached.data;
+}
+
+/** Change a cached response after a synced change, without a new request. */
+export async function updateCachedApiResponse<T>(
+  userId: string,
+  requestKey: string,
+  update: (data: T) => T,
+) {
+  const key = cacheKey(userId, requestKey);
+  const cached = await get<CachedApiResponse>(key, apiCacheStore);
+  if (!cached) return;
+  await set(key, { ...cached, data: update(cached.data as T) }, apiCacheStore);
 }
 
 /** Delete expired responses and keep only the most recent responses. */

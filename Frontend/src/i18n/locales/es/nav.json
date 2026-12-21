@@ -126,7 +126,8 @@
       "follow": "Seguir usuario",
       "unfollow": "Dejar de seguir",
       "joinClub": "Entrar al club",
-      "leaveClub": "Salir del club"
+      "leaveClub": "Salir del club",
+      "vnGuideProgress": "Progreso de guía"
     },
     "units": {
       "episodes": "Episodios",
@@ -236,6 +237,7 @@
     "privacy": "Política de privacidad",
     "ranking": "Clasificación",
     "register": "Crear cuenta",
+    "reports": "Reportes",
     "requestMedia": "Solicitar contenido",
     "resetPassword": "Restablecer contraseña",
     "sections": {

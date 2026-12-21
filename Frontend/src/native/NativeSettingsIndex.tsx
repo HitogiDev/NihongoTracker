@@ -103,6 +103,11 @@ export default function NativeSettingsIndex() {
           {t("titles.admin")}
         </Link>
       )}
+      {user?.roles?.includes("mod") && !user.roles.includes("admin") && (
+        <Link to="/reports" className="btn w-full">
+          {t("titles.reports")}
+        </Link>
+      )}
       {mutation.error && (
         <p className="text-error text-sm" role="alert">
           {getApiErrorMessage(mutation.error)}

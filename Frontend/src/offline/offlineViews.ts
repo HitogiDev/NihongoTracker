@@ -5,6 +5,7 @@ import type {
   ILogsParams,
   IUser,
   ISocialSummary,
+  IVnGuide,
 } from '../types';
 import { useUserDataStore } from '../store/userData';
 import { isNativeApp } from '../utils/nativeRuntime';
@@ -137,6 +138,24 @@ export function followingSummary(
       current.followerCount + Number(following) - Number(current.isFollowing),
     ),
   };
+}
+
+/** Add the queued progress changes to a guide response. */
+export async function overlayVnGuide(guide: IVnGuide): Promise<IVnGuide> {
+  const current = useUserDataStore.getState().user;
+  if (!isNativeApp() || !current || !guide.checked) return guide;
+  let checked = new Set(guide.checked);
+  for (const { type, status, payload } of await getOfflineOperations(current._id)) {
+    if (type !== 'vnGuideProgress' || status === 'failed') continue;
+    if (payload.guideId !== guide.guideId) continue;
+    if (payload.reset) {
+      checked = new Set();
+      continue;
+    }
+    (payload.check as string[]).forEach((id) => checked.add(id));
+    (payload.uncheck as string[]).forEach((id) => checked.delete(id));
+  }
+  return { ...guide, checked: [...checked] };
 }
 
 export async function overlayUser<

@@ -22,6 +22,15 @@ vi.mock('../models/media.model.js', () => ({
 vi.mock('../models/vnEnding.model.js', () => ({
   default: { find: mocks.endingFind, updateMany: vi.fn() },
 }));
+vi.mock('../models/log.model.js', () => ({
+  default: {
+    aggregate: vi.fn().mockResolvedValue([]),
+    updateMany: vi.fn().mockResolvedValue({}),
+  },
+}));
+vi.mock('../models/vnRouteCompletion.model.js', () => ({
+  default: { find: () => ({ select: () => ({ lean: () => Promise.resolve([]) }) }) },
+}));
 vi.mock('../services/meilisearch/meiliClient.js', () => ({ default: {} }));
 
 const AKANE = 'c94338';
@@ -316,6 +325,8 @@ describe('GET /api/vn-routes/media/:mediaId/endings', () => {
               order: 1,
               spoiler: 2,
               route: String(routeId),
+              charStats: null,
+              myChars: 0,
             },
           ],
         },

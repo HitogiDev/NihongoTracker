@@ -2623,8 +2623,8 @@ function MediaDetails() {
                     <div className="space-y-3">
                       {canBulkEditLogs && (
                         <BulkLogToolbar
-                          shownIds={visibleLogs.filter((log) => !log.offlineStatus).map((log) => log._id)}
-                          loadAllIds={async () => filteredLogs.filter((log) => !log.offlineStatus).map((log) => log._id)}
+                          shownLogs={visibleLogs.filter((log) => !log.offlineStatus)}
+                          loadAllLogs={async () => filteredLogs.filter((log) => !log.offlineStatus)}
                           selectedIds={selectedLogIds}
                           setSelectedIds={setSelectedLogIds}
                           ownerUsername={username}

@@ -58,6 +58,8 @@ const LogSchema = new Schema<ILog>(
     },
     // Optional VN route the user read in this log. Used to estimate route length.
     vnRoute: { type: Schema.Types.ObjectId, ref: 'VnRoute', default: null },
+    // Optional VN ending of the route. Used to estimate ending length.
+    vnEnding: { type: Schema.Types.ObjectId, ref: 'VnEnding', default: null },
     matchDismissed: { type: Boolean, default: false },
     manabeId: { type: String },
     // Dedupe key for the AniList integration: one log per list activity, so a
@@ -170,6 +172,10 @@ if (process.env.NODE_ENV === 'development') {
   LogSchema.index(
     { vnRoute: 1, user: 1 },
     { partialFilterExpression: { vnRoute: { $type: 'objectId' } } }
+  );
+  LogSchema.index(
+    { vnEnding: 1, user: 1 },
+    { partialFilterExpression: { vnEnding: { $type: 'objectId' } } }
   );
   LogSchema.index({ manabeId: 1 }, { sparse: true }); // For checking duplicate Manabe logs
   // One log per synced AniList activity. Partial (not sparse): a compound

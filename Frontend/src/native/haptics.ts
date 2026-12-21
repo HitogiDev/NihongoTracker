@@ -17,13 +17,16 @@ export function haptic(kind: HapticKind = 'light') {
   void request.catch(() => undefined);
 }
 
-const TOUCH_TARGETS =
-  '.btn, [role="tab"], .dock a, .tab, .toggle, .checkbox, .radio, .join-item';
+/**
+ * A tap on every button became tiresome, so only the bottom tabs and controls
+ * that change a state vibrate. Important actions call `haptic` directly.
+ */
+const TOUCH_TARGETS = '.dock a, .toggle, .checkbox, .radio';
 
 /**
- * Give every button a light tap. A delegated listener avoids a change in each
- * component. The tap fires on click, so starting a scroll on a button stays
- * silent. Disabled controls and elements that opt out also stay silent.
+ * Give the touch targets a light tap. A delegated listener avoids a change in
+ * each component. The tap fires on click, so starting a scroll stays silent.
+ * Disabled controls and elements that opt out also stay silent.
  */
 export function installTouchHaptics() {
   const onClick = (event: MouseEvent) => {
