@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { apiError } from '../i18n/errorCodes.js';
 import { customError } from '../middlewares/errorMiddleware.js';
 import { isFeatureEnabled } from '../services/featureFlags.service.js';
+import { activityNotificationLink } from '../services/activity.service.js';
 import { notifyMentionedUsers } from '../services/mentions.service.js';
 import {
   createPost,
@@ -76,7 +77,7 @@ async function notifyPostMentions(input: {
     actor: input.actor,
     entityType: 'post',
     entityId: String(input.post._id),
-    link: `/?feed=following&activity=${String(activity._id)}`,
+    link: activityNotificationLink(activity._id),
     title: `${input.actor.username} mentioned you in a post`,
     titleKey: 'social.mentionedInPost',
     body: input.post.content,

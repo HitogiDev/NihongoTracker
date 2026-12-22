@@ -62,6 +62,8 @@ interface ActivityCardProps {
   surface?: 'muted' | 'default';
   /** The activity is pinned to the top of its author's profile. */
   pinned?: boolean;
+  defaultCommentsOpen?: boolean;
+  focusedCommentId?: string;
 }
 
 interface ExpandableActivityTextProps {
@@ -212,13 +214,15 @@ export default function ActivityCard({
   highlighted = false,
   surface = 'muted',
   pinned = false,
+  defaultCommentsOpen = false,
+  focusedCommentId,
 }: ActivityCardProps) {
   const { t } = useTranslation("social");
   const { t: tCommon } = useTranslation("common");
   const { formatDateTime } = useDateFormatting();
   const queryClient = useQueryClient();
   const { user: currentUser } = useUserDataStore();
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
   const [editingPost, setEditingPost] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const post = postMetadata(activity);
@@ -408,6 +412,8 @@ export default function ActivityCard({
         domId={`activity-${activity._id}`}
         highlighted={highlighted}
         surface={surface}
+        defaultCommentsOpen={defaultCommentsOpen}
+        focusedCommentId={focusedCommentId}
       />
     );
   }
@@ -659,7 +665,10 @@ export default function ActivityCard({
 
       {commentsOpen && (
         <div id={commentsId} className="pl-3 sm:pl-6">
-          <ActivityComments activityId={activity._id} />
+          <ActivityComments
+            activityId={activity._id}
+            focusedCommentId={focusedCommentId}
+          />
         </div>
       )}
 

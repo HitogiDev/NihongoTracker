@@ -155,6 +155,7 @@ function getTitleDescriptor(pathname: string): TitleDescriptor {
   if (segments[0] === 'notifications') return { key: 'titles.notifications' };
   if (segments[0] === 'recommendations')
     return { key: 'titles.recommendations' };
+  if (segments[0] === 'activity') return { key: 'titles.sections.activity' };
   if (segments[0] === 'duels') return { key: 'titles.duels' };
   if (segments[0] === 'browse') return { key: 'titles.browse' };
 

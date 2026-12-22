@@ -8,6 +8,10 @@ interface ApiErrorBody {
   params?: Record<string, string | number>;
 }
 
+export function hasStatus(error: unknown, status: number): boolean {
+  return error instanceof AxiosError && error.response?.status === status;
+}
+
 export function isPrivateProfileError(error: unknown): boolean {
   const response = (error as {
     response?: {

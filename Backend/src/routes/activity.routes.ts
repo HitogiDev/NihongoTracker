@@ -6,6 +6,7 @@ import {
   deleteComment,
   editComment,
   ensureLogActivityHandler,
+  getActivity,
   getComments,
   getFeed,
   likeComment,
@@ -32,6 +33,7 @@ router.use(protect);
 router.get('/', getFeed);
 router.post('/logs/:logId', reactionRateLimit, ensureLogActivityHandler);
 router.delete('/pin', reactionRateLimit, unpinActivityHandler);
+router.get('/:activityId', getActivity);
 router.put('/:activityId/pin', reactionRateLimit, pinActivityHandler);
 router.put('/:activityId/reaction', reactionRateLimit, reactToActivity);
 router.delete('/:activityId/reaction', reactionRateLimit, unreactToActivity);

@@ -32,6 +32,7 @@
     "empty": "No comments yet.",
     "loadError": "Comments could not be loaded.",
     "like": "Like reply",
+    "highlighted": "Highlighted comment",
     "hideReplies": "Hide replies",
     "jumpToParent": "Jump to replied comment",
     "moreActions": "More comment actions",

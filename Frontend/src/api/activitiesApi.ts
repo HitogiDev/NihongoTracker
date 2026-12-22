@@ -27,6 +27,13 @@ export async function getActivityFeedFn(params: {
   return data;
 }
 
+export async function getActivityFn(
+  activityId: string
+): Promise<{ activity: ISocialActivity }> {
+  const { data } = await api.get(`/activities/${activityId}`);
+  return data;
+}
+
 /** Pin an own activity to the top of the profile. A new pin replaces the previous one. */
 export async function pinActivityFn(activityId: string): Promise<void> {
   await api.put(`/activities/${activityId}/pin`);
@@ -62,6 +69,8 @@ export async function removeActivityReactionFn(
 
 export async function getActivityCommentsFn(
   activityId: string,
+  /** Include this comment and its thread, even when the first page lacks them. */
+  focus?: string,
   page = 1,
   limit = 20
 ): Promise<{
@@ -72,7 +81,7 @@ export async function getActivityCommentsFn(
   limit: number;
 }> {
   const { data } = await api.get(`/activities/${activityId}/comments`, {
-    params: { page, limit },
+    params: { page, limit, ...(focus ? { focus } : {}) },
   });
   return data;
 }

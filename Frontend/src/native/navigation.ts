@@ -170,6 +170,8 @@ export function nativeRoute(
       tab: "home",
       screen: "session",
     };
+  if (parts[0] === "activity")
+    return { ...base, title: "titles.sections.activity", screen: "activity" };
   if (titles[parts[0]])
     return {
       ...base,

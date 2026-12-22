@@ -168,6 +168,7 @@ const ConnectionsScreen = lazy(() => import('./screens/ConnectionsScreen.tsx'));
 const ExtensionConnectScreen = lazy(
   () => import('./screens/ExtensionConnectScreen.tsx'),
 );
+const ActivityScreen = lazy(() => import('./screens/ActivityScreen.tsx'));
 const DuelsScreen = lazy(() => import('./screens/DuelsScreen.tsx'));
 const RecommendationsScreen = lazy(
   () => import('./screens/RecommendationsScreen.tsx'),
@@ -249,6 +250,7 @@ const router = createBrowserRouter(
           <Route path="matchmedia" element={<MatchMedia />} />
           <Route path="notifications" element={<NotificationsScreen />} />
           <Route path="recommendations" element={<RecommendationsScreen />} />
+          <Route path="activity/:activityId" element={<ActivityScreen />} />
           <Route path="duels" element={<DuelsScreen />} />
           <Route path="settings" element={<SettingsScreen />} />
           <Route path="media-request" element={<MediaRequestScreen />} />

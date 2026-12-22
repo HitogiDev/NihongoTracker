@@ -190,6 +190,8 @@ interface LogCardProps {
   domId?: string;
   highlighted?: boolean;
   surface?: 'default' | 'muted';
+  defaultCommentsOpen?: boolean;
+  focusedCommentId?: string;
 }
 
 function LogCard({
@@ -202,6 +204,8 @@ function LogCard({
   domId,
   highlighted = false,
   surface = 'default',
+  defaultCommentsOpen = false,
+  focusedCommentId,
 }: LogCardProps) {
   const { t } = useTranslation(['logs', 'common', 'nav', 'social']);
   const vt = useValidationText();
@@ -256,7 +260,7 @@ function LogCard({
   const editModalRef = useRef<HTMLDialogElement>(null);
   const { t: nt } = useTranslation('nav');
   const [nativeEditDirty, setNativeEditDirty] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
   const [createdActivityId, setCreatedActivityId] = useState<string | null>(null);
   const [discardEditOpen, setDiscardEditOpen] = useState(false);
   const requestEditClose = () => {
@@ -994,7 +998,10 @@ function LogCard({
 
       {social && commentsOpen && activityId && (
         <div id={commentsId} className="pl-3 sm:pl-6">
-          <ActivityComments activityId={activityId} />
+          <ActivityComments
+            activityId={activityId}
+            focusedCommentId={focusedCommentId}
+          />
         </div>
       )}
       </div>

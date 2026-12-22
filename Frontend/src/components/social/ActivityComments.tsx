@@ -54,6 +54,8 @@ import { confirmDialog } from '../../utils/confirmDialog';
 
 interface ActivityCommentsProps {
   activityId: string;
+  /** Show this comment first, scroll to it, and highlight it. */
+  focusedCommentId?: string;
 }
 
 interface ActivityCommentsData {
@@ -271,6 +273,7 @@ export function CommentFormattingToolbar({
 
 export default function ActivityComments({
   activityId,
+  focusedCommentId,
 }: ActivityCommentsProps) {
   const { t } = useTranslation('social');
   const queryClient = useQueryClient();
@@ -288,14 +291,30 @@ export default function ActivityComments({
   >(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const editingRef = useRef<HTMLTextAreaElement>(null);
+  const commentsKey = focusedCommentId
+    ? ['activityComments', activityId, focusedCommentId]
+    : ['activityComments', activityId];
   const commentsQuery = useQuery({
-    queryKey: ['activityComments', activityId],
-    queryFn: () => getActivityCommentsFn(activityId),
+    queryKey: commentsKey,
+    queryFn: () => getActivityCommentsFn(activityId, focusedCommentId),
   });
   const canComment = commentsQuery.data?.canComment === true;
-  const threadedComments = useMemo(
+  const allThreads = useMemo(
     () => flattenCommentThreads(commentsQuery.data?.comments ?? []),
     [commentsQuery.data?.comments]
+  );
+  const focusedRootId = allThreads.find(
+    ({ comment }) => comment._id === focusedCommentId
+  )?.rootId;
+  const threadedComments = useMemo(
+    () =>
+      focusedRootId
+        ? [
+            ...allThreads.filter(({ rootId }) => rootId === focusedRootId),
+            ...allThreads.filter(({ rootId }) => rootId !== focusedRootId),
+          ]
+        : allThreads,
+    [allThreads, focusedRootId]
   );
   const replyCountByRoot = useMemo(() => {
     const counts = new Map<string, number>();
@@ -359,7 +378,7 @@ export default function ActivityComments({
         ? unlikeActivityCommentFn(activityId, commentId)
         : likeActivityCommentFn(activityId, commentId),
     onMutate: async ({ commentId, liked }) => {
-      const queryKey = ['activityComments', activityId];
+      const queryKey = commentsKey;
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<ActivityCommentsData>(queryKey);
       queryClient.setQueryData<ActivityCommentsData>(queryKey, (current) =>
@@ -385,10 +404,7 @@ export default function ActivityComments({
     },
     onError: (error, _variables, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(
-          ['activityComments', activityId],
-          context.previous,
-        );
+        queryClient.setQueryData(commentsKey, context.previous);
       }
       toast.error(getApiErrorMessage(error));
     },
@@ -442,6 +458,23 @@ export default function ActivityComments({
     document.addEventListener('click', clearHighlight);
     return () => document.removeEventListener('click', clearHighlight);
   }, []);
+
+  useEffect(() => {
+    if (!focusedCommentId || !focusedRootId) return;
+    setExpandedThreads((current) => new Set(current).add(focusedRootId));
+    setHighlightedCommentId(focusedCommentId);
+    // The comment can be a reply that shows only after its thread opens.
+    const frame = requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+      document.getElementById(`comment-${focusedCommentId}`)?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusedCommentId, focusedRootId]);
 
   const focusComment = (event: MouseEvent<HTMLAnchorElement>, commentId: string) => {
     event.preventDefault();
@@ -591,6 +624,11 @@ export default function ActivityComments({
                   </div>
                 </Link>
                 <div className="list-col-grow min-w-0">
+                  {comment._id === focusedCommentId && (
+                    <span className="badge badge-soft badge-primary badge-sm mb-1">
+                      {t('comments.highlighted')}
+                    </span>
+                  )}
                   <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <div
                       className={

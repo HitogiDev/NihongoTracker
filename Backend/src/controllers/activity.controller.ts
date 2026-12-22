@@ -5,9 +5,11 @@ import User from '../models/user.model.js';
 import { apiError, ErrorCode } from '../i18n/errorCodes.js';
 import { customError } from '../middlewares/errorMiddleware.js';
 import {
+  activityNotificationLink,
   createActivityComment,
   deleteActivityComment,
   editActivityComment,
+  getActivityById,
   getActivityFeed,
   likeActivityComment,
   listActivityComments,
@@ -44,7 +46,7 @@ async function notifyCommentMentions(input: {
     actor: input.actor,
     entityType: 'activityComment',
     entityId: String(input.commentId),
-    link: `/?feed=following&activity=${String(input.activity._id)}`,
+    link: activityNotificationLink(input.activity._id, input.commentId),
     title: `${input.actor.username} mentioned you in a comment`,
     titleKey: 'social.mentionedInComment',
     body: input.content,
@@ -98,6 +100,22 @@ export async function getFeed(
       limit: req.query.limit,
     });
     return res.status(200).json(result);
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+export async function getActivity(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const activity = await getActivityById(
+      parseObjectId(req.params.activityId),
+      res.locals.user._id
+    );
+    return res.status(200).json({ activity });
   } catch (error) {
     return next(error as customError);
   }
@@ -165,7 +183,7 @@ export async function reactToActivity(
         type: 'activity_reaction',
         title: `${res.locals.user.username} liked your activity`,
         titleKey: 'social.reacted',
-        link: `/?feed=following&activity=${String(activity._id)}`,
+        link: activityNotificationLink(activity._id),
         entityType: 'activity',
         entityId: String(activity._id),
         groupKey: `activity_reaction:${String(activity._id)}:${res.locals.user._id.toString()}`,
@@ -216,11 +234,15 @@ export async function getComments(
     const activityId = parseObjectId(req.params.activityId);
     const page = Math.max(Number.parseInt(String(req.query.page ?? ''), 10) || 1, 1);
     const limit = parseActivityLimit(req.query.limit);
+    const focusId = req.query.focus
+      ? parseObjectId(String(req.query.focus), 'activity.invalidCommentId')
+      : undefined;
     const result = await listActivityComments(
       activityId,
       res.locals.user._id,
       page,
-      limit
+      limit,
+      focusId
     );
     return res.status(200).json({ ...result, page, limit });
   } catch (error) {
@@ -254,7 +276,7 @@ export async function addComment(
         : `${res.locals.user.username} commented on your activity`,
       titleKey: parentComment ? 'social.replied' : 'social.commented',
       body: content,
-      link: `/?feed=following&activity=${String(activity._id)}`,
+      link: activityNotificationLink(activity._id, comment._id),
       entityType: 'activityComment',
       entityId: String(comment._id),
       meta: {
@@ -359,7 +381,7 @@ export async function likeComment(
         type: 'comment_like',
         title: `${res.locals.user.username} liked your reply`,
         titleKey: 'social.replyLiked',
-        link: `/?feed=following&activity=${String(activity._id)}`,
+        link: activityNotificationLink(activity._id, comment._id),
         entityType: 'activityComment',
         entityId: String(comment._id),
         groupKey: `activity_comment_like:${String(comment._id)}:${res.locals.user._id.toString()}`,

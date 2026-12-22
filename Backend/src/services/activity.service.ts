@@ -17,6 +17,7 @@ import {
   ActivityType,
   CommentPermission,
   IActivity,
+  IActivityComment,
   IClub,
   IUser,
   SocialVisibility,
@@ -731,6 +732,47 @@ async function requireVisibleActivity(
   return activity;
 }
 
+/** Return one activity in the shape of a feed item. */
+export async function getActivityById(
+  activityId: Types.ObjectId,
+  viewerId: Types.ObjectId
+) {
+  await requireVisibleActivity(activityId, viewerId);
+  const [activity, followedUserIds, followerUserIds] = await Promise.all([
+    Activity.findById(activityId)
+      .populate(
+        'actor',
+        'username displayName avatar settings.socialPrivacy.commenting'
+      )
+      .lean() as unknown as Promise<ActivityFeedDocument | null>,
+    getFollowedUserIds(viewerId),
+    getFollowerUserIds(viewerId),
+  ]);
+  if (!activity) {
+    throw apiError('activity.notFound', 404, 'Activity not found');
+  }
+  const [decorated] = await decorateFeedActivities(
+    [activity],
+    viewerId,
+    new Set(followedUserIds.map(String)),
+    new Set(followerUserIds.map(String))
+  );
+  return decorated;
+}
+
+/**
+ * The link of a notification about an activity or one of its comments.
+ * Installed app builds without the activity page open the Home feed with it.
+ * The client maps it to `/activity/:activityId`.
+ */
+export function activityNotificationLink(
+  activityId: unknown,
+  commentId?: unknown
+): string {
+  const link = `/?feed=following&activity=${String(activityId)}`;
+  return commentId ? `${link}&comment=${String(commentId)}` : link;
+}
+
 export function parseReaction(value: unknown): ActivityReactionType {
   if (typeof value !== 'string' || !REACTION_SET.has(value)) {
     throw apiError('activity.invalidReaction', 400, 'Invalid reaction');
@@ -826,14 +868,51 @@ export function parseCommentContent(value: unknown): string {
   return content;
 }
 
+/** The longest reply chain that is loaded above a focused comment. */
+const FOCUSED_THREAD_MAX_DEPTH = 20;
+
+/**
+ * Load the focused comment and the comments above it that the page does not have.
+ * An old comment can be outside the first page.
+ */
+async function loadFocusedThread(
+  activityId: Types.ObjectId,
+  focusId: Types.ObjectId,
+  loaded: IActivityComment[]
+): Promise<IActivityComment[]> {
+  const loadedById = new Map(
+    loaded.map((comment) => [String(comment._id), comment])
+  );
+  const missing: IActivityComment[] = [];
+  let nextId: Types.ObjectId | null | undefined = focusId;
+  for (let depth = 0; nextId && depth < FOCUSED_THREAD_MAX_DEPTH; depth += 1) {
+    let comment: IActivityComment | null | undefined = loadedById.get(
+      String(nextId)
+    );
+    if (!comment) {
+      comment = (await ActivityComment.findOne({
+        _id: nextId,
+        activity: activityId,
+      })
+        .populate('user', 'username displayName avatar')
+        .lean()) as unknown as IActivityComment | null;
+      if (!comment) break;
+      missing.push(comment);
+    }
+    nextId = comment.parentComment;
+  }
+  return missing;
+}
+
 export async function listActivityComments(
   activityId: Types.ObjectId,
   viewerId: Types.ObjectId,
   page: number,
-  limit: number
+  limit: number,
+  focusId?: Types.ObjectId
 ) {
   const activity = await requireVisibleActivity(activityId, viewerId);
-  const [comments, total] = await Promise.all([
+  const [pageComments, total] = await Promise.all([
     ActivityComment.find({ activity: activityId })
       .populate('user', 'username displayName avatar')
       .sort({ createdAt: -1 })
@@ -842,6 +921,16 @@ export async function listActivityComments(
       .lean(),
     ActivityComment.countDocuments({ activity: activityId }),
   ]);
+  const comments = focusId
+    ? [
+        ...pageComments,
+        ...(await loadFocusedThread(
+          activityId,
+          focusId,
+          pageComments as unknown as IActivityComment[]
+        )),
+      ]
+    : pageComments;
   const commentIds = comments.map((comment) => comment._id);
   const parentCommentIds = comments
     .map((comment) => comment.parentComment)

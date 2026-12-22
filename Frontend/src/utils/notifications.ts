@@ -174,11 +174,37 @@ export function getNotificationBadgeAccent(type?: string): string {
 }
 
 /**
+ * Map the Home feed link of an activity notification to the activity page.
+ * Older comment notifications have no `comment` parameter.
+ * Return null for other links.
+ */
+export function activityPageLink(
+  search: string,
+  fallbackCommentId?: string
+): string | null {
+  const params = new URLSearchParams(search);
+  const activityId = params.get('activity');
+  if (!activityId) return null;
+  const commentId = params.get('comment') ?? fallbackCommentId;
+  const path = `/activity/${encodeURIComponent(activityId)}`;
+  return commentId
+    ? `${path}?comment=${encodeURIComponent(commentId)}`
+    : path;
+}
+
+/**
  * Stored notifications carry their own `link`. Legacy derived notifications
  * (club join requests, changelog) still need the hardcoded fallbacks.
  */
 export function getNotificationLink(item: INotificationListItem): string {
   if (item.link) {
+    if (item.link.startsWith('/?')) {
+      const commentId =
+        item.meta?.entityType === 'activityComment'
+          ? item.meta.entityId
+          : undefined;
+      return activityPageLink(item.link.slice(1), commentId) ?? item.link;
+    }
     return item.link;
   }
 
