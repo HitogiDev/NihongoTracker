@@ -10,6 +10,12 @@ import {
   getMonthBoundaries,
   getMonthlyRankHistory,
 } from '../services/rankSnapshot.service.js';
+import {
+  PUBLIC_RANKING_USER_MATCH,
+  PUBLIC_STATISTICS_MATCH,
+  RANKING_MODERATION_MATCH,
+} from '../services/rankingEligibility.js';
+import { getRankingDateRange } from '../services/rankingPeriod.js';
 import Tag from '../models/tag.model.js';
 import UserMediaStatus from '../models/userMediaStatus.model.js';
 import UserAchievement from '../models/userAchievement.model.js';
@@ -125,13 +131,6 @@ const BYTES_IN_MEGABYTE = 1024 * 1024;
 const DEFAULT_AVATAR_MAX_FILE_SIZE_BYTES = 3 * BYTES_IN_MEGABYTE;
 const DEFAULT_BANNER_MAX_FILE_SIZE_BYTES = 6 * BYTES_IN_MEGABYTE;
 const PATREON_MEDIA_MAX_FILE_SIZE_BYTES = 8 * BYTES_IN_MEGABYTE;
-const PUBLIC_STATISTICS_MATCH = {
-  $or: [
-    { 'settings.socialPrivacy.statistics': { $exists: false } },
-    { 'settings.socialPrivacy.statistics': 'public' },
-  ],
-};
-
 function hasAdminRole(user?: Partial<IUser> | null): boolean {
   const roles = user?.roles;
 
@@ -1141,13 +1140,6 @@ const RANKING_AUDIENCES: RankingAudience[] = [
   'following',
   'mutual',
 ];
-const RANKING_MODERATION_MATCH = {
-  $or: [
-    { 'moderation.rankingBanned': { $exists: false } },
-    { 'moderation.rankingBanned': false },
-  ],
-};
-
 async function getRankingUserMatch(req: Request, res: Response) {
   const requestedAudience = (req.query.audience as string) || 'all';
   if (!RANKING_AUDIENCES.includes(requestedAudience as RankingAudience)) {
@@ -1160,7 +1152,7 @@ async function getRankingUserMatch(req: Request, res: Response) {
 
   const audience = requestedAudience as RankingAudience;
   if (audience === 'all') {
-    return { $and: [RANKING_MODERATION_MATCH, PUBLIC_STATISTICS_MATCH] };
+    return PUBLIC_RANKING_USER_MATCH;
   }
 
   const viewer = res.locals.user as IUser | undefined;
@@ -1698,65 +1690,14 @@ export async function getRanking(
         .json(sanitizeRankingCosmetics(rankedStreakUsers));
     }
 
-    // Create date filter based on timeFilter using the provided timezone
-    let dateFilter: { date?: { $gte?: Date; $lt?: Date } } = {};
-    const now = new Date();
-
-    // Get current date in the specified timezone
-    const userDate = new Date(
-      now.toLocaleString('en-US', { timeZone: timezone })
-    );
-    const offsetNow = now.getTime() - userDate.getTime();
-
-    if (startParam || endParam) {
-      // Custom range overrides timeFilter
-      const makeLocal = (s: string) => new Date(`${s}T00:00:00`);
-      if (startParam) {
-        const startLocal = makeLocal(startParam);
-        const startUTC = new Date(startLocal.getTime() + offsetNow);
-        dateFilter.date = { ...(dateFilter.date || {}), $gte: startUTC };
-      }
-      if (endParam) {
-        const endLocal = makeLocal(endParam);
-        // add 1 day to include the whole end day
-        const endLocalPlus = new Date(endLocal.getTime());
-        endLocalPlus.setDate(endLocalPlus.getDate() + 1);
-        const endUTC = new Date(endLocalPlus.getTime() + offsetNow);
-        dateFilter.date = { ...(dateFilter.date || {}), $lt: endUTC };
-      }
-    } else if (timeFilter === 'today') {
-      const startOfDayLocal = new Date(
-        userDate.getFullYear(),
-        userDate.getMonth(),
-        userDate.getDate()
-      );
-      const startOfDay = new Date(startOfDayLocal.getTime() + offsetNow);
-      dateFilter = { date: { $gte: startOfDay } };
-    } else if (timeFilter === 'week') {
-      const startOfWeekLocal = new Date(
-        userDate.getFullYear(),
-        userDate.getMonth(),
-        userDate.getDate() - userDate.getDay()
-      );
-      const startOfWeek = new Date(startOfWeekLocal.getTime() + offsetNow);
-      dateFilter = { date: { $gte: startOfWeek } };
-    } else if (timeFilter === 'month') {
-      const startOfMonthLocal = new Date(
-        userDate.getFullYear(),
-        userDate.getMonth(),
-        1
-      );
-      const startOfMonth = new Date(startOfMonthLocal.getTime() + offsetNow);
-      dateFilter = { date: { $gte: startOfMonth } };
-    } else if (timeFilter === 'year') {
-      const startOfYearLocal = new Date(userDate.getFullYear(), 0, 1);
-      const startOfYear = new Date(startOfYearLocal.getTime() + offsetNow);
-      dateFilter = { date: { $gte: startOfYear } };
-    }
-
-    // Extract date values for use in aggregation
-    const dateGte = dateFilter.date?.$gte;
-    const dateLt = dateFilter.date?.$lt;
+    const dateRange = getRankingDateRange({
+      timeFilter,
+      timezone,
+      start: startParam,
+      end: endParam,
+    });
+    const dateGte = dateRange?.$gte;
+    const dateLt = dateRange?.$lt;
 
     // If filtering by time period or custom range, calculate stats from logs
     if (timeFilter !== 'all-time' || startParam || endParam) {
@@ -2592,50 +2533,14 @@ export async function getMediumRanking(
     const endParam = (req.query.end as string) || undefined; // YYYY-MM-DD
     const rankingUserMatch = await getRankingUserMatch(req, res);
 
-    // Date filter (copied from getRanking)
-    let dateGte: Date | undefined;
-    let dateLt: Date | undefined;
-    const now = new Date();
-    const userDate = new Date(
-      now.toLocaleString('en-US', { timeZone: timezone })
-    );
-    const offsetNow = now.getTime() - userDate.getTime();
-    if (startParam || endParam) {
-      const makeLocal = (s: string) => new Date(`${s}T00:00:00`);
-      if (startParam) {
-        const startLocal = makeLocal(startParam);
-        dateGte = new Date(startLocal.getTime() + offsetNow);
-      }
-      if (endParam) {
-        const endLocal = makeLocal(endParam);
-        endLocal.setDate(endLocal.getDate() + 1);
-        dateLt = new Date(endLocal.getTime() + offsetNow);
-      }
-    } else if (timeFilter === 'today') {
-      const startLocal = new Date(
-        userDate.getFullYear(),
-        userDate.getMonth(),
-        userDate.getDate()
-      );
-      dateGte = new Date(startLocal.getTime() + offsetNow);
-    } else if (timeFilter === 'week') {
-      const startLocal = new Date(
-        userDate.getFullYear(),
-        userDate.getMonth(),
-        userDate.getDate() - userDate.getDay()
-      );
-      dateGte = new Date(startLocal.getTime() + offsetNow);
-    } else if (timeFilter === 'month') {
-      const startLocal = new Date(
-        userDate.getFullYear(),
-        userDate.getMonth(),
-        1
-      );
-      dateGte = new Date(startLocal.getTime() + offsetNow);
-    } else if (timeFilter === 'year') {
-      const startLocal = new Date(userDate.getFullYear(), 0, 1);
-      dateGte = new Date(startLocal.getTime() + offsetNow);
-    }
+    const dateRange = getRankingDateRange({
+      timeFilter,
+      timezone,
+      start: startParam,
+      end: endParam,
+    });
+    const dateGte = dateRange?.$gte;
+    const dateLt = dateRange?.$lt;
 
     const shouldExcludeUnknownDate = Boolean(dateGte || dateLt);
 

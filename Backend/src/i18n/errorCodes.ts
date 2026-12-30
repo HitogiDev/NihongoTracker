@@ -81,6 +81,7 @@ export const ERROR_CODES = [
   'privacy.immersionRestricted',
   'privacy.statisticsRestricted',
   'ranking.invalidAudience',
+  'ranking.invalidFilters',
   'social.rateLimited',
   'activity.invalidId',
   'activity.invalidCommentId',

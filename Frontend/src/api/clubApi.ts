@@ -3,6 +3,7 @@ import { isOfflineMutationError, queueOfflineMutation } from '../offline/offline
 import { isNativeApp } from '../utils/nativeRuntime';
 import { getOfflineOperations } from '../offline/offlineStore';
 import { useUserDataStore } from '../store/userData';
+import type { ClubsRankingMetric, ClubsRankingView } from '../utils/clubsRanking';
 import { revealAchievements } from '../store/achievementReveal';
 import {
   IClubListResponse,
@@ -559,6 +560,33 @@ export async function getClubMediaStatsFn(
   const { data } = await api.get(`/clubs/${clubId}/media/${mediaId}/stats`, {
     params: { period },
   });
+  return data;
+}
+
+export interface ClubsRankingEntry {
+  /** Null when the club has no position with these filters. */
+  rank: number | null;
+  /** Minutes for the time metrics. */
+  value: number;
+  memberCount: number;
+  club: { _id: string; name: string; avatar?: string; isPublic: boolean };
+}
+
+export async function getClubsRankingFn(params: {
+  page: number;
+  limit: number;
+  metric: ClubsRankingMetric;
+  view: ClubsRankingView;
+  timeFilter?: string;
+  timezone?: string;
+  start?: string;
+  end?: string;
+}): Promise<{
+  rankings: ClubsRankingEntry[];
+  myClubs: ClubsRankingEntry[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}> {
+  const { data } = await api.get('/clubs/rankings', { params });
   return data;
 }
 

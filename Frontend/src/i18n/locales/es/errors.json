@@ -328,7 +328,8 @@
     "self": "No puedes recomendarte contenido a ti mismo"
   },
   "ranking": {
-    "invalidAudience": "Ese grupo de clasificación no es válido"
+    "invalidAudience": "Ese grupo de clasificación no es válido",
+    "invalidFilters": "Esos filtros de clasificación no son válidos"
   },
   "privacy": {
     "immersionRestricted": "Este usuario ha limitado quién puede ver su actividad de inmersión",

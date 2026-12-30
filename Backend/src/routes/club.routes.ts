@@ -36,6 +36,7 @@ import {
   getChallenges,
   getClubFeed,
   getClubObjectives,
+  getClubsLeaderboard,
   getCooperativeGoals,
   getEnhancedClubLeaderboard,
   joinClubChallenge,
@@ -58,6 +59,7 @@ const upload = multer({
 
 // Public club read routes (optional auth for member context)
 router.get('/', optionalProtect, getClubs); // Get all clubs with filtering
+router.get('/rankings', optionalProtect, getClubsLeaderboard);
 router.get('/challenges', optionalProtect, getChallenges);
 router.get('/challenges/:challengeId', optionalProtect, getChallenge);
 router.get('/:clubId/objectives', protect, getClubObjectives);

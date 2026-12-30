@@ -4702,6 +4702,64 @@ const swaggerDocument = {
         },
       },
     },
+    '/clubs/rankings': {
+      get: {
+        tags: ['Clubs'],
+        summary: 'Get the ranking of clubs by member activity since joining',
+        parameters: [
+          {
+            name: 'metric',
+            in: 'query',
+            schema: {
+              type: 'string',
+              enum: ['xp', 'time', 'chars', 'reading', 'listening'],
+            },
+          },
+          {
+            name: 'view',
+            in: 'query',
+            schema: { type: 'string', enum: ['total', 'average'] },
+          },
+          {
+            name: 'timeFilter',
+            in: 'query',
+            schema: {
+              type: 'string',
+              enum: ['all-time', 'today', 'week', 'month', 'year'],
+            },
+          },
+          {
+            name: 'timezone',
+            in: 'query',
+            schema: { type: 'string' },
+          },
+          {
+            name: 'start',
+            in: 'query',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'end',
+            in: 'query',
+            schema: { type: 'string', format: 'date' },
+          },
+          {
+            name: 'page',
+            in: 'query',
+            schema: { type: 'integer' },
+          },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: { type: 'integer', maximum: 50 },
+          },
+        ],
+        responses: {
+          200: { description: 'Club ranking and the clubs of the viewer' },
+          400: { description: 'Invalid ranking filters' },
+        },
+      },
+    },
     '/clubs/{clubId}/rankings': {
       get: {
         tags: ['Clubs'],

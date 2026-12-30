@@ -328,7 +328,8 @@
     "self": "You cannot recommend media to yourself"
   },
   "ranking": {
-    "invalidAudience": "That ranking audience is not valid"
+    "invalidAudience": "That ranking audience is not valid",
+    "invalidFilters": "Those ranking filters are not valid"
   },
   "privacy": {
     "immersionRestricted": "This user has limited who can see their immersion activity",

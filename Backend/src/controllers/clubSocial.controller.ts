@@ -42,6 +42,14 @@ import {
   ClubLeaderboardScope,
   getClubLeaderboard,
 } from '../services/clubLeaderboard.service.js';
+import {
+  CLUBS_RANKING_METRICS,
+  CLUBS_RANKING_VIEWS,
+  ClubsRankingMetric,
+  ClubsRankingView,
+  getClubsRanking,
+} from '../services/clubsRanking.service.js';
+import { getRankingDateRange } from '../services/rankingPeriod.js';
 import { getClubObjectives as listClubObjectives } from '../services/clubObjectives.service.js';
 import {
   checkAchievements,
@@ -504,6 +512,73 @@ export async function getEnhancedClubLeaderboard(
       metric,
       period,
       scope,
+      pagination: {
+        page,
+        limit,
+        total: rankings.length,
+        totalPages: Math.ceil(rankings.length / limit),
+      },
+    });
+  } catch (error) {
+    return next(error as customError);
+  }
+}
+
+const CLUBS_RANKING_PERIODS = ['all-time', 'today', 'week', 'month', 'year'];
+
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+function isTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getClubsLeaderboard(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const metric = String(req.query.metric ?? 'xp');
+    const view = String(req.query.view ?? 'total');
+    const timeFilter = String(req.query.timeFilter ?? 'month');
+    const timezone = String(req.query.timezone ?? 'UTC');
+    const start = req.query.start ? String(req.query.start) : undefined;
+    const end = req.query.end ? String(req.query.end) : undefined;
+    if (
+      !CLUBS_RANKING_METRICS.includes(metric as ClubsRankingMetric) ||
+      !CLUBS_RANKING_VIEWS.includes(view as ClubsRankingView) ||
+      !CLUBS_RANKING_PERIODS.includes(timeFilter) ||
+      !isTimezone(timezone) ||
+      (start && !isCalendarDate(start)) ||
+      (end && !isCalendarDate(end))
+    ) {
+      throw apiError('ranking.invalidFilters', 400, 'Invalid ranking filters');
+    }
+
+    const { rankings, myClubs } = await getClubsRanking({
+      metric: metric as ClubsRankingMetric,
+      view: view as ClubsRankingView,
+      range: getRankingDateRange({ timeFilter, timezone, start, end }),
+      viewerId: res.locals.user?._id.toString(),
+    });
+    const page = Math.max(Math.trunc(Number(req.query.page)) || 1, 1);
+    const limit = Math.min(
+      Math.max(Math.trunc(Number(req.query.limit)) || 10, 1),
+      50
+    );
+    const offset = (page - 1) * limit;
+    return res.status(200).json({
+      rankings: rankings.slice(offset, offset + limit),
+      myClubs,
       pagination: {
         page,
         limit,

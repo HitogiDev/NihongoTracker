@@ -47,6 +47,17 @@ import DropdownSelect from '../components/ui/DropdownSelect';
 import DatePickerInput from '../components/ui/DatePickerInput';
 import { displayNameOf } from '../utils/displayName';
 import UserName from '../components/UserName';
+import ClubsRanking, {
+  ClubsRankingFilterFields,
+} from '../components/ClubsRanking';
+import { useClubsRankingLabels } from '../hooks/useClubsRankingLabels';
+import {
+  clubsRankingParams,
+  isOneOf,
+  resolveClubsRankingFilters,
+  sameClubsRankingFilters,
+  type ClubsRankingFilters,
+} from '../utils/clubsRanking';
 
 type RankedUser = {
   username: string;
@@ -70,7 +81,7 @@ type RankedUser = {
   >;
 };
 
-type RankingMode = 'global' | 'medium';
+type RankingMode = 'global' | 'medium' | 'clubs';
 type RankingTimeFilter =
   | 'all-time'
   | 'today'
@@ -102,6 +113,7 @@ type RankingDefaults = {
   mediumMetric?: RankingMediumMetric;
   startDate?: string;
   endDate?: string;
+  clubs?: ClubsRankingFilters;
 };
 
 const RANKING_DEFAULTS_STORAGE_KEY = 'rankingDefaults';
@@ -113,7 +125,7 @@ const VALID_TIME_FILTERS: RankingTimeFilter[] = [
   'year',
   'custom',
 ];
-const VALID_MODES: RankingMode[] = ['global', 'medium'];
+const VALID_MODES: RankingMode[] = ['global', 'medium', 'clubs'];
 const VALID_AUDIENCES: RankingAudience[] = ['all', 'following', 'mutual'];
 const VALID_SCOPES: filterTypes[] = [
   'userXp',
@@ -134,11 +146,6 @@ const VALID_MEDIUM_TYPES: RankingMediumType[] = [
   'book',
   'audio',
 ];
-const isOneOf = <T extends string>(
-  value: string | null | undefined,
-  options: readonly T[]
-): value is T => !!value && options.includes(value as T);
-
 const getRankingDefaultsKey = (userId?: string | null) =>
   userId
     ? `${RANKING_DEFAULTS_STORAGE_KEY}:${userId}`
@@ -205,14 +212,16 @@ function RankingScreen() {
     useState<RankingDefaults>(initialDefaults);
   const [limit] = useState(10);
   const modeParam = searchParams.get('mode');
+  const isClubsUrl = modeParam === 'clubs';
   const audienceParam = searchParams.get('audience');
   const scopeParam = searchParams.get('scope');
-  const timeParam = searchParams.get('time');
-  const metricParam = searchParams.get('metric');
+  // The clubs mode has its own period and metric.
+  const timeParam = isClubsUrl ? null : searchParams.get('time');
+  const metricParam = isClubsUrl ? null : searchParams.get('metric');
   const mediumTypeParam = searchParams.get('mtype');
   const mediumMetricParam = searchParams.get('mmetric');
-  const startParam = searchParams.get('start');
-  const endParam = searchParams.get('end');
+  const startParam = isClubsUrl ? null : searchParams.get('start');
+  const endParam = isClubsUrl ? null : searchParams.get('end');
 
   const resolvedScope = isOneOf(scopeParam, VALID_SCOPES)
     ? scopeParam
@@ -220,8 +229,12 @@ function RankingScreen() {
       ? initialDefaults.xpFilter
       : 'userXp';
 
-  const resolvedMode =
-    resolvedScope === 'currentStreak'
+  const opensClubs =
+    isClubsUrl ||
+    (!modeParam && !scopeParam && initialDefaults.mode === 'clubs');
+  const resolvedMode = opensClubs
+    ? 'clubs'
+    : resolvedScope === 'currentStreak'
       ? 'global'
       : isOneOf(modeParam, VALID_MODES)
         ? modeParam
@@ -273,6 +286,13 @@ function RankingScreen() {
   const [displayMode, setDisplayMode] =
     useState<RankingDisplayMode>(resolvedDisplayMode);
   const [mode, setMode] = useState<RankingMode>(resolvedMode);
+  const [clubFilters, setClubFilters] = useState<ClubsRankingFilters>(() =>
+    resolveClubsRankingFilters(
+      isClubsUrl ? searchParams : null,
+      initialDefaults.clubs
+    )
+  );
+  const clubLabels = useClubsRankingLabels(clubFilters);
   const [audience, setAudience] =
     useState<RankingAudience>(resolvedAudience);
   const rankingAudience: RankingAudience = user ? audience : 'all';
@@ -388,6 +408,7 @@ function RankingScreen() {
     mediumMetric,
     startDate: timeFilter === 'custom' ? startDate : undefined,
     endDate: timeFilter === 'custom' ? endDate : undefined,
+    clubs: clubFilters,
   };
 
   const savedStartDate =
@@ -409,10 +430,19 @@ function RankingScreen() {
     savedDefaults.mediumType === currentDefaults.mediumType &&
     savedDefaults.mediumMetric === currentDefaults.mediumMetric &&
     savedStartDate === currentStartDate &&
-    savedEndDate === currentEndDate;
+    savedEndDate === currentEndDate &&
+    sameClubsRankingFilters(
+      resolveClubsRankingFilters(null, savedDefaults.clubs),
+      clubFilters
+    );
 
   const handleSaveDefaults = () => {
-    if (timeFilter === 'custom' && (!startDate || !endDate)) {
+    const missesDates =
+      mode === 'clubs'
+        ? clubFilters.period === 'custom' &&
+          (!clubFilters.start || !clubFilters.end)
+        : timeFilter === 'custom' && (!startDate || !endDate);
+    if (missesDates) {
       toast.error(t('defaults.needDates'));
       return;
     }
@@ -591,6 +621,11 @@ function RankingScreen() {
   }, [user, audience]);
 
   useEffect(() => {
+    if (mode === 'clubs') {
+      setSearchParams(clubsRankingParams(clubFilters), { replace: true });
+      return;
+    }
+
     const params = new URLSearchParams();
 
     if (mode !== 'global') {
@@ -633,6 +668,7 @@ function RankingScreen() {
     setSearchParams(params, { replace: true });
   }, [
     mode,
+    clubFilters,
     rankingAudience,
     timeFilter,
     startDate,
@@ -838,11 +874,18 @@ function RankingScreen() {
     const failed = mode === 'global' ? rankingError : mediumError;
     const value = (person: RankedUser) => mode === 'global' ? getTopDisplayValue(person) : getTopDisplayValueMedium(person);
     const podium = people.length >= 3;
+    const mobileTitles: Record<RankingMode, string> = {
+      global: getFilterLabel(),
+      medium: getMediumTypeLabel(mediumType),
+      clubs: `${clubLabels.metric} · ${clubLabels.view}`,
+    };
+    const mobileTitle = mobileTitles[mode];
     return <section className="native-page space-y-4">
       <div className="native-toolbar flex items-center justify-between gap-3">
-        <div className="min-w-0"><p className="font-semibold truncate">{mode === 'global' ? getFilterLabel() : getMediumTypeLabel(mediumType)}</p><p className="text-sm text-base-content/70">{getTimeFilterLabel()}</p></div>
+        <div className="min-w-0"><p className="font-semibold truncate">{mobileTitle}</p><p className="text-sm text-base-content/70">{mode === 'clubs' ? clubLabels.period : getTimeFilterLabel()}</p></div>
         <Button appearance="outline" onClick={() => setFiltersOpen(true)}><MoreHorizontal className="h-5 w-5" />{nt('native.filters')}</Button>
       </div>
+      {mode === 'clubs' ? <ClubsRanking filters={clubFilters} /> : <>
       {loading && <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-20" />)}</div>}
       {failed && <div className="alert flex flex-col items-start" role="alert"><p>{navigator.onLine ? nt('native.unavailable') : nt('native.offline')}</p><Button onClick={() => void (mode === 'global' ? refetchRanking() : refetchMedium())}>{nt('native.retry')}</Button></div>}
       {!loading && !failed && !people.length && <p className="surface p-6 text-center text-base-content/70">{t('audience.empty')}</p>}
@@ -869,19 +912,22 @@ function RankingScreen() {
         </Link>;
       })}</div>
       <InfiniteScrollSentinel hasNextPage={Boolean(mode === 'global' ? hasNextPage : hasNextPageMedium)} isFetchingNextPage={mode === 'global' ? isFetchingNextPage : isFetchingNextPageMedium} onLoadMore={() => void (mode === 'global' ? fetchNextPage() : fetchNextPageMedium())} />
+      </>}
       <Modal open={filtersOpen} onClose={() => setFiltersOpen(false)} title={nt('native.filters')} actions={<Button variant="primary" onClick={() => setFiltersOpen(false)}>{nt('native.apply')}</Button>}>
         <div className="space-y-4">
-          <Field label={t('audience.label')}><DropdownSelect className="select w-full" value={audience} onChange={(e) => { if (isOneOf(e.target.value, VALID_AUDIENCES)) setAudience(e.target.value); }}>{VALID_AUDIENCES.map((option) => <option key={option} value={option}>{t(option === 'mutual' ? 'audience.mutuals' : `audience.${option}`)}</option>)}</DropdownSelect></Field>
+          {mode !== 'clubs' && <Field label={t('audience.label')}><DropdownSelect className="select w-full" value={audience} onChange={(e) => { if (isOneOf(e.target.value, VALID_AUDIENCES)) setAudience(e.target.value); }}>{VALID_AUDIENCES.map((option) => <option key={option} value={option}>{t(option === 'mutual' ? 'audience.mutuals' : `audience.${option}`)}</option>)}</DropdownSelect></Field>}
           <Field label={nt('titles.ranking')}><DropdownSelect className="select w-full" value={mode} onChange={(e) => { if (isOneOf(e.target.value, VALID_MODES)) setMode(e.target.value); }}>{VALID_MODES.map((option) => <option key={option} value={option}>{t(`modes.${option}`)}</option>)}</DropdownSelect></Field>
-          {mode === 'global' ? <>
+          {mode === 'clubs' && <ClubsRankingFilterFields filters={clubFilters} onChange={setClubFilters} />}
+          {mode === 'global' && <>
             <Field label={t('scope.total')}><DropdownSelect className="select w-full" value={xpFilter} onChange={(e) => { if (isOneOf(e.target.value, VALID_SCOPES)) setXpFilter(e.target.value); }}>{scopeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</DropdownSelect></Field>
             {xpFilter !== 'currentStreak' && <Field label={t('metrics.xp')}><DropdownSelect className="select w-full" value={displayMode} onChange={(e) => { if (isOneOf(e.target.value, VALID_DISPLAY_MODES)) setDisplayMode(e.target.value); }}>{allowedMetricOptions().map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</DropdownSelect></Field>}
-          </> : <>
+          </>}
+          {mode === 'medium' && <>
             <Field label={nt('native.media')}><DropdownSelect className="select w-full" value={mediumType} onChange={(e) => { if (isOneOf(e.target.value, VALID_MEDIUM_TYPES)) { setMediumType(e.target.value); setMediumMetric(mediumMetricOptions[e.target.value][0].value); } }}>{VALID_MEDIUM_TYPES.map((option) => <option key={option} value={option}>{getMediumTypeLabel(option)}</option>)}</DropdownSelect></Field>
             <Field label={t('metrics.xp')}><DropdownSelect className="select w-full" value={mediumMetric} onChange={(e) => { const option = mediumMetricOptions[mediumType].find((item) => item.value === e.target.value); if (option) setMediumMetric(option.value); }}>{mediumMetricOptions[mediumType].map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</DropdownSelect></Field>
           </>}
-          {(mode === 'medium' || xpFilter !== 'currentStreak') && <Field label={getTimeFilterLabel()}><DropdownSelect className="select w-full" value={timeFilter} onChange={(e) => { if (isOneOf(e.target.value, VALID_TIME_FILTERS)) setTimeFilter(e.target.value); }}>{timeFilterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</DropdownSelect></Field>}
-          {timeFilter === 'custom' && <><Field label={nt('native.startDate')}><DatePickerInput value={startDate} onChange={setStartDate} max={endDate || undefined} ariaLabel={nt('native.startDate')} /></Field><Field label={nt('native.endDate')}><DatePickerInput value={endDate} onChange={setEndDate} min={startDate || undefined} ariaLabel={nt('native.endDate')} /></Field></>}
+          {(mode === 'medium' || (mode === 'global' && xpFilter !== 'currentStreak')) && <Field label={getTimeFilterLabel()}><DropdownSelect className="select w-full" value={timeFilter} onChange={(e) => { if (isOneOf(e.target.value, VALID_TIME_FILTERS)) setTimeFilter(e.target.value); }}>{timeFilterOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</DropdownSelect></Field>}
+          {mode !== 'clubs' && timeFilter === 'custom' && <><Field label={nt('native.startDate')}><DatePickerInput value={startDate} onChange={setStartDate} max={endDate || undefined} ariaLabel={nt('native.startDate')} /></Field><Field label={nt('native.endDate')}><DatePickerInput value={endDate} onChange={setEndDate} min={startDate || undefined} ariaLabel={nt('native.endDate')} /></Field></>}
           <Button block appearance="outline" onClick={handleSaveDefaults}><Bookmark className="h-4 w-4" />{t('defaults.save')}</Button>
         </div>
       </Modal>
@@ -900,7 +946,7 @@ function RankingScreen() {
           <p className="text-base-content/70">{t('subtitle')}</p>
         </div>
 
-        {user && (
+        {user && mode !== 'clubs' && (
           <div className="flex justify-center mb-4">
             <div
               className="join w-full sm:w-auto"
@@ -936,26 +982,35 @@ function RankingScreen() {
         )}
 
         <div className="flex flex-col sm:flex-row justify-center gap-4 mb-8">
-          {xpFilter !== 'currentStreak' && (
-            <div className="join w-full sm:w-auto">
-              <button
-                className={`join-item btn flex-1 sm:flex-none ${mode === 'global' ? 'btn-primary' : 'btn-outline'}`}
-                onClick={() => setMode('global')}
-              >
-                {t('modes.global')}
-              </button>
+          <div className="join w-full sm:w-auto">
+            <button
+              className={`join-item btn flex-1 sm:flex-none ${mode === 'global' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setMode('global')}
+            >
+              {t('modes.global')}
+            </button>
+            {xpFilter !== 'currentStreak' && (
               <button
                 className={`join-item btn flex-1 sm:flex-none ${mode === 'medium' ? 'btn-primary' : 'btn-outline'}`}
                 onClick={() => setMode('medium')}
               >
                 {t('modes.medium')}
               </button>
-            </div>
-          )}
+            )}
+            <button
+              className={`join-item btn flex-1 sm:flex-none ${mode === 'clubs' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setMode('clubs')}
+            >
+              {t('modes.clubs')}
+            </button>
+          </div>
 
           {/* Combined scope+metric dropdown (Global mode only) */}
 
-          <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:gap-4">
+          <div
+            className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:gap-4"
+            hidden={mode !== 'global'}
+          >
             {/* Start-aligned on mobile: this trigger sits in the left grid
                 column, so an end-aligned 18rem panel would hang off the left
                 edge of the screen. From `sm` up the toolbar is a flex row at
@@ -1368,7 +1423,21 @@ function RankingScreen() {
           </div>
         </div>
 
-        {(mode === 'global' ? isLoading : isLoadingMedium) ? (
+        {mode === 'clubs' && (
+          <>
+            <div className="mb-6 grid gap-4 sm:grid-cols-3">
+              <ClubsRankingFilterFields
+                filters={clubFilters}
+                onChange={setClubFilters}
+              />
+            </div>
+            <ClubsRanking filters={clubFilters} />
+          </>
+        )}
+
+        {mode === 'clubs' ? null : (
+            mode === 'global' ? isLoading : isLoadingMedium
+          ) ? (
           <div className="flex justify-center items-center py-16">
             <div className="text-center">
               <Spinner size="lg" className="text-primary" />

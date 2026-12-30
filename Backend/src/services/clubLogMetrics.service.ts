@@ -48,7 +48,7 @@ export const effectiveTimeExpression = {
   ],
 };
 
-function metricExpression(metric: Exclude<ClubLogMetric, 'active_days'>) {
+export function metricExpression(metric: Exclude<ClubLogMetric, 'active_days'>) {
   if (metric === 'time') return effectiveTimeExpression;
   if (metric === 'xp') return { $ifNull: ['$xp', 0] };
   if (metric === 'chars') return { $ifNull: ['$chars', 0] };

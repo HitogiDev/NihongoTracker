@@ -3,7 +3,32 @@
   "subtitle": "See how you stack up against other learners",
   "modes": {
     "global": "Global",
-    "medium": "By Medium"
+    "medium": "By Medium",
+    "clubs": "Clubs"
+  },
+  "clubs": {
+    "metrics": {
+      "xp": "XP",
+      "time": "Hours",
+      "chars": "Characters",
+      "reading": "Reading (hours)",
+      "listening": "Listening (hours)"
+    },
+    "views": {
+      "total": "Club total",
+      "average": "Average per member"
+    },
+    "viewLabel": "Rank by",
+    "periodLabel": "Period",
+    "yourClubs": "Your clubs",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "hoursValue": "{{value}} h",
+    "charsValue": "{{value}} chars",
+    "private": "Private club",
+    "averageMinimum": "Clubs need at least 3 members with public statistics to rank by average.",
+    "chooseDates": "Choose a start and end date.",
+    "empty": "No club activity found for these filters."
   },
   "audience": {
     "label": "Ranking audience",

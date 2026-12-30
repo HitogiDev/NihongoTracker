@@ -3,7 +3,32 @@
   "subtitle": "Mira cómo te comparas con el resto",
   "modes": {
     "global": "Global",
-    "medium": "Por tipo"
+    "medium": "Por tipo",
+    "clubs": "Clubs"
+  },
+  "clubs": {
+    "metrics": {
+      "xp": "XP",
+      "time": "Horas",
+      "chars": "Caracteres",
+      "reading": "Lectura (horas)",
+      "listening": "Escucha (horas)"
+    },
+    "views": {
+      "total": "Total del club",
+      "average": "Media por miembro"
+    },
+    "viewLabel": "Clasificar por",
+    "periodLabel": "Periodo",
+    "yourClubs": "Tus clubs",
+    "members_one": "{{count}} miembro",
+    "members_other": "{{count}} miembros",
+    "hoursValue": "{{value}} h",
+    "charsValue": "{{value}} caracteres",
+    "private": "Club privado",
+    "averageMinimum": "Hacen falta al menos 3 miembros con estadísticas públicas para entrar en la clasificación por media.",
+    "chooseDates": "Elige una fecha de inicio y otra de fin.",
+    "empty": "No hay actividad de clubs para estos filtros."
   },
   "audience": {
     "label": "Personas en la clasificación",
