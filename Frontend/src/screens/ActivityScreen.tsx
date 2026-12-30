@@ -31,6 +31,7 @@ function ActivityScreen() {
           activity={data.activity}
           surface="default"
           defaultCommentsOpen
+          showFullPost
           focusedCommentId={focusedCommentId}
         />
       ) : (

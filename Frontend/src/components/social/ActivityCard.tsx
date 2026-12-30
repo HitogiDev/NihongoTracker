@@ -31,8 +31,6 @@ import {
   IPostImage,
   ISocialActivity,
 } from "../../types";
-import { renderMarkdownWithSpoilers } from "../../utils/markdown";
-import MarkdownContent from "../ui/MarkdownContent";
 import Button from "../ui/Button";
 import Modal from "../ui/Modal";
 import PostComposer from "./PostComposer";
@@ -49,6 +47,7 @@ import { getLogTypeLabelKey } from "../../utils/logTypes";
 import UserAvatar from "../UserAvatar";
 import SupporterBadge from "../SupporterBadge";
 import ActivityComments from "./ActivityComments";
+import ExpandablePostContent from "./ExpandablePostContent";
 import FeedCard from "./FeedCard";
 import SocialActions from "./SocialActions";
 import { invalidateSocialQueries } from "../../utils/socialQueries";
@@ -64,6 +63,8 @@ interface ActivityCardProps {
   /** The activity is pinned to the top of its author's profile. */
   pinned?: boolean;
   defaultCommentsOpen?: boolean;
+  /** Show the whole text of a long post without a toggle. */
+  showFullPost?: boolean;
   focusedCommentId?: string;
 }
 
@@ -216,6 +217,7 @@ export default function ActivityCard({
   surface = 'muted',
   pinned = false,
   defaultCommentsOpen = false,
+  showFullPost = false,
   focusedCommentId,
 }: ActivityCardProps) {
   const { t } = useTranslation("social");
@@ -503,21 +505,24 @@ export default function ActivityCard({
             </header>
 
             {post ? (
-              <>
-                {post.content && (
-                  <MarkdownContent
-                    className="prose prose-sm mt-2 max-w-none break-words text-base-content/90"
-                    html={renderMarkdownWithSpoilers(post.content, {
-                      allowImages: false,
-                    })}
+              post.content ? (
+                <ExpandablePostContent
+                  content={post.content}
+                  alwaysExpanded={showFullPost}
+                >
+                  <PostImages
+                    images={post.images}
+                    username={activity.actor.username}
+                    sensitive={post.sensitive}
                   />
-                )}
+                </ExpandablePostContent>
+              ) : (
                 <PostImages
                   images={post.images}
                   username={activity.actor.username}
                   sensitive={post.sensitive}
                 />
-              </>
+              )
             ) : (
             <div className="mt-2 flex min-w-0 items-start gap-2 text-sm leading-relaxed">
               {!hasMediaCover && (
