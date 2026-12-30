@@ -9,6 +9,7 @@ import {
 import type { ActivityReactionType } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { useUserDataStore } from '../../store/userData';
+import LikesPopover from './LikesPopover';
 import { invalidateSocialQueries } from '../../utils/socialQueries';
 
 interface SocialActionsProps {
@@ -71,22 +72,24 @@ export default function SocialActions({
           <span className="sr-only">{t('comments.show')}</span>
         </button>
       )}
-      <button
-        type="button"
-        className={
-          liked
-            ? 'btn btn-primary btn-sm gap-1 px-2'
-            : 'btn btn-ghost btn-sm gap-1 px-2 text-base-content/70'
-        }
-        aria-label={t('reactions.like')}
-        aria-pressed={liked}
-        title={t('reactions.like')}
-        disabled={reactionMutation.isPending || !currentUser}
-        onClick={() => reactionMutation.mutate('like')}
-      >
-        <Heart className="h-4 w-4" fill={liked ? 'currentColor' : 'none'} />
-        {likes > 0 && <span>{likes}</span>}
-      </button>
+      <LikesPopover target="activity" targetId={activityId} count={likes}>
+        <button
+          type="button"
+          className={
+            liked
+              ? 'btn btn-primary btn-sm gap-1 px-2'
+              : 'btn btn-ghost btn-sm gap-1 px-2 text-base-content/70'
+          }
+          aria-label={t('reactions.like')}
+          aria-pressed={liked}
+          title={likes > 0 ? undefined : t('reactions.like')}
+          disabled={reactionMutation.isPending || !currentUser}
+          onClick={() => reactionMutation.mutate('like')}
+        >
+          <Heart className="h-4 w-4" fill={liked ? 'currentColor' : 'none'} />
+          {likes > 0 && <span>{likes}</span>}
+        </button>
+      </LikesPopover>
     </>
   );
 }

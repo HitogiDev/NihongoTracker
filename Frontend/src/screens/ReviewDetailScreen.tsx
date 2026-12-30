@@ -1,3 +1,5 @@
+import { likesQueryKey } from '../api/likesApi';
+import LikesPopover from '../components/social/LikesPopover';
 import Spinner from '../components/ui/Spinner';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -90,6 +92,9 @@ function ReviewDetailScreen() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['mediaReview', reviewId] });
         if (review) {
+          queryClient.invalidateQueries({
+            queryKey: likesQueryKey('review', review._id),
+          });
           queryClient.invalidateQueries({
             queryKey: ['mediaReviews', review.mediaContentId, review.mediaType],
           });
@@ -321,13 +326,19 @@ function ReviewDetailScreen() {
               </div>
 
               <div className="flex items-center gap-2">
-                <LikeButton
-                  isLiked={review.likes.includes(currentUser?._id || '')}
-                  likesCount={review.likes.length}
-                  onToggleLike={() => likeReviewMutation()}
-                  disabled={isLikingReview || !currentUser}
-                  size="sm"
-                />
+                <LikesPopover
+                  target="review"
+                  targetId={review._id}
+                  count={review.likes.length}
+                >
+                  <LikeButton
+                    isLiked={review.likes.includes(currentUser?._id || '')}
+                    likesCount={review.likes.length}
+                    onToggleLike={() => likeReviewMutation()}
+                    disabled={isLikingReview || !currentUser}
+                    size="sm"
+                  />
+                </LikesPopover>
                 <div className="dropdown dropdown-end">
                   <button
                     tabIndex={0}

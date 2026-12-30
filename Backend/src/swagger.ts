@@ -1753,6 +1753,41 @@ const swaggerDocument = {
         },
       },
     },
+    '/likes/{target}/{targetId}': {
+      get: {
+        tags: ['Activity'],
+        summary: 'List the users who liked an activity, comment, review, or list',
+        parameters: [
+          {
+            name: 'target',
+            in: 'path',
+            required: true,
+            schema: {
+              type: 'string',
+              enum: ['activity', 'comment', 'review', 'list'],
+            },
+          },
+          {
+            name: 'targetId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+          },
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          {
+            name: 'limit',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 50 },
+          },
+        ],
+        responses: {
+          200: { description: 'Paginated users, newest like first' },
+          400: { description: 'Invalid target' },
+          404: { description: 'Target not found or not visible' },
+          429: { description: 'Rate limit exceeded' },
+        },
+      },
+    },
     '/activities/{activityId}/reaction': {
       put: {
         tags: ['Activity'],

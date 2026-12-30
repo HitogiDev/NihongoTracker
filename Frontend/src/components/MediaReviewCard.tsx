@@ -1,3 +1,4 @@
+import LikesPopover from './social/LikesPopover';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Ellipsis, Pencil, Share2, Trash } from 'lucide-react';
@@ -190,13 +191,19 @@ function MediaReviewCard({
         </Link>
 
         <div className="flex items-center mt-4">
-          <LikeButton
-            isLiked={review.likes.includes(currentUserId || '')}
-            likesCount={review.likes.length}
-            onToggleLike={() => onLike(review._id)}
-            disabled={likeDisabled}
-            size="xs"
-          />
+          <LikesPopover
+            target="review"
+            targetId={review._id}
+            count={review.likes.length}
+          >
+            <LikeButton
+              isLiked={review.likes.includes(currentUserId || '')}
+              likesCount={review.likes.length}
+              onToggleLike={() => onLike(review._id)}
+              disabled={likeDisabled}
+              size="xs"
+            />
+          </LikesPopover>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { likesQueryKey } from '../../api/likesApi';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bold,
@@ -32,6 +33,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import LikesPopover from './LikesPopover';
 import {
   addActivityCommentFn,
   deleteActivityCommentFn,
@@ -409,10 +411,15 @@ export default function ActivityComments({
       }
       toast.error(getApiErrorMessage(error));
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: ['activityComments', activityId],
-      }),
+    onSettled: (_data, _error, { commentId }) =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['activityComments', activityId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: likesQueryKey('comment', commentId),
+        }),
+      ]),
   });
 
   const cancelComment = () => {
@@ -687,42 +694,48 @@ export default function ActivityComments({
                     </div>
                     <div className="flex shrink-0 items-center gap-1 text-xs text-base-content/70">
                       {!isEditing && (
-                        <button
-                          type="button"
-                          className={
-                            comment.currentUserLiked
-                              ? 'btn btn-error btn-soft btn-xs gap-1 px-1.5'
-                              : 'btn btn-ghost btn-xs gap-1 px-1.5'
-                          }
-                          aria-label={t(
-                            comment.currentUserLiked
-                              ? 'comments.unlike'
-                              : 'comments.like',
-                          )}
-                          aria-pressed={comment.currentUserLiked}
-                          title={t(
-                            comment.currentUserLiked
-                              ? 'comments.unlike'
-                              : 'comments.like',
-                          )}
-                          disabled={likeMutation.isPending || !currentUser}
-                          onClick={() =>
-                            likeMutation.mutate({
-                              commentId: comment._id,
-                              liked: comment.currentUserLiked,
-                            })
-                          }
+                        <LikesPopover
+                          target="comment"
+                          targetId={comment._id}
+                          count={comment.likeCount}
                         >
-                          <Heart
-                            className="h-3.5 w-3.5"
-                            fill={
-                              comment.currentUserLiked ? 'currentColor' : 'none'
+                          <button
+                            type="button"
+                            className={
+                              comment.currentUserLiked
+                                ? 'btn btn-error btn-soft btn-xs gap-1 px-1.5'
+                                : 'btn btn-ghost btn-xs gap-1 px-1.5'
                             }
-                          />
-                          {comment.likeCount > 0 && (
-                            <span>{comment.likeCount}</span>
-                          )}
-                        </button>
+                            aria-label={t(
+                              comment.currentUserLiked
+                                ? 'comments.unlike'
+                                : 'comments.like',
+                            )}
+                            aria-pressed={comment.currentUserLiked}
+                            title={
+                              comment.likeCount > 0
+                                ? undefined
+                                : t('comments.like')
+                            }
+                            disabled={likeMutation.isPending || !currentUser}
+                            onClick={() =>
+                              likeMutation.mutate({
+                                commentId: comment._id,
+                                liked: comment.currentUserLiked,
+                              })
+                            }
+                          >
+                            <Heart
+                              className="h-3.5 w-3.5"
+                              fill={
+                                comment.currentUserLiked ? 'currentColor' : 'none'
+                              }
+                            />
+                            {comment.likeCount > 0 && (
+                              <span>{comment.likeCount}</span>
+                            )}
+                          </button>
+                        </LikesPopover>
                       )}
                       <span>
                         {formatRelativeDateInTimezone(comment.createdAt)}

@@ -7,6 +7,7 @@ const SOCIAL_QUERY_KEYS = [
   'profileActivities',
   'profilePosts',
   'logs',
+  'likes',
 ] as const;
 
 export function invalidateSocialQueries(queryClient: QueryClient) {

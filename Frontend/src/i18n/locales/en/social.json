@@ -77,7 +77,10 @@
     "pages_other": "{{count}} pages"
   },
   "reactions": {
-    "like": "Like"
+    "like": "Like",
+    "likedBy": "Liked by",
+    "showLikes": "See who liked this",
+    "viewAll": "View all ({{count}})"
   },
   "posts": {
     "composerPlaceholder": "Share something with the community...",

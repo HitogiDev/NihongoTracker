@@ -9,10 +9,11 @@ const QUEUE_EVENT = 'nihongo:offline-queue-change';
 /**
  * Do not keep responses that are useless offline or that change with each keystroke.
  * Offline media search reads `mediaCache` instead of these responses.
+ * Like lists open on hover, so they would push useful responses out of the cache.
  * A cached immersion presence would show an old session as live.
  */
 const UNCACHED_REQUESTS =
-  /\/api\/(?:users\/search|media\/(?:search|multi-search|utils|youtube)|users\/compare|users\/[^/]+\/immersion-presence|anilist|patreon|reports|changelogs\/admin)\b/;
+  /\/api\/(?:users\/search|media\/(?:search|multi-search|utils|youtube)|users\/compare|users\/[^/]+\/immersion-presence|anilist|patreon|reports|likes|changelogs\/admin)\b/;
 
 /** Image URLs are cached only from responses that the app shows offline. */
 const IMAGE_SOURCE_REQUESTS =

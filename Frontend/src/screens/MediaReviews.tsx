@@ -1,3 +1,4 @@
+import { likesQueryKey } from '../api/likesApi';
 import Spinner from '../components/ui/Spinner';
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
@@ -160,7 +161,10 @@ function MediaReviews() {
           reviewId
         );
       },
-      onSuccess: () => {
+      onSuccess: (_data, reviewId) => {
+        queryClient.invalidateQueries({
+          queryKey: likesQueryKey('review', reviewId),
+        });
         queryClient.invalidateQueries({
           queryKey: [
             'mediaReviews',

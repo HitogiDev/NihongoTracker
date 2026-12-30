@@ -77,7 +77,10 @@
     "pages_other": "{{count}} páginas"
   },
   "reactions": {
-    "like": "Me gusta"
+    "like": "Me gusta",
+    "likedBy": "Les gusta a",
+    "showLikes": "Ver a quién le gusta",
+    "viewAll": "Ver todos ({{count}})"
   },
   "posts": {
     "composerPlaceholder": "Comparte algo con la comunidad...",

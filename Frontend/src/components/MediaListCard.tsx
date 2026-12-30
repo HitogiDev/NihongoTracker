@@ -1,3 +1,4 @@
+import LikesPopover from './social/LikesPopover';
 import { Link } from 'react-router-dom';
 import { Heart, Layers, Lock, ListOrdered } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -133,10 +134,17 @@ function MediaListCard({
           <p className="text-sm text-base-content/70 mt-1 flex items-center gap-2">
             <span>{entryLabel}</span>
             {list.likeCount > 0 && (
-              <span className="flex items-center gap-1">
-                <Heart className="w-3.5 h-3.5 fill-current text-error" />
-                {list.likeCount}
-              </span>
+              <LikesPopover
+                target="list"
+                targetId={list._id}
+                count={list.likeCount}
+                insideLink
+              >
+                <span className="flex items-center gap-1">
+                  <Heart className="w-3.5 h-3.5 fill-current text-error" />
+                  {list.likeCount}
+                </span>
+              </LikesPopover>
             )}
             {!list.isPublic && <Lock className="w-3.5 h-3.5" />}
             {list.isRanked && <ListOrdered className="w-3.5 h-3.5" />}
@@ -176,10 +184,17 @@ function MediaListCard({
         )}
         <span className="shrink-0">{entryLabel}</span>
         {list.likeCount > 0 && (
-          <span className="flex items-center gap-1 shrink-0">
-            <Heart className="w-3.5 h-3.5 fill-current text-error" />
-            {list.likeCount}
-          </span>
+          <LikesPopover
+            target="list"
+            targetId={list._id}
+            count={list.likeCount}
+            insideLink
+          >
+            <span className="flex items-center gap-1 shrink-0">
+              <Heart className="w-3.5 h-3.5 fill-current text-error" />
+              {list.likeCount}
+            </span>
+          </LikesPopover>
         )}
         {!list.isPublic && <Lock className="w-3.5 h-3.5 shrink-0" />}
         {list.isRanked && <ListOrdered className="w-3.5 h-3.5 shrink-0" />}

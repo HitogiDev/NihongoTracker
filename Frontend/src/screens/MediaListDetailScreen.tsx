@@ -1,3 +1,5 @@
+import { likesQueryKey } from '../api/likesApi';
+import LikesPopover from '../components/social/LikesPopover';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -256,7 +258,12 @@ function MediaListDetailScreen() {
 
   const toggleLike = useMutation({
     mutationFn: () => toggleMediaListLikeFn(listId as string),
-    onSuccess: () => refresh(),
+    onSuccess: () => {
+      refresh();
+      void queryClient.invalidateQueries({
+        queryKey: likesQueryKey('list', listId as string),
+      });
+    },
     onError: () => toast.error(t('lists.detail.toast.likeFailed')),
   });
 
@@ -354,17 +361,19 @@ function MediaListDetailScreen() {
           )}
 
           <div className="flex flex-wrap items-center gap-2 mt-5">
-            <button
-              type="button"
-              className={`btn btn-sm ${list.isLiked ? 'btn-error' : 'btn-outline'}`}
-              disabled={!currentUser || toggleLike.isPending}
-              onClick={() => toggleLike.mutate()}
-            >
-              <Heart
-                className={`w-4 h-4 ${list.isLiked ? 'fill-current' : ''}`}
-              />
-              {list.likeCount}
-            </button>
+            <LikesPopover target="list" targetId={list._id} count={list.likeCount}>
+              <button
+                type="button"
+                className={`btn btn-sm ${list.isLiked ? 'btn-error' : 'btn-outline'}`}
+                disabled={!currentUser || toggleLike.isPending}
+                onClick={() => toggleLike.mutate()}
+              >
+                <Heart
+                  className={`w-4 h-4 ${list.isLiked ? 'fill-current' : ''}`}
+                />
+                {list.likeCount}
+              </button>
+            </LikesPopover>
 
             {currentUser && (
               <button
